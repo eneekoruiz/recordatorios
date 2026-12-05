@@ -90,6 +90,18 @@ export const DailyGreetingModal: React.FC<DailyGreetingModalProps> = ({ onSelect
     return () => window.removeEventListener('open-daily-greeting', open);
   }, []);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('daily-greeting-state', { detail: { open: isOpen } }));
+    if (isOpen) {
+      document.documentElement.dataset.greetingOpen = 'true';
+    } else {
+      delete document.documentElement.dataset.greetingOpen;
+    }
+    return () => {
+      delete document.documentElement.dataset.greetingOpen;
+    };
+  }, [isOpen]);
+
   // Foco y teclado mientras la hoja está abierta.
   useEffect(() => {
     if (!isOpen) {

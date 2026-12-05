@@ -905,6 +905,7 @@ body.dark .ios-list-item.active {
   /* Azul iOS con contraste AA para texto pequeño (el #007AFF original da 4,0:1). */
   --accent-primary: #0068D6;
   --accent-blue: #0068D6;
+  --btn-blue-bg: #0068D6;
   --accent-on-primary: #FFFFFF;
   --accent-glow: rgba(0, 104, 214, 0.14);
   --accent-purple: #AF52DE;
@@ -1033,6 +1034,7 @@ button { -webkit-tap-highlight-color: transparent; }
   
   --accent-primary: #FFFFFF;
   --accent-blue: #3291FF;
+  --btn-blue-bg: #0A6CE6;
   --accent-on-primary: #111113;
   --accent-glow: rgba(255, 255, 255, 0.08);
   --accent-purple: #BF5AF2;

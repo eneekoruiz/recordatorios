@@ -24,8 +24,6 @@ export function PersistenceStatusBanner() {
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed || (!failure && !recovery)) return null;
-  // Fallos de lectura o registros en cuarentena los gestiona SyncBlockingOverlay de forma bloqueante
-  if (failure?.operation === 'read' || (recovery && recovery.quarantined > 0)) return null;
 
   const dismiss = () => {
     setDismissed(true);
@@ -86,7 +84,9 @@ export function PersistenceStatusBanner() {
 
   const message = recovery
     ? `${recovery.reason} Registros apartados: ${recovery.quarantined}.`
-    : `Los últimos cambios siguen pendientes en este dispositivo${failure && failure.pendingWrites > 1 ? ` (${failure.pendingWrites} cambios)` : ''}. Mantén esta pestaña abierta hasta que el aviso desaparezca.`;
+    : failure?.operation === 'read'
+      ? 'No se pudieron cargar tus datos guardados en este dispositivo. Reintenta para abrirlos sin sobrescribir nada.'
+      : `Los últimos cambios siguen pendientes en este dispositivo${failure && failure.pendingWrites > 1 ? ` (${failure.pendingWrites} cambios)` : ''}. Mantén esta pestaña abierta hasta que el aviso desaparezca.`;
 
   return (
     <div

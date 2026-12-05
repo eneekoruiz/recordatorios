@@ -146,8 +146,11 @@ export function detectSuddenDataDrop(params: {
     activeSectionIds,
   } = params;
 
+  const isEpochSeed = (updatedAt?: string) =>
+    typeof updatedAt === 'string' && updatedAt.startsWith('1970-01-01');
+
   const cleanLocalLists = (localLists || []).filter(
-    (l) => l && !l._is_dirty && !l.deleted_at && !isSettings(l) && l.id !== 'primeros_pasos'
+    (l) => l && !l._is_dirty && !l.deleted_at && !isSettings(l) && l.id !== 'primeros_pasos' && !isEpochSeed(l.updated_at)
   );
   if (Array.isArray(activeListIds) && cleanLocalLists.length >= 3) {
     const activeSet = new Set<string>(activeListIds);
@@ -166,7 +169,7 @@ export function detectSuddenDataDrop(params: {
 
   const rawTasks = Array.isArray(localTasks) ? localTasks : Object.values(localTasks || {});
   const cleanLocalTasks = rawTasks.filter(
-    (t) => t && !t._is_dirty && !t.deleted_at && t.categoryId !== 'primeros_pasos'
+    (t) => t && !t._is_dirty && !t.deleted_at && t.categoryId !== 'primeros_pasos' && !isEpochSeed(t.updated_at)
   );
   if (Array.isArray(activeTaskIds)) {
     const activeTaskSet = new Set<string>(activeTaskIds);
@@ -211,7 +214,9 @@ export function detectSuddenDataDrop(params: {
     }
   }
 
-  const cleanLocalSections = (localSections || []).filter((s) => s && !s._is_dirty && !s.deleted_at);
+  const cleanLocalSections = (localSections || []).filter(
+    (s) => s && !s._is_dirty && !s.deleted_at && !isEpochSeed(s.updated_at)
+  );
   if (Array.isArray(activeSectionIds) && cleanLocalSections.length >= 8) {
     const activeSecSet = new Set<string>(activeSectionIds);
     const survivingSecs = cleanLocalSections.filter((s) => activeSecSet.has(s.id));

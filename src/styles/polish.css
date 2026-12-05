@@ -3011,7 +3011,7 @@ html.dark .section-head-period.is-done {
 html.dark .section-head-period.is-skipped {
   color: #ff9f0a;
 }
-.section-head-period.is-weekly {
+.section-head-weekly {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -3022,8 +3022,8 @@ html.dark .section-head-period.is-skipped {
   padding: 1px 5px;
   border-radius: 4px;
 }
-[data-theme="dark"] .section-head-period.is-weekly,
-html.dark .section-head-period.is-weekly {
+[data-theme="dark"] .section-head-weekly,
+html.dark .section-head-weekly {
   background: var(--bg-hover, rgba(255, 255, 255, 0.08));
   color: var(--text-secondary);
 }

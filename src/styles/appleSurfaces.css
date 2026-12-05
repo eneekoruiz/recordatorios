@@ -291,7 +291,7 @@
 }
 
 .apple-btn--primary {
-  background: var(--accent-blue);
+  background: var(--btn-blue-bg, #0068d6);
   color: #ffffff;
 }
 

@@ -712,7 +712,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
                     </span>
                   )}
                   {weeklyActivityBadge && (
-                    <span className="section-head-period is-weekly" title="Días activos esta semana">
+                    <span className="section-head-weekly" title="Días activos esta semana">
                       {weeklyActivityBadge}
                     </span>
                   )}
@@ -807,7 +807,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
                 </span>
               )}
               {weeklyActivityBadge && (
-                <span className="section-head-period is-weekly" title="Días activos esta semana">
+                <span className="section-head-weekly" title="Días activos esta semana">
                   {weeklyActivityBadge}
                 </span>
               )}

@@ -447,10 +447,23 @@ const CORE_CYCLES = [
     () => (isEmergencyActive && emergencyEval ? new Set(emergencyEval.essentialTasks.map((t) => t.id)) : null),
     [isEmergencyActive, emergencyEval]
   );
+  const [isDailyGreetingOpen, setIsDailyGreetingOpen] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.dataset.greetingOpen === 'true'
+  );
+  useEffect(() => {
+    const onGreetingState = (event: Event) => {
+      const open = Boolean((event as CustomEvent<{ open?: boolean }>).detail?.open);
+      setIsDailyGreetingOpen(open);
+    };
+    window.addEventListener('daily-greeting-state', onGreetingState);
+    return () => window.removeEventListener('daily-greeting-state', onGreetingState);
+  }, []);
+
   const emergencyModalKey = currentList && emergencyEval
     ? `${currentList.id}:${emergencyEval.monthKey}:s${emergencyEval.stage}`
     : null;
   const isEmergencyModalOpen = Boolean(
+    !isDailyGreetingOpen &&
     emergencyEval &&
     emergencyEval.shouldShowPopup &&
     !isEmergencyActive &&

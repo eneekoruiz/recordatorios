@@ -305,7 +305,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           }}
         >
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in oklab, var(--accent-blue) 12%, transparent)', color: 'var(--accent-blue)', fontSize: '0.78rem', fontWeight: 650, marginBottom: 12 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in oklab, var(--accent-blue) 12%, var(--bg-surface))', color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 650, marginBottom: 12 }}>
               <FileText size={13} /> Importación inteligente
             </div>
             <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-8)' }}>Importación asistida</h3>
@@ -320,7 +320,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
             }}
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              background: 'var(--accent-blue)', color: '#ffffff', border: 'none',
+              background: 'var(--btn-blue-bg, #0068d6)', color: '#ffffff', border: 'none',
               padding: '12px 20px', borderRadius: 'var(--radius-md)', fontWeight: 650,
               cursor: 'pointer', transition: 'transform 0.16s ease, opacity 0.16s ease',
               alignSelf: 'flex-start'

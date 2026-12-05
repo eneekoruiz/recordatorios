@@ -11,6 +11,11 @@ test('el asistente entiende, pregunta, se deja corregir y añade con un «sí»'
     st.addTask({ id: 'c1', title: 'Gimnasia facial', categoryId: 'care', status: 'pending', created_at: new Date().toISOString() });
     window.dispatchEvent(new CustomEvent('open-ai-assistant'));
   });
+  const existingCareIds = await page.evaluate(() =>
+    Object.values((window as any).useAppStore.getState().tasks)
+      .filter((t: any) => !t.deleted_at && t.categoryId === 'care')
+      .map((t: any) => t.id)
+  );
   const input = page.locator('input[placeholder*="Habla o escribe"]').first();
   await expect(input).toBeVisible();
   const say = async (text: string) => { await input.fill(text); await input.press('Enter'); };
@@ -24,7 +29,10 @@ test('el asistente entiende, pregunta, se deja corregir y añade con un «sí»'
   await expect(page.locator('[data-testid="ai-import-all-btn"]')).toHaveCount(1);
 
   await say('sí');
-  await expect.poll(() => page.evaluate(() => Object.values((window as any).useAppStore.getState().tasks)
-    .filter((t: any) => !t.deleted_at && t.categoryId === 'care' && t.title !== 'Gimnasia facial')
-    .map((t: any) => `${t.title}|${t.cycle_id}`))).toEqual(['Hacerme las cejas|cycle_month']);
+  await expect.poll(() => page.evaluate((beforeIds: string[]) => {
+    const existing = new Set(beforeIds);
+    return Object.values((window as any).useAppStore.getState().tasks)
+      .filter((t: any) => !t.deleted_at && t.categoryId === 'care' && !existing.has(t.id))
+      .map((t: any) => `${t.title}|${t.cycle_id}`);
+  }, existingCareIds)).toEqual(['Hacerme las cejas|cycle_month']);
 });
