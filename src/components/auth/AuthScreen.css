@@ -10,10 +10,7 @@
   justify-content: center;
   gap: clamp(20px, 4vw, 56px);
   padding: clamp(20px, 4vh, 56px) 20px;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb, var(--accent-primary) 10%, transparent), transparent 60%),
-    radial-gradient(900px 500px at 110% 110%, color-mix(in srgb, var(--accent-green) 10%, transparent), transparent 60%),
-    var(--bg-base);
+  background: var(--bg-base);
   overflow-y: auto;
 }
 .auth-stage button { min-width: 44px; min-height: 44px; }
@@ -21,10 +18,8 @@
 .auth-hero-panel,
 .auth-card {
   border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
-  box-shadow: var(--shadow-lg);
-  backdrop-filter: blur(24px) saturate(1.2);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
 }
 
 .auth-hero-panel {
@@ -59,10 +54,7 @@
 }
 .auth-title span {
   display: block;
-  background: linear-gradient(90deg, var(--accent-primary), var(--accent-purple));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent-blue);
 }
 
 .auth-lead {
@@ -120,9 +112,9 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  color: #fff;
-  background: var(--accent-primary);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-primary) 30%, transparent);
+  color: #ffffff;
+  background: var(--accent-blue);
+  box-shadow: var(--shadow-sm);
 }
 
 .auth-segmented {
@@ -247,16 +239,16 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #fff;
+  color: #ffffff;
   font-size: 1rem;
   font-weight: 650;
-  background: var(--accent-primary);
-  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-primary) 32%, transparent);
+  background: var(--accent-blue);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition: transform 0.16s var(--ease-spring), filter 0.16s ease, opacity 0.16s ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .auth-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .auth-submit:hover { filter: brightness(1.04); }
 }
 .auth-submit:active { transform: scale(0.98); }
 .auth-submit:disabled { opacity: 0.6; cursor: progress; transform: none; }

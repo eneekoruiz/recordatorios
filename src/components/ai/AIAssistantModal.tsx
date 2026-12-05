@@ -559,7 +559,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
           ...m.batch,
           action: undefined
         },
-        text: `${m.text}\n\n✨ ¡Acción completada con éxito! He unificado los ${selectedChildren.length} productos dentro de "${parentTitle}" en la lista ${targetListName}.`
+        text: `${m.text}\n\nListo. He agrupado los ${selectedChildren.length} elementos dentro de "${parentTitle}" en ${targetListName}.`
       };
     }));
 
@@ -1551,7 +1551,7 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                 <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Sparkles size={13} className="animate-spin" />
                 </div>
-                <span>Pensando y estructurando tus recordatorios...</span>
+                <span>Organizando recordatorios…</span>
               </div>
             )}
 
@@ -1563,7 +1563,7 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
             <div className="ai-chips">
               {[
                 { label: 'Importar PDF o documento', Icon: FileText, action: 'file' },
-                { label: '⚡ Tareas que la IA puede hacer', Icon: Sparkles, action: 'send' },
+                { label: 'Tareas que puede resolver la IA', Icon: Sparkles, action: 'send' },
                 { label: 'Planificar mi semana', Icon: CalendarRange, action: 'send' },
                 { label: 'Hacer la maleta de viaje', Icon: Luggage, action: 'send' },
                 { label: 'Compra semanal con precios', Icon: ShoppingCart, action: 'send' },

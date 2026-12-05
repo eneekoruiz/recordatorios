@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ViewHeader } from '../ui/ViewHeader';
-import { ArrowUpDown, Download, Upload, Info, CheckCircle2, Sparkles, Target, FileText, Clipboard, Loader2, Calendar, Printer, Database } from 'lucide-react';
+import { ArrowUpDown, Download, Upload, Info, CheckCircle2, Target, FileText, Clipboard, Loader2, Calendar, Printer, Database } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore, sanitizeTaskHierarchy, sanitizeSectionHierarchy } from '../../store/useAppStore';
 import { detectFormatAndParse } from '../../utils/importerParser';
@@ -294,8 +294,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           className="surface-card"
           style={{
             padding: 'var(--space-32)',
-            background: 'linear-gradient(135deg, color-mix(in srgb, #007aff 12%, var(--bg-surface)), color-mix(in srgb, #af52de 12%, var(--bg-surface)))',
-            border: '1.5px solid color-mix(in srgb, #007aff 30%, transparent)',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-lg)',
             gridColumn: '1 / -1',
             display: 'flex',
@@ -305,12 +305,12 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           }}
         >
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 999, background: 'var(--accent-glow)', color: 'color-mix(in srgb, var(--accent-primary) 70%, var(--text-primary))', fontSize: '0.8rem', fontWeight: 700, marginBottom: 12 }}>
-              <Sparkles size={14} /> Asistente IA
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in oklab, var(--accent-blue) 12%, transparent)', color: 'var(--accent-blue)', fontSize: '0.78rem', fontWeight: 650, marginBottom: 12 }}>
+              <FileText size={13} /> Importación inteligente
             </div>
             <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-8)' }}>Importación asistida</h3>
             <p className="text-secondary" style={{ margin: 0, maxWidth: 640 }}>
-              Habla o pega cualquier texto en bruto (rutinas, listas de compras, mudanzas o proyectos). La IA desglosará automáticamente los recordatorios con sus precios, fechas, franjas horarias y listas adecuadas para que los confirmes con un solo clic.
+              Dicta o pega texto sin formato (rutinas, listas de compra o proyectos). El asistente propone los recordatorios con fechas, precios y lista para revisarlos antes de guardar.
             </p>
           </div>
 
@@ -320,15 +320,15 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
             }}
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              background: 'linear-gradient(135deg, #007aff, #af52de)', color: 'white', border: 'none',
-              padding: '14px 24px', borderRadius: 'var(--radius-md)', fontWeight: 650,
-              cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: '0 4px 16px rgba(0, 122, 255, 0.3)',
+              background: 'var(--accent-blue)', color: '#ffffff', border: 'none',
+              padding: '12px 20px', borderRadius: 'var(--radius-md)', fontWeight: 650,
+              cursor: 'pointer', transition: 'transform 0.16s ease, opacity 0.16s ease',
               alignSelf: 'flex-start'
             }}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
-            <Sparkles size={18} /> Abrir el asistente
+            <Upload size={17} /> Abrir el asistente
           </motion.button>
         </motion.div>
 

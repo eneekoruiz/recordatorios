@@ -48,7 +48,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
       return `• ${t.title} (${date}${t.locationName ? ` en ${t.locationName}` : ''}${t.vibe ? ` ${t.vibe}` : ''})`;
     }).join('\n');
 
-    const shareText = `✨ Momentos compartidos con ${personName} (${stats.count} vivencias):\n\n${memories}\n\n— Registrado en Recordatorios Élite`;
+    const shareText = `Momentos compartidos con ${personName} (${stats.count} vivencias):\n\n${memories}\n\n— Recordatorios`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
@@ -112,7 +112,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
           <div className="form-sheet-body">
             {/* Cabecera: inicial + nombre */}
             <div className="form-hero" style={{ paddingBottom: 4 }}>
-              <div className="form-hero-icon" style={{ background: 'linear-gradient(135deg, #5856D6, #af52de)', fontSize: '1.9rem', fontWeight: 700, ['--hero-color' as string]: 'rgba(88, 86, 214, 0.5)' } as React.CSSProperties}>
+              <div className="form-hero-icon" style={{ background: 'var(--accent-indigo, #5856d6)', fontSize: '1.9rem', fontWeight: 700 } as React.CSSProperties}>
                 {initial}
               </div>
             </div>

@@ -235,9 +235,9 @@ export function AuthScreen({ onSuccess, resetToken, onResetFinished }: AuthScree
         <img className="auth-app-icon" src="/favicon.svg" alt="" width={64} height={64} />
         <div>
           <h1 className="auth-title">
-            Recordatorios <span>Élite</span>
+            Tus <span>recordatorios</span>
           </h1>
-          <p className="auth-lead">Tus listas, hábitos y fechas importantes, en calma y sincronizados en todos tus dispositivos.</p>
+          <p className="auth-lead">Listas, hábitos y fechas importantes sincronizados en todos tus dispositivos.</p>
         </div>
         <ul className="auth-proof-grid" aria-label="Ventajas">
           <li><CheckCircle2 size={15} /> Funciona sin conexión</li>

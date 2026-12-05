@@ -905,11 +905,16 @@ body.dark .ios-list-item.active {
   /* Azul iOS con contraste AA para texto pequeño (el #007AFF original da 4,0:1). */
   --accent-primary: #0068D6;
   --accent-blue: #0068D6;
+  --accent-on-primary: #FFFFFF;
   --accent-glow: rgba(0, 104, 214, 0.14);
   --accent-purple: #AF52DE;
-  --accent-green: #34C759;
-  --accent-red: #FF3B30;
+  --accent-indigo: #5856D6;
+  --accent-green: #248A3D;
+  --accent-red: #D70015;
   --accent-orange: #FF9500;
+  --accent-amber-ink: #9A4D00;
+  --accent-amber-bg: #B85D00;
+  --accent-amber-fg: #FFFFFF;
   --accent-yellow: #FFCC00;
   --accent-ink: #000000;
   --text-primary: #000000;
@@ -926,7 +931,7 @@ body.dark .ios-list-item.active {
   --shadow-md: 0 12px 32px rgba(20, 24, 38, 0.10);
   --shadow-lg: 0 24px 70px rgba(20, 24, 38, 0.14);
   --shadow-xl: 0 34px 100px rgba(20, 24, 38, 0.20);
-  --shadow-glow: 0 18px 50px rgba(37, 99, 235, 0.22);
+  --shadow-glow: 0 0 0 3px rgba(0, 104, 214, 0.14);
   --card-bg: rgba(255, 255, 255, 0.86);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -1028,11 +1033,16 @@ button { -webkit-tap-highlight-color: transparent; }
   
   --accent-primary: #FFFFFF;
   --accent-blue: #3291FF;
+  --accent-on-primary: #111113;
   --accent-glow: rgba(255, 255, 255, 0.08);
-  --accent-purple: #8A2BE2;
+  --accent-purple: #BF5AF2;
+  --accent-indigo: #7D7AFF;
   --accent-green: #34D399;
   --accent-red: #F87171;
   --accent-orange: #FBBF24;
+  --accent-amber-ink: #FFB340;
+  --accent-amber-bg: #F59E0B;
+  --accent-amber-fg: #111113;
   --accent-yellow: #FCD34D;
   
   --text-primary: #EDEDED;
@@ -1921,4 +1931,9 @@ html, body {
 .glass-header .sync-indicator-btn,
 .sync-indicator-btn {
   color: var(--text-primary) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
 }

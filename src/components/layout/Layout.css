@@ -54,7 +54,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-purple));
+  background: var(--accent-blue);
   color: var(--text-inverse, #ffffff);
   display: flex;
   align-items: center;
@@ -342,10 +342,10 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-purple));
+  background: var(--accent-blue);
   color: var(--text-inverse, #ffffff);
   border: none;
-  box-shadow: var(--shadow-md), var(--shadow-glow);
+  box-shadow: var(--shadow-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -358,8 +358,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .fab:hover {
-    transform: scale(1.1);
-    box-shadow: 0 12px 28px rgba(10, 132, 255, 0.5), var(--shadow-glow);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
   }
 }
 
@@ -465,8 +465,8 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-purple) 100%);
-  box-shadow: var(--shadow-md), inset 0 1px 1px rgba(255,255,255,0.4);
+  background: var(--accent-blue);
+  box-shadow: var(--shadow-sm);
 }
 
 .search-bar { position: relative; margin-bottom: 8px; }
@@ -856,8 +856,8 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .ios-task-row:hover {
-    transform: translateY(-4px) scale(1.01);
-    box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-focus);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
     background: var(--bg-surface);
   }
 }
@@ -866,14 +866,14 @@
 }
 
 .fab {
-  width: 68px;
-  height: 68px;
-  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-purple) 100%);
+  width: 56px;
+  height: 56px;
+  background: var(--accent-blue);
   border: none;
-  box-shadow: var(--shadow-lg), 0 0 30px var(--accent-glow), inset 0 2px 2px rgba(255,255,255,0.4);
+  box-shadow: var(--shadow-md);
 }
 @media (hover: hover) and (pointer: fine) {
-  .fab:hover { transform: translateY(-6px) scale(1.08); box-shadow: var(--shadow-xl), 0 0 40px var(--accent-glow); }
+  .fab:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: var(--shadow-lg); }
 }
 .fab:active { transform: scale(0.94); }
 

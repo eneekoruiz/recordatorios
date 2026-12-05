@@ -24,69 +24,37 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
     <div
       data-testid="emergency-mode-banner"
       data-month-saved={isMonthSaved ? 'true' : 'false'}
-      style={{
-        margin: '8px 0 14px',
-        padding: '12px 14px',
-        borderRadius: 14,
-        background: isMonthSaved
-          ? 'color-mix(in srgb, #34c759 12%, var(--bg-card))'
-          : 'color-mix(in srgb, #ff9500 12%, var(--bg-card))',
-        border: `1px solid ${isMonthSaved ? 'rgba(52, 199, 89, 0.35)' : 'rgba(255, 149, 0, 0.38)'}`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-      }}
+      className={`apple-inline-banner ${isMonthSaved ? 'apple-inline-banner--success' : 'apple-inline-banner--amber'}`}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+      <div className="apple-inline-banner-row">
+        <div className="apple-sheet-title-group" style={{ flex: 1 }}>
           <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
-              background: isMonthSaved ? '#34c759' : '#ff9500',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
+            className={`apple-sheet-badge-icon ${isMonthSaved ? '' : 'apple-sheet-badge-icon--amber'}`}
+            style={isMonthSaved ? { background: 'color-mix(in oklab, var(--accent-green) 14%, transparent)', color: 'var(--accent-green)' } : undefined}
+            aria-hidden="true"
           >
-            {isMonthSaved ? <PartyPopper size={18} /> : <ShieldAlert size={18} />}
+            {isMonthSaved ? <PartyPopper size={17} /> : <ShieldAlert size={17} />}
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 750, fontSize: '0.94rem', color: 'var(--text-primary)' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--text-primary)', lineHeight: 1.25 }}>
               {isMonthSaved
                 ? '¡Mes salvado! Has cumplido tus imprescindibles'
                 : `Plan de Emergencia activo (${done}/${total} imprescindibles)`}
             </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2, lineHeight: 1.35 }}>
               {isMonthSaved
-                ? 'Puedes descansar tranquilo o salir del modo emergencia cuando quieras.'
-                : `Mostrando solo ${total} tareas mínimas esenciales (las otras ${Math.max(0, evaluation.monthlyTasks.length - total)} siguen guardadas).`}
+                ? 'Puedes descansar o volver a la lista completa cuando quieras.'
+                : `Mostrando solo ${total} tareas imprescindibles (las otras ${Math.max(0, evaluation.monthlyTasks.length - total)} siguen guardadas).`}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div className="apple-inline-banner-actions">
           <button
             type="button"
             data-testid="configure-essentials-btn"
             onClick={() => setConfiguring((prev) => !prev)}
-            style={{
-              minHeight: 34,
-              padding: '5px 10px',
-              borderRadius: 9,
-              border: '1px solid var(--border-subtle)',
-              background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
-              fontSize: '0.78rem',
-              fontWeight: 650,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              cursor: 'pointer',
-            }}
+            className="apple-chip-btn"
           >
             <SlidersHorizontal size={13} />
             <span>{configuring ? 'Cerrar selección' : 'Elegir imprescindibles'}</span>
@@ -96,20 +64,7 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
             type="button"
             data-testid="exit-emergency-plan-btn"
             onClick={onExitEmergency}
-            style={{
-              minHeight: 34,
-              padding: '5px 10px',
-              borderRadius: 9,
-              border: 'none',
-              background: 'var(--bg-elevated, rgba(142,142,147,0.16))',
-              color: 'var(--text-primary)',
-              fontSize: '0.78rem',
-              fontWeight: 650,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              cursor: 'pointer',
-            }}
+            className="apple-chip-btn"
           >
             <X size={13} />
             <span>Ver todas</span>
@@ -119,11 +74,16 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
 
       {/* Barra de progreso */}
       <div
+        role="progressbar"
+        aria-label="Progreso del Plan de Emergencia"
+        aria-valuenow={progressPct}
+        aria-valuemin={0}
+        aria-valuemax={100}
         style={{
           height: 6,
           width: '100%',
           borderRadius: 999,
-          background: 'rgba(142, 142, 147, 0.2)',
+          background: 'color-mix(in oklab, var(--text-secondary) 18%, transparent)',
           overflow: 'hidden',
         }}
       >
@@ -132,7 +92,7 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
             height: '100%',
             width: `${progressPct}%`,
             borderRadius: 999,
-            background: isMonthSaved ? '#34c759' : '#ff9500',
+            background: isMonthSaved ? 'var(--accent-green)' : 'var(--accent-amber-bg, #b85d00)',
             transition: 'width 0.25s ease',
           }}
         />
@@ -155,21 +115,10 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => onToggleEssential(t.id)}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: 999,
-                  border: `1px solid ${isSelected ? '#ff9500' : 'var(--border-subtle)'}`,
-                  background: isSelected ? 'rgba(255, 149, 0, 0.16)' : 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.78rem',
-                  fontWeight: isSelected ? 700 : 500,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  cursor: 'pointer',
-                }}
+                className={`apple-emergency-pill ${isSelected ? 'is-active' : ''}`}
+                style={{ minHeight: 30, fontSize: '0.78rem', fontWeight: isSelected ? 650 : 500 }}
               >
-                {isSelected && <Check size={12} color="#ff9500" />}
+                {isSelected && <Check size={12} />}
                 <span>{t.title}</span>
               </button>
             );

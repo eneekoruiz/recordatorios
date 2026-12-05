@@ -1018,12 +1018,11 @@ body.dark .sidebar-container {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0a84ff, #af52de);
+  background: var(--accent-blue, #0068d6);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
   flex-shrink: 0;
 }
 

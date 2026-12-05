@@ -1,12 +1,10 @@
 .daily-mood-card {
   margin: 12px 16px 16px;
   padding: 16px;
-  background: var(--bg-card, rgba(255, 255, 255, 0.75));
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
-  border-radius: 18px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -17,9 +15,9 @@
 
 [data-theme="dark"] .daily-mood-card,
 html.dark .daily-mood-card {
-  background: var(--bg-card, rgba(30, 30, 35, 0.75));
-  border-color: var(--border-subtle, rgba(255, 255, 255, 0.1));
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-sm);
 }
 
 .mood-card-header {
@@ -44,7 +42,6 @@ html.dark .daily-mood-card {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(255, 45, 85, 0.3);
 }
 
 .mood-card-title {
@@ -350,16 +347,16 @@ html.dark .mood-note-input {
   justify-content: center;
   gap: 6px;
   width: 100%;
-  padding: 9px;
+  min-height: 40px;
+  padding: 9px 14px;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(135deg, #ff2d55, #ff375f);
-  color: #fff;
+  background: var(--accent-blue);
+  color: #ffffff;
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(255, 45, 85, 0.3);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
 }
 
 .mood-save-btn:disabled {

@@ -138,87 +138,23 @@ export function SyncBlockingOverlay() {
       aria-labelledby="sync-blocking-title"
       aria-describedby="sync-blocking-desc"
       data-testid="sync-blocking-overlay"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 2147483500,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-        background: 'var(--bg-grouped, #f2f2f7)',
-        color: 'var(--text-primary, #1c1c1e)',
-        boxSizing: 'border-box',
-      }}
+      className="sync-blocking-overlay"
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 460,
-          borderRadius: 24,
-          padding: 28,
-          background: 'var(--bg-grouped-card, var(--bg-elevated, #ffffff))',
-          border: '1px solid var(--border-subtle, rgba(60, 60, 67, 0.16))',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.22)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-          boxSizing: 'border-box',
-        }}
-      >
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 14,
-            background: 'rgba(255, 59, 48, 0.14)',
-            color: 'var(--accent-red, #ff3b30)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <AlertTriangle size={26} />
+      <div className="sync-blocking-card">
+        <div className="apple-sheet-badge-icon apple-sheet-badge-icon--danger apple-sheet-badge-icon--lg" aria-hidden="true">
+          <AlertTriangle size={24} />
         </div>
 
-        <h2
-          id="sync-blocking-title"
-          style={{
-            margin: 0,
-            fontSize: '1.25rem',
-            fontWeight: 700,
-            lineHeight: 1.25,
-            color: 'var(--text-primary, #1c1c1e)',
-          }}
-        >
+        <h2 id="sync-blocking-title" className="apple-sheet-title" style={{ fontSize: '1.2rem' }}>
           {title}
         </h2>
 
-        <p
-          id="sync-blocking-desc"
-          style={{
-            margin: 0,
-            fontSize: '0.95rem',
-            lineHeight: 1.5,
-            color: 'var(--text-secondary, #5e5e64)',
-          }}
-        >
+        <p id="sync-blocking-desc" style={{ margin: 0, fontSize: '0.94rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
           {description}
         </p>
 
         {syncFatalError?.detail && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: '0.82rem',
-              lineHeight: 1.4,
-              padding: '8px 12px',
-              borderRadius: 10,
-              background: 'var(--bg-hover, rgba(120, 120, 128, 0.1))',
-              color: 'var(--text-tertiary, #6e6e74)',
-              wordBreak: 'break-word',
-            }}
-          >
+          <p className="sync-blocking-detail">
             {syncFatalError.detail}
           </p>
         )}
@@ -231,20 +167,7 @@ export function SyncBlockingOverlay() {
                 data-testid="sync-restore-btn"
                 onClick={() => void handleRestoreQuarantine()}
                 disabled={busy}
-                style={{
-                  minHeight: 46,
-                  borderRadius: 14,
-                  border: 'none',
-                  background: 'var(--accent-primary, #007aff)',
-                  color: '#ffffff',
-                  fontSize: '0.95rem',
-                  fontWeight: 600,
-                  cursor: busy ? 'wait' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
+                className="apple-btn apple-btn--primary apple-btn--full"
               >
                 <RotateCcw size={17} />
                 {busy ? 'Restaurando…' : 'Restaurar registros y continuar'}
@@ -252,20 +175,7 @@ export function SyncBlockingOverlay() {
               <button
                 type="button"
                 onClick={() => void handleDownloadBackup()}
-                style={{
-                  minHeight: 44,
-                  borderRadius: 14,
-                  border: '1px solid var(--border-subtle, rgba(60, 60, 67, 0.16))',
-                  background: 'transparent',
-                  color: 'var(--text-primary, #1c1c1e)',
-                  fontSize: '0.9rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
+                className="apple-btn apple-btn--secondary apple-btn--full"
               >
                 <Download size={16} />
                 Descargar copia original
@@ -278,20 +188,7 @@ export function SyncBlockingOverlay() {
                 data-testid="sync-reload-btn"
                 onClick={() => void handleRetrySync()}
                 disabled={busy}
-                style={{
-                  minHeight: 46,
-                  borderRadius: 14,
-                  border: 'none',
-                  background: 'var(--accent-primary, #007aff)',
-                  color: '#ffffff',
-                  fontSize: '0.95rem',
-                  fontWeight: 600,
-                  cursor: busy ? 'wait' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
+                className="apple-btn apple-btn--primary apple-btn--full"
               >
                 <RefreshCw size={17} />
                 {busy ? 'Recargando datos…' : 'Recargar datos ahora'}
@@ -302,20 +199,7 @@ export function SyncBlockingOverlay() {
                     type="button"
                     data-testid="sync-download-local-btn"
                     onClick={handleDownloadLocalSnapshot}
-                    style={{
-                      minHeight: 44,
-                      borderRadius: 14,
-                      border: '1px solid var(--border-subtle, rgba(60, 60, 67, 0.16))',
-                      background: 'transparent',
-                      color: 'var(--text-primary, #1c1c1e)',
-                      fontSize: '0.9rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                    }}
+                    className="apple-btn apple-btn--secondary apple-btn--full"
                   >
                     <Download size={16} />
                     Descargar copia local (JSON)
@@ -325,16 +209,7 @@ export function SyncBlockingOverlay() {
                     data-testid="sync-accept-server-btn"
                     onClick={() => void handleAcceptServerSnapshot()}
                     disabled={busy}
-                    style={{
-                      minHeight: 42,
-                      borderRadius: 14,
-                      border: '1px solid rgba(255, 59, 48, 0.25)',
-                      background: 'transparent',
-                      color: 'var(--accent-red, #ff3b30)',
-                      fontSize: '0.86rem',
-                      fontWeight: 600,
-                      cursor: busy ? 'wait' : 'pointer',
-                    }}
+                    className="apple-btn apple-btn--danger-outline apple-btn--full"
                   >
                     Aceptar versión del servidor
                   </button>
@@ -344,16 +219,7 @@ export function SyncBlockingOverlay() {
                 type="button"
                 data-testid="sync-hard-reload-btn"
                 onClick={() => window.location.reload()}
-                style={{
-                  minHeight: 44,
-                  borderRadius: 14,
-                  border: '1px solid var(--border-subtle, rgba(60, 60, 67, 0.16))',
-                  background: 'transparent',
-                  color: 'var(--text-primary, #1c1c1e)',
-                  fontSize: '0.9rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="apple-btn apple-btn--secondary apple-btn--full"
               >
                 Reiniciar aplicación
               </button>

@@ -446,7 +446,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                           background: 'var(--bg-secondary, rgba(0,0,0,0.03))',
                           fontSize: '0.88rem',
                           lineHeight: 1.45,
-                          borderLeft: '4px solid #5856D6'
+                          borderLeft: '3px solid var(--accent-blue)'
                         }}
                       >
                         {rec}
@@ -454,8 +454,8 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     ))}
                   </div>
 
-                  <div style={{ padding: '14px 16px', borderRadius: 16, background: 'rgba(48, 209, 88, 0.1)', textAlign: 'center', color: '#30d158', fontWeight: 700 }}>
-                    ✨ ¡Revisión semanal completada! Todo listo para una semana productiva y en calma.
+                  <div style={{ padding: '14px 16px', borderRadius: 14, background: 'color-mix(in oklab, var(--accent-green) 11%, transparent)', border: '1px solid color-mix(in oklab, var(--accent-green) 30%, transparent)', textAlign: 'center', color: 'var(--accent-green)', fontWeight: 650 }}>
+                    Revisión semanal terminada. Ya tienes la semana organizada.
                   </div>
                 </div>
               )}

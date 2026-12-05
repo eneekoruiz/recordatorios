@@ -742,21 +742,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                   HapticService.selection();
                   onToggleEmergencyMode();
                 }}
-                style={{
-                  minHeight: 34,
-                  padding: '5px 11px',
-                  borderRadius: 999,
-                  border: `1px solid ${isEmergencyModeActive ? '#ff9500' : 'var(--border-subtle)'}`,
-                  background: isEmergencyModeActive ? 'rgba(255, 149, 0, 0.16)' : 'var(--bg-surface)',
-                  color: isEmergencyModeActive ? '#ff9500' : 'var(--text-primary)',
-                  fontSize: '0.78rem',
-                  fontWeight: 650,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
+                className={`apple-emergency-pill ${isEmergencyModeActive ? 'is-active' : ''}`}
               >
                 <ShieldAlert size={13} strokeWidth={2.4} />
                 <span>{isEmergencyModeActive ? 'Plan de Emergencia activo' : 'Plan de Emergencia'}</span>
@@ -854,23 +840,13 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
               <div
                 data-testid="flashback-banner"
                 onClick={() => onEditTask?.(flashbackMemories[0].id)}
-                style={{
-                  marginTop: 6,
-                  padding: '10px 14px',
-                  borderRadius: 14,
-                  background: 'linear-gradient(135deg, rgba(88, 86, 214, 0.12), rgba(255, 149, 0, 0.12))',
-                  border: '1px solid rgba(88, 86, 214, 0.25)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 10px rgba(0,0,0,0.03)'
-                }}
+                className="apple-flashback-card"
+                style={{ justifyContent: 'space-between', cursor: 'pointer' }}
                 title="Toca para ver este recuerdo"
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ display: 'flex', width: 32, height: 32, borderRadius: '50%', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: 'rgba(255, 149, 0, 0.16)' }}>
-                    <Star size={16} color="#ff9500" fill="#ff9500" strokeWidth={1.5} />
+                  <span className="apple-sheet-badge-icon apple-sheet-badge-icon--amber" aria-hidden="true">
+                    <Star size={15} strokeWidth={1.9} />
                   </span>
                   <div>
                     <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -883,7 +859,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                     </div>
                   </div>
                 </div>
-                <span style={{ fontSize: '0.74rem', color: '#5856D6', fontWeight: 650 }}>Ver recuerdo →</span>
+                <span style={{ fontSize: '0.76rem', color: 'var(--accent-blue)', fontWeight: 650, whiteSpace: 'nowrap' }}>Ver recuerdo →</span>
               </div>
             )}
           </div>
