@@ -11,6 +11,7 @@ import { SoundService } from '../../services/SoundService';
 import { HapticService } from '../../services/HapticService';
 import { ConfettiService } from '../../services/ConfettiService';
 import { getExerciseAlternatives, GYM_EXERCISE_CATALOG } from '../../utils/gymExercises';
+import { classifyGymMuscleGroup, getExercisesForMuscleGroup } from '../../domain/listModules/gimnasioModule';
 import { getLastSessionWeightAndReps } from '../../utils/weightHistory';
 import { setRestCountdownTitle, notifyRestFinished, restoreDocumentTitle } from '../../utils/timerTitleNotification';
 
@@ -20,7 +21,7 @@ interface ZenModeProps {
 }
 
 export function ZenMode({ taskId, onClose }: ZenModeProps) {
-  const { tasks, toggleTask, updateTask, theme } = useAppStore();
+  const { tasks, toggleTask, updateTask, theme, customExercises, addCustomExercise, substituteGymExercise } = useAppStore();
   const isDark = theme === 'dark';
   const task = taskId ? tasks[taskId] : null;
 
@@ -380,8 +381,8 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
     setIsActive(true);
   };
 
-  // Sustituir ejercicio por una alternativa
-  const handleSelectAlternative = (newTitle: string) => {
+  // Sustituir ejercicio por una alternativa o uno personalizado del mismo grupo muscular
+  const handleSelectAlternative = (newTitle: string, isNewCustom = false) => {
     if (!newTitle.trim()) return;
     SoundService.playPop();
     HapticService.notification('success');
@@ -390,19 +391,37 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
     const catalogMatch = GYM_EXERCISE_CATALOG.find(
       e => e.name.toLowerCase() === cleanTitle.toLowerCase() || e.synonyms.includes(cleanTitle.toLowerCase())
     );
+    const activeTitle = task.activeSubstitution?.substitutedTitle || task.title;
+    const muscleGroup = task.activeSubstitution?.muscleGroup || classifyGymMuscleGroup(activeTitle, customExercises, task.muscleGroup);
 
-    const updates: Partial<any> = {
-      title: cleanTitle,
-      ...(matchedAlt && (!task.description || task.description.trim() === '') ? { description: `${matchedAlt.equipment}: ${matchedAlt.note}` } : {}),
-      ...(catalogMatch ? {
+    let customId: string | undefined;
+    if (isNewCustom || (!matchedAlt && !catalogMatch)) {
+      const saved = addCustomExercise({
+        name: cleanTitle,
+        muscleGroup,
+        defaultSets: task.targetCount,
+        defaultRestSec: task.restDuration,
+      });
+      customId = saved.id;
+    }
+
+    substituteGymExercise(task.id, {
+      newTitle: cleanTitle,
+      exerciseId: customId,
+      muscleGroup,
+      reason: 'Sustitución en Modo Zen',
+    });
+
+    if (matchedAlt && (!task.description || task.description.trim() === '')) {
+      updateTask(task.id, { description: `${matchedAlt.equipment}: ${matchedAlt.note}` });
+    } else if (catalogMatch) {
+      updateTask(task.id, {
         targetCount: catalogMatch.defaultSets,
         duration: catalogMatch.defaultWorkMinutes,
         restDuration: catalogMatch.defaultRestSeconds,
-        currentCount: 0
-      } : {})
-    };
+      });
+    }
 
-    updateTask(task.id, updates);
     setShowAlternativesModal(false);
     setCustomAltText('');
   };
@@ -416,8 +435,18 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
   const progress = initialDuration > 0 ? (initialDuration - timeLeft) / initialDuration : 0;
   const strokeDashoffset = 2 * Math.PI * 100 * (1 - progress);
 
-  // Obtener alternativas conocidas para este ejercicio
-  const exerciseInfo = getExerciseAlternatives(task.title);
+  // Obtener alternativas del mismo grupo muscular (incluyendo personalizadas del perfil)
+  const exerciseInfo = getExerciseAlternatives(task.activeSubstitution?.substitutedTitle || task.title);
+  const resolvedMuscleGroup = task.activeSubstitution?.muscleGroup || classifyGymMuscleGroup(
+    task.activeSubstitution?.substitutedTitle || task.title,
+    customExercises,
+    task.muscleGroup
+  );
+  const sameGroupAlternatives = getExercisesForMuscleGroup(
+    resolvedMuscleGroup,
+    customExercises,
+    task.activeSubstitution?.substitutedTitle || task.title
+  );
   const currentSetNumber = (task?.currentCount || 0) + 1;
   const lastSessionHint = task ? getLastSessionWeightAndReps(task, currentSetNumber) : null;
   const previousRecordedWeight = task?.weightLogs && task.weightLogs.length > 0
@@ -667,7 +696,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
               letterSpacing: '-0.02em',
               wordBreak: 'break-word'
             }}>
-              {gymPhase === 'rest' ? `Descanso (${task.title})` : task.title}
+              {gymPhase === 'rest' ? `Descanso (${task.activeSubstitution?.substitutedTitle || task.title})` : (task.activeSubstitution?.substitutedTitle || task.title)}
             </h2>
 
             {/* Botón "¿No te apetece este ejercicio? Cambiar por alternativa" */}
@@ -1330,7 +1359,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Dumbbell size={20} color="var(--accent-primary, #0a84ff)" />
                     <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary)' }}>
-                      ¿Cambiar «{task.title}» hoy?
+                      ¿Cambiar «{task.activeSubstitution?.substitutedTitle || task.title}» hoy?
                     </h3>
                   </div>
                   <button
@@ -1346,13 +1375,13 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   Elige una alternativa equivalente con diferente equipamiento o máquina:
                 </p>
 
-                {/* Lista de alternativas verificadas */}
+                {/* Lista de alternativas verificadas del mismo grupo muscular */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 300, overflowY: 'auto' }}>
-                  {exerciseInfo.alternatives.map((alt) => (
+                  {sameGroupAlternatives.map((alt) => (
                     <button
-                      key={alt.name}
+                      key={alt.id}
                       type="button"
-                      onClick={() => handleSelectAlternative(alt.name)}
+                      onClick={() => handleSelectAlternative(alt.name, alt.isCustom)}
                       style={{
                         textAlign: 'left',
                         padding: '12px 14px',
@@ -1370,8 +1399,8 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                         <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary)' }}>
                           {alt.name}
                         </span>
-                        <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: 'var(--accent-primary, #0a84ff)', color: 'white' }}>
-                          {alt.equipment}
+                        <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: alt.isCustom ? '#af52de' : 'var(--accent-primary, #0a84ff)', color: 'white' }}>
+                          {alt.isCustom ? 'Tu perfil' : alt.equipment}
                         </span>
                       </div>
                       <span style={{ fontSize: '0.8rem', color: isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary)' }}>
@@ -1385,11 +1414,11 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                 <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                   <input
                     type="text"
-                    placeholder="O escribe otro ejercicio..."
+                    placeholder="O guarda un ejercicio nuevo en tu perfil..."
                     value={customAltText}
                     onChange={(e) => setCustomAltText(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSelectAlternative(customAltText);
+                      if (e.key === 'Enter') handleSelectAlternative(customAltText, true);
                     }}
                     style={{
                       flex: 1,
@@ -1404,7 +1433,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   />
                   <button
                     type="button"
-                    onClick={() => handleSelectAlternative(customAltText)}
+                    onClick={() => handleSelectAlternative(customAltText, true)}
                     disabled={!customAltText.trim()}
                     style={{
                       padding: '10px 16px',

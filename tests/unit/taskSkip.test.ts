@@ -250,5 +250,50 @@ describe('Omitir tareas periódicas / por ciclo (Task Skip)', () => {
     expect(useAppStore.getState().tasks[task.id].skipHistory).toEqual([previousWeek]);
     expect(useAppStore.getState().tasks[task.id].consecutiveSkipCount).toBe(1);
   });
+
+  it('setSectionTasksSkipped omite y reactiva un lote de tareas de una sección', () => {
+    const now = new Date();
+    const task1: TaskItem = {
+      id: 'sec-task-1',
+      title: 'Limpiar lavabo',
+      cycle_id: 'cycle_week',
+      status: 'pending',
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    };
+    const task2: TaskItem = {
+      id: 'sec-task-2',
+      title: 'Fregar suelo baño',
+      cycle_id: 'cycle_week',
+      status: 'pending',
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    };
+
+    useAppStore.setState({
+      tasks: {
+        [task1.id]: task1,
+        [task2.id]: task2,
+      },
+    });
+
+    // Omitir toda la sección
+    useAppStore.getState().setSectionTasksSkipped([task1.id, task2.id], true, now);
+
+    let state = useAppStore.getState().tasks;
+    expect(state[task1.id].skipHistory).toHaveLength(1);
+    expect(state[task2.id].skipHistory).toHaveLength(1);
+    expect(isSkippedInCurrentPeriod(state[task1.id], now)).toBe(true);
+    expect(isSkippedInCurrentPeriod(state[task2.id], now)).toBe(true);
+
+    // Reactivar / deshacer omisión
+    useAppStore.getState().setSectionTasksSkipped([task1.id, task2.id], false, now);
+
+    state = useAppStore.getState().tasks;
+    expect(state[task1.id].skipHistory).toHaveLength(0);
+    expect(state[task2.id].skipHistory).toHaveLength(0);
+    expect(isSkippedInCurrentPeriod(state[task1.id], now)).toBe(false);
+    expect(isSkippedInCurrentPeriod(state[task2.id], now)).toBe(false);
+  });
 });
 

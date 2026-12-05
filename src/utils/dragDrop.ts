@@ -135,6 +135,8 @@ export function createDragGhost(source: HTMLElement, pointerY: number, stripAttr
   for (const attribute of [...stripAttributes, 'data-touch-drag-over', 'data-section-drag-over', 'data-task-drop-section', 'data-drag-over-pos']) {
     clone.removeAttribute(attribute);
   }
+  clone.classList.remove('selected-card');
+  clone.querySelectorAll('.selected-card').forEach(el => el.classList.remove('selected-card'));
   clone.style.margin = '0';
   clone.style.opacity = '1';
   const ghost = document.createElement('div');

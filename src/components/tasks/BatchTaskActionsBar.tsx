@@ -7,6 +7,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { showUndoToast } from '../../utils/undoToast';
 import { HapticService } from '../../services/HapticService';
 import { SoundService } from '../../services/SoundService';
+import { buildAllMoveDestinations } from '../../utils/taskMove';
+import { formatSectionTitle } from '../../utils/sectionRoutine';
 
 interface BatchTaskActionsBarProps {
   selectedTaskIds: Set<string>;
@@ -25,12 +27,13 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
   currentListId,
   isExplicitSelectionMode,
 }) => {
-  const updateTask = useAppStore(state => state.updateTask);
+  const moveTaskToDestination = useAppStore(state => state.moveTaskToDestination);
+  const lists = useAppStore(state => state.lists);
   const nestTask = useAppStore(state => state.nestTask);
   const deleteTask = useAppStore(state => state.deleteTask);
   const toggleTask = useAppStore(state => state.toggleTask);
 
-  const [activeModal, setActiveModal] = useState<'section' | 'nest' | 'delete' | null>(null);
+  const [activeModal, setActiveModal] = useState<'list' | 'section' | 'nest' | 'delete' | null>(null);
 
   const sheetRef = useRef<HTMLDivElement>(null);
   useModalFocus(sheetRef, activeModal !== null, () => setActiveModal(null));
@@ -39,8 +42,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
 
   const count = selectedTaskIds.size;
 
-  // Secciones disponibles en esta lista
-  const availableSections = listSections.filter(s => !s.deleted_at && (!currentListId || s.listId === currentListId));
+  const allDestinationGroups = buildAllMoveDestinations(lists || [], listSections, currentListId);
 
   // Tareas candidatas para anidar (excluyendo las seleccionadas y sus descendientes)
   const candidateParentTasks = Object.values(tasks).filter(t => {
@@ -50,10 +52,23 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
     return true;
   });
 
-  const handleMoveToSection = (sectionId: string | undefined) => {
+  const handleMoveToList = (listId: string) => {
     HapticService.notification('success');
     selectedTaskIds.forEach(id => {
-      updateTask(id, { sectionId });
+      moveTaskToDestination(id, { listId, sectionId: null });
+    });
+    setActiveModal(null);
+    onClearSelection();
+  };
+
+  const handleMoveToSection = (target: { listId?: string; sectionId: string | null; cycleId?: string | null }) => {
+    HapticService.notification('success');
+    selectedTaskIds.forEach(id => {
+      moveTaskToDestination(id, {
+        listId: target.listId,
+        sectionId: target.sectionId,
+        cycleId: target.cycleId,
+      });
     });
     setActiveModal(null);
     onClearSelection();
@@ -136,6 +151,31 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
         >
           {count} {count === 1 ? 'seleccionado' : 'seleccionados'}
         </span>
+
+        {/* Botón: Mover a lista */}
+        <button
+          type="button"
+          onClick={() => setActiveModal('list')}
+          title="Mover todos a otra lista"
+          style={{ minWidth: 44, minHeight: 44,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: '6px 12px',
+            borderRadius: 999,
+            background: 'var(--bg-elevated, rgba(0,0,0,0.05))',
+            border: 'none',
+            color: 'var(--text-primary)',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            transition: 'background 0.15s ease'
+          }} aria-label="Mover todos a otra lista"
+        >
+          <FolderInput size={15} color="var(--accent-primary)" />
+          <span>Lista</span>
+        </button>
 
         {/* Botón: Mover a sección */}
         <button
@@ -256,9 +296,9 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
         </button>
       </motion.div>
 
-      {/* Modal selector de Sección */}
+      {/* Modal selector de Lista */}
       <AnimatePresence>
-        {activeModal === 'section' && (
+        {activeModal === 'list' && (
           <div
             style={{
               position: 'fixed',
@@ -286,6 +326,84 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                 border: '1px solid var(--border-subtle)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
                 overflow: 'hidden'
+              }} role="dialog" aria-modal="true" aria-label="Mover selección a una lista" ref={sheetRef}
+            >
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
+                  Mover {count} {count === 1 ? 'recordatorio' : 'recordatorios'} a lista:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(null)}
+                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }} aria-label="Cerrar diálogo"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ maxHeight: 340, overflowY: 'auto', padding: '6px 8px' }}>
+                {allDestinationGroups.map(group => (
+                  <button
+                    key={group.listId}
+                    type="button"
+                    className="ios-dropdown-item"
+                    onClick={() => handleMoveToList(group.listId)}
+                    style={{
+                      minWidth: 44, minHeight: 44,
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      cursor: 'pointer',
+                      fontSize: '0.92rem',
+                      fontWeight: 500,
+                      color: 'var(--text-primary)',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
+                    <span>{group.listName}</span>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal selector de Sección */}
+      <AnimatePresence>
+        {activeModal === 'section' && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 999998,
+              background: 'rgba(0,0,0,0.3)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16
+            }}
+            onClick={() => setActiveModal(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={e => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: 400,
+                background: 'var(--bg-card, #ffffff)',
+                borderRadius: 16,
+                border: '1px solid var(--border-subtle)',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+                overflow: 'hidden'
               }} role="dialog" aria-modal="true" aria-label="Mover selección a una sección" ref={sheetRef}
             >
               <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -301,12 +419,12 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                 </button>
               </div>
 
-              <div style={{ maxHeight: 320, overflowY: 'auto', padding: '6px 8px' }}>
+              <div style={{ maxHeight: 360, overflowY: 'auto', padding: '6px 8px' }}>
                 {/* Opción Sin Sección (General) */}
                 <button
                   type="button"
                   className="ios-dropdown-item"
-                  onClick={() => handleMoveToSection(undefined)}
+                  onClick={() => handleMoveToSection({ sectionId: null, cycleId: null })}
                   style={{ minWidth: 44, minHeight: 44,
                     width: '100%',
                     padding: '10px 14px',
@@ -327,32 +445,45 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                   <span>Sin sección (General)</span>
                 </button>
 
-                {availableSections.map(sec => (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    className="ios-dropdown-item"
-                    onClick={() => handleMoveToSection(sec.id)}
-                    style={{ minWidth: 44, minHeight: 44,
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 10,
-                      border: 'none',
-                      background: 'transparent',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      cursor: 'pointer',
-                      fontSize: '0.92rem',
-                      fontWeight: 500,
-                      color: 'var(--text-primary)',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <LayoutList size={16} color="var(--accent-primary)" />
-                    <span>{sec.name}</span>
-                  </button>
-                ))}
+                {allDestinationGroups.map(group => {
+                  if (group.sections.length === 0) return null;
+                  return (
+                    <div key={group.listId} style={{ paddingTop: 6 }}>
+                      <div style={{ padding: '4px 14px 2px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
+                        <span>{group.listName}{group.isCurrentList ? ' (actual)' : ''}</span>
+                      </div>
+                      {group.sections.map(sec => (
+                        <button
+                          key={sec.key}
+                          type="button"
+                          className="ios-dropdown-item"
+                          onClick={() => handleMoveToSection({ listId: group.listId, sectionId: sec.sectionId, cycleId: sec.cycleId })}
+                          style={{
+                            minWidth: 44, minHeight: 44,
+                            width: '100%',
+                            padding: '10px 14px',
+                            paddingLeft: sec.isChild ? '28px' : '14px',
+                            borderRadius: 10,
+                            border: 'none',
+                            background: 'transparent',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            cursor: 'pointer',
+                            fontSize: '0.92rem',
+                            fontWeight: 500,
+                            color: 'var(--text-primary)',
+                            textAlign: 'left'
+                          }}
+                        >
+                          <LayoutList size={16} color="var(--accent-primary)" />
+                          <span>{formatSectionTitle(sec.label)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
             </motion.div>
           </div>

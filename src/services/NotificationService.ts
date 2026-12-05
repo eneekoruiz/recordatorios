@@ -110,6 +110,44 @@ export class NotificationService {
     }
   }
 
+  public checkAndSendEmergencyNotification(
+    listId: string,
+    listName: string,
+    monthKey: string,
+    stage: number,
+    daysLeftInMonth: number,
+    pendingCount: number
+  ) {
+    if (stage < 1 || pendingCount <= 0) return;
+    if (typeof Notification === 'undefined') return;
+    if (!this.hasPermission && Notification.permission !== 'granted') return;
+    this.hasPermission = true;
+
+    const storageKey = `emergency_notif_${listId}_${monthKey}`;
+    try {
+      const sentStage = Number(localStorage.getItem(storageKey) || '0');
+      if (sentStage >= stage) return;
+
+      const body =
+        stage >= 3
+          ? `Te queda ${daysLeftInMonth === 0 ? 'hoy' : 'un día'} en ${listName}. ¿Activamos el Plan de Emergencia con solo tus imprescindibles?`
+          : `Tienes ${pendingCount} tareas mensuales pendientes en ${listName}. Si no te apetece hacer todo, usa el Plan de Emergencia.`;
+
+      this.show(
+        stage >= 3 ? `Último día del mes en ${listName}` : `Recordatorio cercano · ${listName}`,
+        {
+          body,
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
+          tag: `emergency-${listId}-${monthKey}-s${stage}`,
+        }
+      );
+      localStorage.setItem(storageKey, String(stage));
+    } catch (err) {
+      console.error('NotificationService emergency notification error:', err);
+    }
+  }
+
   private fireNotification(title: string, taskId: string) {
     this.show('Recordatorio', { body: title, icon: '/icons/icon-192.png', tag: `alert-${taskId}` });
   }

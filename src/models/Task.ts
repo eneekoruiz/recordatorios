@@ -19,6 +19,54 @@ export type ListType = 'routines' | 'simple' | 'events' | 'goals' | 'caducidades
 /** Criterio de orden de las tareas de una lista. «routine» = orden lógico de limpieza. */
 export type TaskSortMode = 'manual' | 'dueDate' | 'priority' | 'title' | 'title_desc' | 'createdAt' | 'routine';
 
+export type GymMuscleGroup =
+  | 'multiarticular'
+  | 'espalda'
+  | 'pecho'
+  | 'pierna'
+  | 'hombro'
+  | 'biceps'
+  | 'triceps'
+  | 'core';
+
+export interface CustomExercise {
+  id: string;
+  user_id?: string;
+  name: string;
+  muscleGroup: GymMuscleGroup;
+  isCompound?: boolean;
+  equipment?: string;
+  notes?: string;
+  defaultSets?: number;
+  defaultRestSec?: number;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string;
+  version: number;
+  _is_dirty?: boolean;
+}
+
+export interface ExerciseSubstitution {
+  originalTitle: string;
+  substitutedTitle: string;
+  substitutedExerciseId?: string;
+  muscleGroup: GymMuscleGroup;
+  substitutedAt: string;
+  reason?: string;
+}
+
+export interface ExerciseExecutionLog {
+  id: string;
+  date: string;
+  plannedExercise: string;
+  performedExercise: string;
+  performedExerciseId?: string;
+  muscleGroup: GymMuscleGroup;
+  wasSubstituted: boolean;
+  setsCompleted: number;
+  volumeKg?: number;
+}
+
 export interface CustomList {
   id: string;
   parentId?: string; // Para jerarquía infinita (Lista -> Sublistas)
@@ -42,6 +90,12 @@ export interface CustomList {
   autoEstimateDuration?: boolean; // Permite activar o desactivar la estimación automática de duración de tareas para esta lista
   specialType?: 'caducidades' | 'que_he_hecho'; // Tipo especial para comportamiento enriquecido (retrocompatibilidad)
   isShared?: boolean; // True si la lista tiene un enlace público de solo lectura activo
+  /** Modo de vista en Gimnasio: por días de rutina o por grupos musculares. */
+  gymViewMode?: 'days' | 'muscle_groups';
+  /** Estado activo del Modo Plan de Emergencia para reducir la lista a tareas esenciales del mes. */
+  emergencyModeActive?: boolean;
+  /** Mes YYYY-MM para el cual se activó el Plan de Emergencia. */
+  emergencyModeMonth?: string;
   order?: number; // Orden de la lista para reordenación por drag & drop
   sortMode?: TaskSortMode; // Orden elegido para esta lista (si falta: «routine» en Limpieza, «manual» en el resto)
   updated_at?: string;
@@ -142,6 +196,14 @@ export interface TaskItem {
   restDuration?: number; // Descanso entre series en segundos (ej: 60, 90, 120)
   isRest?: boolean; // Marca si este recordatorio es un descanso intermedio entre ejercicios
   weightLogs?: TaskWeightLog[]; // Historial de pesos y repeticiones registradas por serie
+  /** Grupo muscular asignado/inferido para ejercicios de gimnasio. */
+  muscleGroup?: GymMuscleGroup;
+  /** Sustitución temporal activa durante el entrenamiento actual ("Solo hoy"). */
+  activeSubstitution?: ExerciseSubstitution | null;
+  /** Registro histórico real de qué ejercicio se ejecutó realmente (incluyendo sustituciones). */
+  exerciseExecutionLogs?: ExerciseExecutionLog[];
+  /** Marca la tarea como mínima imprescindible para el Modo Plan de Emergencia. */
+  isEssential?: boolean;
 
   // --- SHOPPING & FINANCE FIELDS ---
   isDetailed?: boolean; 

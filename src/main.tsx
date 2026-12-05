@@ -10,6 +10,7 @@ import './styles/clarity.css'
 
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { PersistenceStatusBanner } from './components/ui/PersistenceStatusBanner.tsx'
+import { SyncBlockingOverlay } from './components/ui/SyncBlockingOverlay.tsx'
 import { AppUpdateBanner } from './components/ui/AppUpdateBanner.tsx'
 
 // Sin maximum-scale: bloquear el zoom incumple WCAG 1.4.4. iOS solo amplía al enfocar campos con fuente < 16 px, y
@@ -25,6 +26,7 @@ if (typeof window !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <SyncBlockingOverlay />
     <PersistenceStatusBanner />
     <AppUpdateBanner />
     <ErrorBoundary>

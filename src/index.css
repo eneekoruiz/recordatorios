@@ -206,8 +206,6 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
 
 /* Universal Clean Aesthetic — Hide Scrollbars Globally */
 * {
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }

@@ -134,6 +134,7 @@ export function createMemoryPrisma() {
     cronLeases: { rows: [] },
     channelLinks: { rows: [] },
     channelEvents: { rows: [] },
+    customExercises: { rows: [] },
   };
   stores.links.lists = stores.lists;
   return {
@@ -149,6 +150,7 @@ export function createMemoryPrisma() {
     cronLease: createDelegate(stores.cronLeases, { hasUpdatedAt: false }),
     channelLink: createDelegate(stores.channelLinks, { hasUpdatedAt: false, unique: [['userId', 'channel'], ['channel', 'subjectHash'], ['challengeHash']] }),
     channelEvent: createDelegate(stores.channelEvents, { hasUpdatedAt: false }),
+    customExercise: createDelegate(stores.customExercises, { defaults: { isCompound: false } }),
     async $transaction(ops) {
       return Promise.all(ops);
     },

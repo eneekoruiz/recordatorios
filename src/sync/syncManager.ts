@@ -1,5 +1,5 @@
 import { useAppStore } from '../store/useAppStore';
-import type { CustomList, CustomCycle, ListSection } from '../models/Task';
+import type { CustomList, CustomCycle, CustomExercise, ListSection, TaskItem } from '../models/Task';
 import {
   mergeServerTasks,
   mergeServerCollection,
@@ -29,12 +29,206 @@ export const apiUrl = (path: string) => `${getApiBase()}${path}`;
 const SYNC_INTERVAL_MS = 5 * 1000;
 const PUSH_CHUNK_SIZE = 50;
 const SETTINGS_LIST_PREFIX = 'user_preferences_';
+const isSettings = (l: any) => typeof l?.id === 'string' && l.id.startsWith(SETTINGS_LIST_PREFIX);
 
 export const isOfflineToken = (token: string | null | undefined) =>
   !token || token.startsWith('local_offline') || token.startsWith('offline_');
 
 class AuthExpiredError extends Error {}
 class StaleSyncError extends Error {}
+export class IncompletePayloadError extends Error {}
+export class SuddenDataDropError extends Error {}
+
+export function validatePullPayload(data: unknown, isFullPull: boolean): void {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new IncompletePayloadError('La respuesta del servidor no tiene un formato válido.');
+  }
+  const d = data as Record<string, unknown>;
+  for (const key of ['tasks', 'cycles', 'lists', 'listSections'] as const) {
+    if (d[key] !== undefined && !Array.isArray(d[key])) {
+      throw new IncompletePayloadError(`La colección «${key}» del servidor llegó dañada.`);
+    }
+  }
+  for (const key of ['activeTaskIds', 'activeListIds', 'activeSectionIds'] as const) {
+    if (d[key] !== undefined) {
+      if (!Array.isArray(d[key]) || (d[key] as unknown[]).some((id) => typeof id !== 'string')) {
+        throw new IncompletePayloadError(`La lista de identificadores activos «${key}» es inválida.`);
+      }
+    }
+  }
+
+  // Consistency check against snapshot counts when the server includes snapshot metadata
+  const snapshot = d.snapshot as {
+    isFull?: boolean;
+    counts?: { tasks?: number; lists?: number; listSections?: number };
+    listTaskCounts?: Record<string, number>;
+  } | undefined;
+  if (snapshot && typeof snapshot === 'object' && snapshot.counts) {
+    const { counts } = snapshot;
+    if (typeof counts.lists === 'number' && Array.isArray(d.activeListIds) && d.activeListIds.length !== counts.lists) {
+      throw new IncompletePayloadError('El número de listas recibidas no coincide con el esperado.');
+    }
+    if (typeof counts.tasks === 'number' && Array.isArray(d.activeTaskIds) && d.activeTaskIds.length !== counts.tasks) {
+      throw new IncompletePayloadError('El número de recordatorios recibidos no coincide con el esperado.');
+    }
+    if (typeof counts.listSections === 'number' && Array.isArray(d.activeSectionIds) && d.activeSectionIds.length !== counts.listSections) {
+      throw new IncompletePayloadError('El número de secciones recibidas no coincide con el esperado.');
+    }
+    if (isFullPull && snapshot.isFull) {
+      if (typeof counts.lists === 'number' && counts.lists > 0 && (!Array.isArray(d.lists) || d.lists.length < counts.lists)) {
+        throw new IncompletePayloadError('El servidor indicó listas activas pero devolvió una respuesta incompleta.');
+      }
+      if (typeof counts.tasks === 'number' && counts.tasks > 0) {
+        const activeIncoming = Array.isArray(d.tasks) ? d.tasks.filter((t: any) => t && !t.deleted_at).length : 0;
+        if (activeIncoming < counts.tasks) {
+          throw new IncompletePayloadError('El servidor indicó recordatorios activos pero devolvió una respuesta incompleta.');
+        }
+      }
+      if (snapshot.listTaskCounts && typeof snapshot.listTaskCounts === 'object' && !Array.isArray(snapshot.listTaskCounts) && Array.isArray(d.tasks)) {
+        const incomingByList = new Map<string, number>();
+        for (const t of d.tasks as any[]) {
+          if (!t || t.deleted_at) continue;
+          const cat = typeof t.categoryId === 'string' && t.categoryId
+            ? t.categoryId
+            : (typeof t.category_id === 'string' && t.category_id ? t.category_id : null);
+          if (cat) incomingByList.set(cat, (incomingByList.get(cat) || 0) + 1);
+        }
+        for (const [listId, expectedCount] of Object.entries(snapshot.listTaskCounts)) {
+          if (typeof expectedCount === 'number' && expectedCount > 0 && (incomingByList.get(listId) || 0) < expectedCount) {
+            throw new IncompletePayloadError(`El servidor indicó ${expectedCount} recordatorios en «${listId}», pero devolvió una respuesta incompleta.`);
+          }
+        }
+      }
+    }
+  }
+
+  // Detect contradictory payload: activeListIds empty while non-deleted lists exist, or vice versa
+  if (Array.isArray(d.lists) && d.lists.some((l: any) => l && !l.deleted_at && !String(l.id || '').startsWith(SETTINGS_LIST_PREFIX))) {
+    if (Array.isArray(d.activeListIds) && d.activeListIds.length === 0) {
+      throw new IncompletePayloadError('Respuesta contradictoria del servidor: listas sin identificadores activos.');
+    }
+  }
+  if (Array.isArray(d.tasks) && d.tasks.some((t: any) => t && !t.deleted_at)) {
+    if (Array.isArray(d.activeTaskIds) && d.activeTaskIds.length === 0) {
+      throw new IncompletePayloadError('Respuesta contradictoria del servidor: recordatorios sin identificadores activos.');
+    }
+  }
+}
+
+export interface SuddenDataDropResult {
+  scope: 'lists' | 'tasks' | 'list_tasks' | 'sections';
+  listId?: string;
+  listName?: string;
+  localCount: number;
+  serverCount: number;
+  droppedCount: number;
+  reason: string;
+}
+
+export function detectSuddenDataDrop(params: {
+  localTasks: Record<string, TaskItem> | TaskItem[];
+  localLists: CustomList[];
+  localSections: ListSection[];
+  tombstoneTaskIds?: Set<string>;
+  tombstoneListIds?: Set<string>;
+  activeTaskIds?: string[];
+  activeListIds?: string[];
+  activeSectionIds?: string[];
+}): SuddenDataDropResult | null {
+  const {
+    localTasks,
+    localLists,
+    localSections,
+    tombstoneTaskIds,
+    tombstoneListIds,
+    activeTaskIds,
+    activeListIds,
+    activeSectionIds,
+  } = params;
+
+  const cleanLocalLists = (localLists || []).filter(
+    (l) => l && !l._is_dirty && !l.deleted_at && !isSettings(l) && l.id !== 'primeros_pasos'
+  );
+  if (Array.isArray(activeListIds) && cleanLocalLists.length >= 3) {
+    const activeSet = new Set<string>(activeListIds);
+    const surviving = cleanLocalLists.filter((l) => activeSet.has(l.id));
+    const unexplainedDrops = cleanLocalLists.filter((l) => !activeSet.has(l.id) && !tombstoneListIds?.has(l.id));
+    if (surviving.length <= Math.floor(cleanLocalLists.length * 0.5) && unexplainedDrops.length >= 2) {
+      return {
+        scope: 'lists',
+        localCount: cleanLocalLists.length,
+        serverCount: surviving.length,
+        droppedCount: unexplainedDrops.length,
+        reason: `El servidor solo devolvió ${surviving.length} de tus ${cleanLocalLists.length} listas guardadas (se conservan a salvo en este dispositivo).`,
+      };
+    }
+  }
+
+  const rawTasks = Array.isArray(localTasks) ? localTasks : Object.values(localTasks || {});
+  const cleanLocalTasks = rawTasks.filter(
+    (t) => t && !t._is_dirty && !t.deleted_at && t.categoryId !== 'primeros_pasos'
+  );
+  if (Array.isArray(activeTaskIds)) {
+    const activeTaskSet = new Set<string>(activeTaskIds);
+    if (cleanLocalTasks.length >= 10) {
+      const survivingTasks = cleanLocalTasks.filter((t) => activeTaskSet.has(t.id));
+      const unexplainedTaskDrops = cleanLocalTasks.filter((t) => !activeTaskSet.has(t.id) && !tombstoneTaskIds?.has(t.id));
+      if (survivingTasks.length <= Math.floor(cleanLocalTasks.length * 0.5) && unexplainedTaskDrops.length >= 5) {
+        return {
+          scope: 'tasks',
+          localCount: cleanLocalTasks.length,
+          serverCount: survivingTasks.length,
+          droppedCount: unexplainedTaskDrops.length,
+          reason: `El servidor solo devolvió ${survivingTasks.length} de tus ${cleanLocalTasks.length} recordatorios locales (se bloqueó el borrado de ${unexplainedTaskDrops.length}).`,
+        };
+      }
+    }
+
+    const byList = new Map<string, TaskItem[]>();
+    for (const t of cleanLocalTasks) {
+      const cat = t.categoryId || (t as any).category_id;
+      if (!cat) continue;
+      if (!byList.has(cat)) byList.set(cat, []);
+      byList.get(cat)!.push(t);
+    }
+    const listNameById = new Map((localLists || []).map((l) => [l.id, l.name]));
+    for (const [listId, listTasks] of byList.entries()) {
+      if (listTasks.length < 6) continue;
+      const surviving = listTasks.filter((t) => activeTaskSet.has(t.id));
+      const dropped = listTasks.filter((t) => !activeTaskSet.has(t.id) && !tombstoneTaskIds?.has(t.id));
+      if (surviving.length <= Math.floor(listTasks.length * 0.3) && dropped.length >= 5) {
+        const listName = listNameById.get(listId) || listId;
+        return {
+          scope: 'list_tasks',
+          listId,
+          listName,
+          localCount: listTasks.length,
+          serverCount: surviving.length,
+          droppedCount: dropped.length,
+          reason: `La lista «${listName}» bajaría de ${listTasks.length} a ${surviving.length} recordatorios en el servidor (conservamos tus ${listTasks.length} recordatorios locales a salvo).`,
+        };
+      }
+    }
+  }
+
+  const cleanLocalSections = (localSections || []).filter((s) => s && !s._is_dirty && !s.deleted_at);
+  if (Array.isArray(activeSectionIds) && cleanLocalSections.length >= 8) {
+    const activeSecSet = new Set<string>(activeSectionIds);
+    const survivingSecs = cleanLocalSections.filter((s) => activeSecSet.has(s.id));
+    const droppedSecs = cleanLocalSections.filter((s) => !activeSecSet.has(s.id));
+    if (survivingSecs.length <= Math.floor(cleanLocalSections.length * 0.5) && droppedSecs.length >= 4) {
+      return {
+        scope: 'sections',
+        localCount: cleanLocalSections.length,
+        serverCount: survivingSecs.length,
+        droppedCount: droppedSecs.length,
+        reason: `El servidor solo devolvió ${survivingSecs.length} de tus ${cleanLocalSections.length} secciones locales.`,
+      };
+    }
+  }
+
+  return null;
+}
 
 type Syncable = { id: string; updated_at?: string; version?: number; _is_dirty?: boolean };
 type SessionContext = { userId: string | null; generation: number };
@@ -191,15 +385,57 @@ class SyncManager {
     };
   }
 
-  async syncNow(forceFullPull = false) {
-    if (!this.isOnline) {
-      useAppStore.getState().setSyncStatus('offline');
-      return;
+  async acceptServerSnapshot() {
+    const initial = useAppStore.getState();
+    const { token } = initial;
+    if (!token || isOfflineToken(token) || !this.isOnline || this.isSyncing) return;
+    const context = { userId: initial.userId, generation: initial.sessionGeneration };
+    this.isSyncing = true;
+    useAppStore.getState().setSyncStatus('syncing');
+    try {
+      await this.pull(token, context, true, true);
+      if (!this.isCurrentSession(context)) return;
+      useAppStore.setState({
+        syncStatus: 'synced',
+        lastSyncedAt: Date.now(),
+        initialSyncState: 'ready',
+        syncFatalError: null,
+      });
+    } catch (error) {
+      if (this.isCurrentSession(context)) {
+        useAppStore.getState().setSyncStatus('error');
+        useAppStore.getState().setInitialSyncState('error');
+        useAppStore.getState().setSyncFatalError({
+          kind: error instanceof IncompletePayloadError ? 'incomplete_payload' : 'initial_pull_failed',
+          message: 'No se pudo aceptar la copia del servidor.',
+          detail: error instanceof Error ? error.message : undefined,
+        });
+      }
+    } finally {
+      this.isSyncing = false;
     }
+  }
+
+  async syncNow(forceFullPull = false) {
     const initial = useAppStore.getState();
     const { token } = initial;
     if (!token || isOfflineToken(token)) {
-      useAppStore.getState().setSyncStatus('idle');
+      useAppStore.setState({
+        syncStatus: 'idle',
+        initialSyncState: 'ready',
+        syncFatalError: null,
+      });
+      return;
+    }
+    if (!this.isOnline) {
+      useAppStore.getState().setSyncStatus('offline');
+      if (initial.initialSyncState !== 'ready' && initial.lists.length === 0 && Object.keys(initial.tasks).length === 0) {
+        useAppStore.getState().setInitialSyncState('error');
+        useAppStore.getState().setSyncFatalError({
+          kind: 'initial_pull_failed',
+          message: 'Sin conexión para recuperar tus recordatorios desde el servidor.',
+        });
+      }
       return;
     }
     if (this.isSyncing) {
@@ -217,17 +453,54 @@ class SyncManager {
     if (!this.eventSource) this.setupRealtime(token, context);
 
     this.isSyncing = true;
+    const isInitialBootstrap = initial.initialSyncState !== 'ready';
+    if (isInitialBootstrap) {
+      useAppStore.getState().setInitialSyncState('loading');
+    }
     useAppStore.getState().setSyncStatus('syncing');
     try {
-      await this.push(token, context);
+      const hasLocalData = initial.lists.length > 0 && Object.keys(initial.tasks).length > 0;
+      if (isInitialBootstrap && !hasLocalData) {
+        // Pull first on clean/new device so no local defaults overwrite cloud state
+        await this.pull(useAppStore.getState().token || token, context, true);
+        if (!this.isCurrentSession(context)) return;
+        await this.push(useAppStore.getState().token || token, context);
+      } else {
+        await this.push(token, context);
+        if (!this.isCurrentSession(context)) return;
+        await this.pull(useAppStore.getState().token || token, context, forceFullPull || isInitialBootstrap);
+      }
       if (!this.isCurrentSession(context)) return;
-      await this.pull(useAppStore.getState().token || token, context, forceFullPull);
-      if (!this.isCurrentSession(context)) return;
-      useAppStore.getState().setSyncStatus('synced');
-      useAppStore.getState().setLastSyncedAt(Date.now());
+      useAppStore.setState({
+        syncStatus: 'synced',
+        lastSyncedAt: Date.now(),
+        initialSyncState: 'ready',
+        syncFatalError: null,
+      });
     } catch (error) {
       if (!(error instanceof AuthExpiredError) && !(error instanceof StaleSyncError)) console.error('Sync failed:', error);
-      if (this.isCurrentSession(context)) useAppStore.getState().setSyncStatus('error');
+      if (this.isCurrentSession(context)) {
+        const current = useAppStore.getState();
+        current.setSyncStatus('error');
+      const isIntegrityError = error instanceof IncompletePayloadError || error instanceof SuddenDataDropError;
+      const hasIncompleteLocalData =
+        current.lists.filter((l) => !l.deleted_at).length === 0 ||
+        Object.values(current.tasks).filter((t) => t && !t.deleted_at).length === 0;
+      if (isIntegrityError || (isInitialBootstrap && hasIncompleteLocalData)) {
+          current.setInitialSyncState('error');
+          current.setSyncFatalError({
+            kind: error instanceof SuddenDataDropError
+              ? 'sudden_data_drop'
+              : error instanceof IncompletePayloadError
+                ? 'incomplete_payload'
+                : 'initial_pull_failed',
+            message: error instanceof IncompletePayloadError || error instanceof SuddenDataDropError
+              ? 'El servidor devolvió datos incompletos y hemos bloqueado la carga para evitar que desaparezcan tus listas.'
+              : 'Ha habido un problema al recuperar tus recordatorios desde el servidor.',
+            detail: error instanceof Error ? error.message : undefined,
+          });
+        }
+      }
     } finally {
       this.isSyncing = false;
       if (this.pendingResync) {
@@ -262,13 +535,14 @@ class SyncManager {
     const cycles = state.cycles.filter((c) => c._is_dirty);
     const lists = state.lists.filter((l) => l._is_dirty && !l.id.startsWith(SETTINGS_LIST_PREFIX));
     const listSections = (state.listSections || []).filter((s) => s._is_dirty);
+    const customExercises = (state.customExercises || []).filter((ex) => ex._is_dirty);
     const tombstones = state.tombstones || { lists: [], cycles: [], tasks: [] };
     const hasDirtyPrefs = !!state._preferences_dirty;
 
     const allTasks = [...tasks, ...(tombstones.tasks || [])];
     const allLists = [...lists, ...tombstones.lists];
     const allCycles = [...cycles, ...tombstones.cycles];
-    if (!allTasks.length && !allCycles.length && !allLists.length && !listSections.length && !hasDirtyPrefs) return;
+    if (!allTasks.length && !allCycles.length && !allLists.length && !listSections.length && !customExercises.length && !hasDirtyPrefs) return;
 
     const preferencesUpdatedAt = state.preferences_updated_at || new Date().toISOString();
     const preferences = hasDirtyPrefs
@@ -287,17 +561,27 @@ class SyncManager {
     const serializedPreferences = preferences ? JSON.stringify(preferences) : undefined;
 
     // Listas, ciclos y secciones viajan en la primera petición; las tareas, en lotes.
+    // Cada lote confirmado limpia sus propios _is_dirty de inmediato para evitar estados parciales si falla un lote posterior.
     const taskChunks = allTasks.length ? chunk(allTasks, PUSH_CHUNK_SIZE) : [[]];
-    const staleTasks: any[] = [];
-    let staleLists: any[] = [];
-    let staleCycles: any[] = [];
-    let staleSections: any[] = [];
+    const clearArray = <T extends Syncable>(arr: T[], sent: T[]): T[] => {
+      if (!sent.length) return arr;
+      const sentById = new Map(sent.map((s) => [s.id, s]));
+      return arr.map((item) => {
+        const s = sentById.get(item.id);
+        return (s && clearDirtyIfUnchanged(item, s)) || item;
+      });
+    };
+    const removeAcknowledged = <T extends { id: string }>(currentItems: T[], sentItems: T[]) => {
+      const sentById = new Map(sentItems.map((item) => [item.id, JSON.stringify(item)]));
+      return currentItems.filter((item) => sentById.get(item.id) !== JSON.stringify(item));
+    };
 
     for (let i = 0; i < taskChunks.length; i++) {
       const first = i === 0;
+      const chunkTasks = taskChunks[i];
       const body = first
-        ? { tasks: taskChunks[i], cycles: allCycles, lists: allLists, listSections, preferences }
-        : { tasks: taskChunks[i] };
+        ? { tasks: chunkTasks, cycles: allCycles, lists: allLists, listSections, customExercises, preferences }
+        : { tasks: chunkTasks };
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
       let response: Response;
@@ -315,80 +599,72 @@ class SyncManager {
       if (!response.ok) throw new Error(`Push failed (${response.status})`);
       const data = await response.json().catch(() => ({}));
       if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
-      if (data?.stale?.tasks) staleTasks.push(...data.stale.tasks);
-      if (first) {
-        staleLists = data?.stale?.lists || [];
-        staleCycles = data?.stale?.cycles || [];
-        staleSections = data?.stale?.listSections || [];
-      }
+
+      const chunkStaleTasks: any[] = data?.stale?.tasks || [];
+      const staleLists: any[] = first ? (data?.stale?.lists || []) : [];
+      const staleCycles: any[] = first ? (data?.stale?.cycles || []) : [];
+      const staleSections: any[] = first ? (data?.stale?.listSections || []) : [];
+      const staleCustomExercises: any[] = first ? (data?.stale?.customExercises || []) : [];
+      const chunkTaskIds = new Set(chunkTasks.map((t: any) => t.id));
+      const sentActiveInChunk = tasks.filter((t) => chunkTaskIds.has(t.id));
+      const sentTombstonesInChunk = (tombstones.tasks || []).filter((t: any) => chunkTaskIds.has(t.id));
+
+      useAppStore.setState((current) => {
+        if (!this.isCurrentSession(context)) return {};
+        const nextTasks = { ...current.tasks };
+        for (const sent of sentActiveInChunk) {
+          const cleared = clearDirtyIfUnchanged(current.tasks[sent.id], sent);
+          if (cleared) nextTasks[sent.id] = cleared;
+        }
+        for (const raw of chunkStaleTasks) {
+          const local = nextTasks[raw.id];
+          if (!local || !local._is_dirty || serverWins(raw, local)) nextTasks[raw.id] = normalizeServerTask(raw);
+        }
+
+        const nextLists = first ? mergeServerCollection(clearArray(current.lists, lists), staleLists).items : current.lists;
+        const nextCycles = first ? mergeServerCollection(clearArray(current.cycles, cycles), staleCycles).items : current.cycles;
+        const nextSections = first ? mergeServerCollection(clearArray(current.listSections || [], listSections), staleSections).items : current.listSections;
+        const nextCustomExercises = first
+          ? mergeServerCollection<CustomExercise>(clearArray(current.customExercises || [], customExercises), staleCustomExercises).items
+          : current.customExercises;
+
+        const currentPreferences = first && hasDirtyPrefs
+          ? {
+              smartListVisibility: current.smartListVisibility,
+              pinnedSmartLists: current.pinnedSmartLists,
+              cycleVisibility: current.cycleVisibility,
+              hideOnboarding: safeLocalStorageGet('hide_onboarding_guide') === 'true',
+              weeklyTasksDay: current.weeklyTasksDay,
+              displayName: current.displayName,
+              activeMode: current.activeMode || { mode: 'normal' },
+              aiConfig: current.aiConfig,
+              updated_at: current.preferences_updated_at || preferencesUpdatedAt,
+            }
+          : undefined;
+        const preferencesUnchanged = first && !!preferences && !!current._preferences_dirty &&
+          JSON.stringify(currentPreferences) === serializedPreferences;
+
+        return {
+          tasks: nextTasks,
+          ...(first ? { lists: nextLists, cycles: nextCycles, listSections: nextSections, customExercises: nextCustomExercises } : {}),
+          tombstones: {
+            lists: first ? removeAcknowledged(current.tombstones.lists, tombstones.lists) : current.tombstones.lists,
+            cycles: first ? removeAcknowledged(current.tombstones.cycles, tombstones.cycles) : current.tombstones.cycles,
+            tasks: removeAcknowledged(current.tombstones.tasks || [], sentTombstonesInChunk),
+          },
+          ...(preferencesUnchanged ? { _preferences_dirty: false } : {}),
+        };
+      });
     }
-
-    // Marcar como sincronizado solo lo que no cambió mientras la petición estaba en vuelo.
-    useAppStore.setState((current) => {
-      if (!this.isCurrentSession(context)) return {};
-      const nextTasks = { ...current.tasks };
-      for (const sent of tasks) {
-        const cleared = clearDirtyIfUnchanged(current.tasks[sent.id], sent);
-        if (cleared) nextTasks[sent.id] = cleared;
-      }
-      // El servidor conservaba una versión más nueva: la adoptamos.
-      for (const raw of staleTasks) {
-        const local = nextTasks[raw.id];
-        if (!local || !local._is_dirty || serverWins(raw, local)) nextTasks[raw.id] = normalizeServerTask(raw);
-      }
-
-      const clearArray = <T extends Syncable>(arr: T[], sent: T[]): T[] => {
-        if (!sent.length) return arr;
-        const sentById = new Map(sent.map((s) => [s.id, s]));
-        return arr.map((item) => {
-          const s = sentById.get(item.id);
-          return (s && clearDirtyIfUnchanged(item, s)) || item;
-        });
-      };
-
-      const nextLists = mergeServerCollection(clearArray(current.lists, lists), staleLists).items;
-      const nextCycles = mergeServerCollection(clearArray(current.cycles, cycles), staleCycles).items;
-      const nextSections = mergeServerCollection(clearArray(current.listSections || [], listSections), staleSections).items;
-      const currentPreferences = hasDirtyPrefs
-        ? {
-            smartListVisibility: current.smartListVisibility,
-            pinnedSmartLists: current.pinnedSmartLists,
-            cycleVisibility: current.cycleVisibility,
-            hideOnboarding: safeLocalStorageGet('hide_onboarding_guide') === 'true',
-            weeklyTasksDay: current.weeklyTasksDay,
-            displayName: current.displayName,
-            updated_at: current.preferences_updated_at || preferencesUpdatedAt,
-          }
-        : undefined;
-      const preferencesUnchanged = !!preferences && !!current._preferences_dirty &&
-        JSON.stringify(currentPreferences) === serializedPreferences;
-
-      const removeAcknowledged = <T extends { id: string }>(currentItems: T[], sentItems: T[]) => {
-        const sentById = new Map(sentItems.map((item) => [item.id, JSON.stringify(item)]));
-        return currentItems.filter((item) => sentById.get(item.id) !== JSON.stringify(item));
-      };
-
-      return {
-        tasks: nextTasks,
-        lists: nextLists,
-        cycles: nextCycles,
-        listSections: nextSections,
-        tombstones: {
-          lists: removeAcknowledged(current.tombstones.lists, tombstones.lists),
-          cycles: removeAcknowledged(current.tombstones.cycles, tombstones.cycles),
-          tasks: removeAcknowledged(current.tombstones.tasks || [], tombstones.tasks || []),
-        },
-        ...(preferencesUnchanged ? { _preferences_dirty: false } : {}),
-      };
-    });
   }
 
-  private async pull(token: string, context: SessionContext, forceFullPull = false) {
+  private async pull(token: string, context: SessionContext, forceFullPull = false, skipSuddenDropGuard = false) {
     if (!this.isCurrentSession(context)) throw new StaleSyncError('Sesión cambiada antes de la descarga');
     const state = useAppStore.getState();
     const tokenKey = `sync_token_${state.userId || token.slice(-16)}`;
-    const isLocalEmpty = Object.keys(state.tasks).length === 0;
-    const lastToken = forceFullPull || isLocalEmpty ? '0' : safeLocalStorageGet(tokenKey) || '0';
+    const isLocalEmpty = Object.keys(state.tasks).length === 0 || state.lists.length === 0;
+    const effectiveFullPull = forceFullPull || isLocalEmpty;
+    const lastToken = effectiveFullPull ? '0' : safeLocalStorageGet(tokenKey) || '0';
 
     const url = new URL(apiUrl('/api/sync/pull'), window.location.origin);
     url.searchParams.set('lastToken', lastToken);
@@ -408,10 +684,36 @@ class SyncManager {
     const data = await response.json();
     if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
 
+    validatePullPayload(data, lastToken === '0');
+
+    // Guardia anti-pérdida súbita (global en listas, global en tareas, por lista individual y secciones):
+    // si un pull incremental o incluso un full pull reduciría bruscamente datos limpios locales sin tombstone,
+    // reintentar primero con full pull (`lastToken=0`) y bloquear antes de tocar el store si persiste.
+    if (!skipSuddenDropGuard) {
+      const tombstoneTaskIds = new Set<string>((state.tombstones?.tasks || []).map((t: any) => t.id));
+      const tombstoneListIds = new Set<string>((state.tombstones?.lists || []).map((l: any) => l.id));
+      const drop = detectSuddenDataDrop({
+        localTasks: state.tasks,
+        localLists: state.lists,
+        localSections: state.listSections || [],
+        tombstoneTaskIds,
+        tombstoneListIds,
+        activeTaskIds: data.activeTaskIds,
+        activeListIds: data.activeListIds,
+        activeSectionIds: data.activeSectionIds,
+      });
+      if (drop) {
+        if (!forceFullPull && lastToken !== '0') {
+          await this.pull(token, context, true, false);
+          return;
+        }
+        throw new SuddenDataDropError(drop.reason);
+      }
+    }
+
     useAppStore.setState((current) => {
       if (!this.isCurrentSession(context)) return {};
       const update: Record<string, unknown> = {};
-      const isSettings = (l: any) => typeof l?.id === 'string' && l.id.startsWith(SETTINGS_LIST_PREFIX);
 
       // Tareas
       let tasks = current.tasks;
@@ -453,6 +755,19 @@ class SyncManager {
         if (filtered.length !== sections.length) sections = filtered;
       }
       if (sections !== currentSections) update.listSections = sections;
+
+      // Ejercicios personalizados de gimnasio asociados al usuario
+      const currentExercises = current.customExercises || [];
+      let nextCustomExercises = currentExercises;
+      if (Array.isArray(data.customExercises) && data.customExercises.length) {
+        nextCustomExercises = mergeServerCollection<CustomExercise>(nextCustomExercises, data.customExercises).items;
+      }
+      if (Array.isArray(data.activeCustomExerciseIds)) {
+        const activeEx = new Set<string>(data.activeCustomExerciseIds);
+        const filteredEx = nextCustomExercises.filter((ex) => ex._is_dirty || activeEx.has(ex.id));
+        if (filteredEx.length !== nextCustomExercises.length) nextCustomExercises = filteredEx;
+      }
+      if (nextCustomExercises !== currentExercises) update.customExercises = nextCustomExercises;
 
       // Preferencias (columna User.preferences); LWW frente a cambios locales
       const prefs = data.preferences;

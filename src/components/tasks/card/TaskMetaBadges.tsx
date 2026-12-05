@@ -102,7 +102,7 @@ export function TaskMetaBadges({
     if (isCareUrl || isAppListUrl) {
       const targetListId = isCareUrl ? 'care' : url.replace('app://list/', '');
       const targetList = lists?.find(l => l.id === targetListId);
-      return { id: targetListId, name: targetList?.name || 'Care' };
+      return { id: targetListId, name: targetList?.name || 'Bienestar' };
     }
     return null;
   })();
@@ -220,7 +220,7 @@ export function TaskMetaBadges({
         <span>Hecha por IA</span>
       </span>
     );
-  } else if (task.canAiExecute || /winget\b|upgrade\s+all|cach[eé]|temporales|temp\b|egela|moodle|dependabot/i.test(`${task.title} ${task.description || ''}`)) {
+  } else if (task.canAiExecute || /winget\b|upgrade\s+all|cach[eé]|temporales|temp\b|egela|moodle|dependabot|icloud\b|fotos\b|descargas\b|download\b/i.test(`${task.title} ${task.description || ''}`)) {
     if (task.status !== 'completed') {
       items.push(
         <span key="can-ai-assist" className="task-meta-item" style={{ color: 'var(--accent-blue, #0a84ff)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '3px' }} title="La IA puede automatizar o adelantar esta tarea">

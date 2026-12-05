@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { completePrimaryHydration, getPersistenceRecovery, idbStorage } from '../utils/idbStorage';
-import type { TaskItem, CustomCycle, CustomList, ListSection } from '../models/Task';
+import type { TaskItem, CustomCycle, CustomList, ListSection, CustomExercise, ExerciseExecutionLog, GymMuscleGroup } from '../models/Task';
 import { TaskRepository } from '../repositories/TaskRepository';
 import { isCompletedInCurrentPeriod, isSkippedInCurrentPeriod, isTaskActuallyCompletedInCurrentPeriod, findPeriodIndexInHistory, matchesPeriod, wouldCreateDependencyCycle, getStartOfWeek, getStartOfNextWeek, isTaskCreatedAfterPeriod } from '../services/TaskService';
-import { getEffectiveCycleId, getPureCyclicPeriodicity, getTaskPeriodicity } from '../utils/sectionRoutine';
-import { ROOM_ANY_FREQUENCY_PREFIX, roomKeyOf, roomSectionId } from '../utils/limpiezaRooms';
+import { getEffectiveCycleId, getPureCyclicPeriodicity, stripPeriodicityPrefix } from '../utils/sectionRoutine';
+import { resolveTaskMovePatch, type TaskMoveDestination } from '../utils/taskMove';
 import { isGymTask } from '../utils/specialLists';
+import { classifyGymMuscleGroup } from '../domain/listModules/gimnasioModule';
+import { isVitalHabitsList, isVitalHabitTask } from '../utils/vitalHabits';
 import { validateJsonImport } from '../utils/importValidation';
 import { isPersistedRecordSafe } from '../utils/persistedStateValidation';
 import { isValidWeekday, readStoredWeeklyDay, writeStoredWeeklyDay } from '../utils/routineDay';
@@ -218,6 +220,7 @@ interface AppState {
   cycles: CustomCycle[];
   lists: CustomList[];
   listSections: ListSection[];
+  customExercises: CustomExercise[];
   smartListVisibility: Record<string, boolean>;
   pinnedSmartLists: string[];
   cycleVisibility: Record<string, boolean>;
@@ -285,7 +288,35 @@ interface AppState {
   emptySection: (sectionId: string, taskIds?: string[]) => void;
   moveSectionTasks: (taskIds: string[], targetListId: string, targetSectionId?: string) => void;
   setSectionTasksCompleted: (taskIds: string[], completed: boolean) => void;
+  setSectionTasksSkipped: (taskIds: string[], skipped: boolean, customTimestamp?: number | Date) => void;
   updateTaskSection: (taskId: string, sectionId: string | undefined) => void;
+  moveTaskToDestination: (taskId: string, dest: TaskMoveDestination) => void;
+
+  // Ejercicios personalizados de gimnasio, sustituciones y Modo Emergencia
+  addCustomExercise: (input: {
+    name: string;
+    muscleGroup: GymMuscleGroup;
+    equipment?: string;
+    notes?: string;
+    isCompound?: boolean;
+    defaultSets?: number;
+    defaultRestSec?: number;
+  }) => CustomExercise;
+  deleteCustomExercise: (id: string) => void;
+  substituteGymExercise: (
+    taskId: string,
+    options: {
+      newTitle: string;
+      exerciseId?: string;
+      muscleGroup: GymMuscleGroup;
+      permanent?: boolean;
+      reason?: string;
+    }
+  ) => void;
+  revertGymSubstitution: (taskId: string) => void;
+  setListGymViewMode: (listId: string, mode: 'days' | 'muscle_groups') => void;
+  setListEmergencyMode: (listId: string, active: boolean, monthKey?: string) => void;
+  toggleTaskEssential: (taskId: string) => void;
 
   purgeOldDeletedTasks: () => void;
 
@@ -313,6 +344,15 @@ interface AppState {
   lastSyncedAt: number | null;
   setSyncStatus: (status: 'idle' | 'syncing' | 'synced' | 'error' | 'offline') => void;
   setLastSyncedAt: (timestamp: number) => void;
+  initialSyncState: 'idle' | 'loading' | 'ready' | 'error';
+  syncFatalError: {
+    kind: 'initial_pull_failed' | 'incomplete_payload' | 'sudden_data_drop' | 'storage_read_failed';
+    message: string;
+    detail?: string;
+  } | null;
+  setInitialSyncState: (state: 'idle' | 'loading' | 'ready' | 'error') => void;
+  setSyncFatalError: (error: AppState['syncFatalError']) => void;
+  clearSyncFatalError: () => void;
   theme: 'light' | 'dark';
   setTheme: (theme: 'light' | 'dark') => void;
   toggleTheme: () => void;
@@ -336,6 +376,7 @@ export const useAppStore = create<AppState>()(
       showDuration: true, // default to show duration
       inlineEditingTaskId: null,
       listSections: [],
+      customExercises: [],
       tombstones: { lists: [], cycles: [], tasks: [] },
       sessionExpired: false,
       token: null,
@@ -345,6 +386,11 @@ export const useAppStore = create<AppState>()(
       lastSyncedAt: null,
       setSyncStatus: (syncStatus) => set({ syncStatus }),
       setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt }),
+      initialSyncState: 'idle',
+      syncFatalError: null,
+      setInitialSyncState: (initialSyncState) => set({ initialSyncState }),
+      setSyncFatalError: (syncFatalError) => set({ syncFatalError }),
+      clearSyncFatalError: () => set({ syncFatalError: null }),
       theme: getInitialTheme(),
       setTheme: (theme) => {
         try { localStorage.setItem('user_explicit_theme', theme); } catch {}
@@ -380,6 +426,7 @@ export const useAppStore = create<AppState>()(
         const sessionGeneration = current.sessionGeneration + (prevUserId === userId ? 0 : 1);
         const persistenceRecovery = prevUserId === userId ? current.persistenceRecovery : null;
         const isRealUser = (id: string | null) => !!id && !id.startsWith('local_guest');
+        const isOffline = !token || token.startsWith('local_offline') || token.startsWith('offline_');
         // Si otra cuenta real inicia sesión en este dispositivo, no mezclamos sus datos.
         if (isRealUser(prevUserId) && isRealUser(userId) && prevUserId !== userId) {
           try {
@@ -397,19 +444,50 @@ export const useAppStore = create<AppState>()(
             tombstones: { lists: [], cycles: [], tasks: [] },
             _preferences_dirty: false,
             persistenceRecovery,
+            initialSyncState: isOffline ? 'ready' : 'loading',
+            syncFatalError: null,
           });
           return;
         }
-        set({ token, userId, sessionGeneration, sessionExpired: false, persistenceRecovery });
+        // Si venía de sin cuenta o guest y entra un usuario real, eliminar siembra epoch no modificada
+        if (!isRealUser(prevUserId) && isRealUser(userId)) {
+          const EPOCH = '1970-01-01T00:00:00.000Z';
+          const hasDirtyOrUserLists = current.lists.some((l: CustomList) => l._is_dirty || l.updated_at !== EPOCH);
+          const hasDirtyOrUserTasks = (Object.values(current.tasks) as TaskItem[]).some((t) => t._is_dirty || t.updated_at !== EPOCH);
+          set({
+            token,
+            userId,
+            sessionGeneration,
+            sessionExpired: false,
+            persistenceRecovery,
+            ...(hasDirtyOrUserLists || hasDirtyOrUserTasks
+              ? {}
+              : { tasks: {}, lists: INITIAL_LISTS, listSections: [], customExercises: [], tombstones: { lists: [], cycles: [], tasks: [] }, _preferences_dirty: false }),
+            initialSyncState: isOffline ? 'ready' : 'loading',
+            syncFatalError: null,
+          });
+          return;
+        }
+        set({
+          token,
+          userId,
+          sessionGeneration,
+          sessionExpired: false,
+          persistenceRecovery,
+          initialSyncState: isOffline ? 'ready' : (current.initialSyncState === 'ready' ? 'ready' : 'loading'),
+          syncFatalError: null,
+        });
       },
       expireSession: () => set({ token: null, sessionGeneration: get().sessionGeneration + 1, sessionExpired: true }),
       logout: () => {
         // Clear sync token from localStorage before wiping state
         const currentUserId = useAppStore.getState().userId;
         const currentToken = useAppStore.getState().token;
-        if (currentUserId) localStorage.removeItem('sync_token_' + currentUserId);
-        if (currentToken) localStorage.removeItem('sync_token_' + currentToken.slice(-16));
-        localStorage.removeItem('sync_token_null');
+        if (typeof localStorage !== 'undefined') {
+          if (currentUserId) localStorage.removeItem('sync_token_' + currentUserId);
+          if (currentToken) localStorage.removeItem('sync_token_' + currentToken.slice(-16));
+          localStorage.removeItem('sync_token_null');
+        }
         set({
           token: null,
           userId: null,
@@ -418,10 +496,13 @@ export const useAppStore = create<AppState>()(
           lists: INITIAL_LISTS,
           cycles: INITIAL_CYCLES,
           listSections: [],
+          customExercises: [],
           tombstones: { lists: [], cycles: [], tasks: [] },
           sessionExpired: false,
           _preferences_dirty: false,
           persistenceRecovery: null,
+          initialSyncState: 'idle',
+          syncFatalError: null,
         });
       },
       hasHydrated: false,
@@ -1018,6 +1099,47 @@ export const useAppStore = create<AppState>()(
           }
         }
 
+        // Registro real de ejecución para ejercicios de gimnasio (refleja sustituciones reales en estadísticas)
+        if (isGymTask(existingTask, state.lists) && !existingTask.isRest) {
+          const dayStr = targetDate.toDateString();
+          const currentLogs = [...(updatedTask.exerciseExecutionLogs || existingTask.exerciseExecutionLogs || [])];
+          if (!shouldReverse && isNowDone) {
+            const plannedExercise = existingTask.activeSubstitution?.originalTitle || existingTask.title;
+            const performedExercise = existingTask.activeSubstitution?.substitutedTitle || existingTask.title;
+            const muscleGroup = existingTask.activeSubstitution?.muscleGroup
+              || classifyGymMuscleGroup(performedExercise, state.customExercises, existingTask.muscleGroup);
+            const todayWeights = (existingTask.weightLogs || []).filter((w) => {
+              if (!w.date) return true;
+              return new Date(w.date).toDateString() === dayStr;
+            });
+            const volumeKg = todayWeights.reduce((sum, w) => sum + (Number(w.weightKg) || 0) * Math.max(1, Number(w.reps) || 1), 0);
+            const entry: ExerciseExecutionLog = {
+              id: crypto.randomUUID(),
+              date: targetDate.toISOString(),
+              plannedExercise,
+              performedExercise,
+              performedExerciseId: existingTask.activeSubstitution?.substitutedExerciseId,
+              muscleGroup,
+              wasSubstituted: Boolean(existingTask.activeSubstitution),
+              setsCompleted: Math.max(1, Number(existingTask.targetCount) || 1),
+              ...(volumeKg > 0 ? { volumeKg: Math.round(volumeKg * 10) / 10 } : {}),
+            };
+            updatedTask = TaskRepository.update(updatedTask, {
+              exerciseExecutionLogs: [...currentLogs, entry],
+            });
+          } else if (shouldReverse && currentLogs.length > 0) {
+            for (let i = currentLogs.length - 1; i >= 0; i--) {
+              if (new Date(currentLogs[i].date).toDateString() === dayStr) {
+                currentLogs.splice(i, 1);
+                updatedTask = TaskRepository.update(updatedTask, {
+                  exerciseExecutionLogs: currentLogs,
+                });
+                break;
+              }
+            }
+          }
+        }
+
         return {
           tasks: {
             ...state.tasks,
@@ -1519,7 +1641,7 @@ export const useAppStore = create<AppState>()(
           {
             ...section,
             name: (typeof section?.name === 'string' && section.name.trim()) ? section.name.trim() : 'Nueva sección',
-            _is_dirty: true,
+            _is_dirty: section._is_dirty ?? true,
             updated_at: section.updated_at || new Date().toISOString()
           }
         ]
@@ -1691,10 +1813,16 @@ export const useAppStore = create<AppState>()(
         taskIds.forEach(id => {
           const t = newTasks[id];
           if (t) {
-            newTasks[id] = TaskRepository.update(t, {
-              categoryId: targetListId,
-              sectionId: targetSectionId || undefined,
-            });
+            const { patch } = resolveTaskMovePatch(
+              t,
+              {
+                listId: targetListId,
+                sectionId: targetSectionId ? targetSectionId : null,
+                preserveCycleIfNonPeriodicTarget: !targetSectionId,
+              },
+              { lists: state.lists, listSections: state.listSections || [], cycles: state.cycles }
+            );
+            newTasks[id] = TaskRepository.update(t, patch);
             changed = true;
           }
         });
@@ -1730,28 +1858,69 @@ export const useAppStore = create<AppState>()(
         return changed ? { tasks: newTasks } : state;
       }),
 
-      updateTaskSection: (taskId, requestedSectionId) => optimisticUpdate(get, set, (state) => {
+      setSectionTasksSkipped: (taskIds, skipped, customTimestamp) => optimisticUpdate(get, set, (state) => {
+        const newTasks = { ...state.tasks };
+        let changed = false;
+        const targetDate = customTimestamp ? new Date(customTimestamp) : new Date();
+        const effectiveTimestamp = customTimestamp
+          ? (typeof customTimestamp === 'number' ? customTimestamp : customTimestamp.getTime())
+          : Date.now();
+
+        taskIds.forEach(id => {
+          const existingTask = newTasks[id];
+          if (!existingTask || existingTask.deleted_at) return;
+
+          const effCycle = getEffectiveCycleId(existingTask, state.listSections, state.lists);
+          const skipHistory = existingTask.skipHistory || [];
+          const matchingSkipIndex = skipHistory.findIndex(timestamp => matchesPeriod([timestamp], effCycle || '', targetDate, state.cycles));
+          const isCurrentPeriod = matchesPeriod([effectiveTimestamp], effCycle || '', new Date(), state.cycles);
+
+          if (!skipped) {
+            if (matchingSkipIndex === -1 && (!existingTask.consecutiveSkipCount || existingTask.consecutiveSkipCount === 0)) return;
+            const newSkipHistory = [...skipHistory];
+            if (matchingSkipIndex !== -1) {
+              newSkipHistory.splice(matchingSkipIndex, 1);
+            } else if (newSkipHistory.length > 0) {
+              newSkipHistory.pop();
+            }
+            const decrementedSkipCount = Math.max(0, (existingTask.consecutiveSkipCount || 1) - 1);
+            newTasks[id] = TaskRepository.update(existingTask, {
+              skipHistory: newSkipHistory,
+              ...(isCurrentPeriod ? { consecutiveSkipCount: decrementedSkipCount, status: 'pending' as const } : {})
+            });
+            changed = true;
+          } else {
+            if (matchingSkipIndex !== -1) return;
+            const newSkipHistory = [...skipHistory, effectiveTimestamp];
+            const newSkipCount = (existingTask.consecutiveSkipCount || 0) + 1;
+            newTasks[id] = TaskRepository.update(existingTask, {
+              skipHistory: newSkipHistory,
+              ...(isCurrentPeriod ? {
+                cycle_id: existingTask.cycle_id || effCycle || undefined,
+                consecutiveSkipCount: newSkipCount,
+                status: 'pending' as const
+              } : {})
+            });
+            changed = true;
+          }
+        });
+
+        return changed ? { tasks: newTasks } : state;
+      }),
+
+      moveTaskToDestination: (taskId, dest) => optimisticUpdate(get, set, (state) => {
         const task = state.tasks[taskId];
         if (!task) return state;
-        // Cabecera de estancia de Limpieza en la vista continua: la estancia, con la frecuencia de la tarea.
-        let sectionId = requestedSectionId;
-        if (sectionId?.startsWith(ROOM_ANY_FREQUENCY_PREFIX)) {
-          const roomKey = roomKeyOf(sectionId);
-          const periodicity = getTaskPeriodicity(task, state.listSections, state.lists);
-          sectionId = roomKey && periodicity && task.categoryId
-            ? roomSectionId(periodicity, roomKey, state.listSections, task.categoryId)
-            : task.sectionId;
-        }
+
+        const { patch, descendantPatch } = resolveTaskMovePatch(task, dest, {
+          lists: state.lists,
+          listSections: state.listSections || [],
+          cycles: state.cycles,
+        });
 
         const updatedTasks = { ...state.tasks };
-        let parentId = task.parentId;
-        if (parentId && state.tasks[parentId] && state.tasks[parentId].sectionId !== sectionId) {
-          parentId = undefined;
-        }
+        updatedTasks[taskId] = TaskRepository.update(task, patch);
 
-        updatedTasks[taskId] = TaskRepository.update(task, { sectionId, parentId });
-
-        // Propagar la sección a todas las subtareas descendientes
         const isDescendant = (candidateId: string, rootId: string): boolean => {
           let curr = state.tasks[candidateId];
           const visited = new Set<string>();
@@ -1766,11 +1935,148 @@ export const useAppStore = create<AppState>()(
 
         Object.values(state.tasks).forEach(c => {
           if (!c.deleted_at && isDescendant(c.id, taskId)) {
-            updatedTasks[c.id] = TaskRepository.update(c, { sectionId });
+            const cTitle = stripPeriodicityPrefix(c.title);
+            const cTitlePatch = c.title && cTitle && cTitle !== c.title && descendantPatch.cycle_id !== c.cycle_id
+              ? { title: cTitle }
+              : {};
+            updatedTasks[c.id] = TaskRepository.update(c, { ...descendantPatch, ...cTitlePatch });
           }
         });
 
         return { tasks: updatedTasks };
+      }),
+
+      updateTaskSection: (taskId, requestedSectionId) => {
+        get().moveTaskToDestination(taskId, {
+          sectionId: requestedSectionId === undefined ? null : requestedSectionId,
+        });
+      },
+
+      addCustomExercise: (input) => {
+        const now = new Date().toISOString();
+        const state = get();
+        const normalizedName = input.name.trim().replace(/\s+/g, ' ');
+        const existing = (state.customExercises || []).find(
+          (ex: CustomExercise) => !ex.deleted_at && ex.muscleGroup === input.muscleGroup && ex.name.toLowerCase() === normalizedName.toLowerCase()
+        );
+        if (existing) return existing;
+
+        const created: CustomExercise = {
+          id: `custom_ex_${crypto.randomUUID()}`,
+          user_id: state.userId || undefined,
+          name: normalizedName,
+          muscleGroup: input.muscleGroup,
+          isCompound: Boolean(input.isCompound) || input.muscleGroup === 'multiarticular',
+          equipment: input.equipment?.trim() || undefined,
+          notes: input.notes?.trim() || undefined,
+          defaultSets: input.defaultSets,
+          defaultRestSec: input.defaultRestSec,
+          created_at: now,
+          updated_at: now,
+          version: 1,
+          _is_dirty: true,
+        };
+        set((curr: AppState) => ({
+          customExercises: [...(curr.customExercises || []), created],
+        }));
+        return created;
+      },
+
+      deleteCustomExercise: (id) => {
+        const now = new Date().toISOString();
+        set((state: AppState) => ({
+          customExercises: (state.customExercises || []).map((ex: CustomExercise) =>
+            ex.id === id
+              ? { ...ex, deleted_at: now, updated_at: now, version: (ex.version || 1) + 1, _is_dirty: true }
+              : ex
+          ),
+        }));
+      },
+
+      substituteGymExercise: (taskId, options) => optimisticUpdate(get, set, (state) => {
+        const task = state.tasks[taskId];
+        if (!task) return state;
+        const cleanTitle = options.newTitle.trim();
+        if (!cleanTitle) return state;
+        const now = new Date().toISOString();
+        const originalTitle = task.activeSubstitution?.originalTitle || task.title;
+
+        const patch: Partial<TaskItem> = options.permanent
+          ? {
+              title: cleanTitle,
+              muscleGroup: options.muscleGroup,
+              activeSubstitution: null,
+              currentCount: 0,
+            }
+          : {
+              muscleGroup: options.muscleGroup,
+              activeSubstitution: {
+                originalTitle,
+                substitutedTitle: cleanTitle,
+                substitutedExerciseId: options.exerciseId,
+                muscleGroup: options.muscleGroup,
+                substitutedAt: now,
+                reason: options.reason?.trim() || undefined,
+              },
+              currentCount: 0,
+            };
+
+        return {
+          tasks: {
+            ...state.tasks,
+            [taskId]: TaskRepository.update(task, patch),
+          },
+        };
+      }),
+
+      revertGymSubstitution: (taskId) => optimisticUpdate(get, set, (state) => {
+        const task = state.tasks[taskId];
+        if (!task || !task.activeSubstitution) return state;
+        return {
+          tasks: {
+            ...state.tasks,
+            [taskId]: TaskRepository.update(task, { activeSubstitution: null }),
+          },
+        };
+      }),
+
+      setListGymViewMode: (listId, mode) => optimisticUpdate(get, set, (state) => {
+        const now = new Date().toISOString();
+        return {
+          lists: state.lists.map((l) =>
+            l.id === listId ? { ...l, gymViewMode: mode, _is_dirty: true, updated_at: now } : l
+          ),
+        };
+      }),
+
+      setListEmergencyMode: (listId, active, monthKey) => optimisticUpdate(get, set, (state) => {
+        const now = new Date();
+        const fallbackMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const nowIso = now.toISOString();
+        return {
+          lists: state.lists.map((l) =>
+            l.id === listId
+              ? {
+                  ...l,
+                  emergencyModeActive: active,
+                  emergencyModeMonth: active ? (monthKey || fallbackMonth) : undefined,
+                  _is_dirty: true,
+                  updated_at: nowIso,
+                }
+              : l
+          ),
+        };
+      }),
+
+      toggleTaskEssential: (taskId) => optimisticUpdate(get, set, (state) => {
+        const task = state.tasks[taskId];
+        if (!task) return state;
+        return {
+          tasks: {
+            ...state.tasks,
+            [taskId]: TaskRepository.update(task, { isEssential: !task.isEssential }),
+          },
+        };
       }),
 
       purgeOldDeletedTasks: () => optimisticUpdate(get, set, (state) => {
@@ -1804,6 +2110,7 @@ export const useAppStore = create<AppState>()(
           .filter((t: any) => {
             if (t.categoryId === 'primeros_pasos') return false;
             if (isGymTask(t, get().lists)) return false;
+            if (isVitalHabitsList(t.categoryId) || isVitalHabitTask(t)) return false;
             const effCycle = getEffectiveCycleId(t, get().listSections, get().lists);
             if (!effCycle) return false;
             if (referenceDate && isTaskCreatedAfterPeriod(t, effCycle, referenceDate, cycles)) return false;
@@ -1903,7 +2210,7 @@ export const useAppStore = create<AppState>()(
               const sec = sectionsForList.find((s: any) => s.id === taskSecId);
               const purePeriodicity = sec ? getPureCyclicPeriodicity(sec.name) : null;
               if (purePeriodicity) {
-                groupKey = `cycle_cycle_${purePeriod}`;
+                groupKey = `cycle_cycle_${purePeriodicity}`;
               } else {
                 groupKey = `section_${taskSecId}`;
               }
@@ -2211,20 +2518,34 @@ export const useAppStore = create<AppState>()(
             .filter(t => !t.deleted_at && t.parentId === effectiveParentId && t.id !== taskId);
           const maxChildOrder = existingChildren.reduce((max, c) => Math.max(max, c.order ?? 0), -1);
 
+          const parentCycleId = effectiveParent.cycle_id;
+          const cleanTaskTitle = stripPeriodicityPrefix(task.title);
+          const titlePatch = task.title && cleanTaskTitle && cleanTaskTitle !== task.title && parentCycleId !== task.cycle_id
+            ? { title: cleanTaskTitle }
+            : {};
+
           updatedTasks[taskId] = TaskRepository.update(task, {
             parentId: effectiveParentId,
             categoryId: effectiveParent.categoryId || task.categoryId,
             sectionId: effectiveParent.sectionId,
+            cycle_id: parentCycleId,
+            ...titlePatch,
             order: maxChildOrder + 1
           });
 
           // Si la tarea tenía ya subtareas, aplanarlas para que sean hermanas bajo effectiveParentId
           Object.values(state.tasks).forEach(c => {
             if (!c.deleted_at && c.parentId === taskId) {
+              const cleanChildTitle = stripPeriodicityPrefix(c.title);
+              const childTitlePatch = c.title && cleanChildTitle && cleanChildTitle !== c.title && parentCycleId !== c.cycle_id
+                ? { title: cleanChildTitle }
+                : {};
               updatedTasks[c.id] = TaskRepository.update(c, {
                 parentId: effectiveParentId,
                 categoryId: effectiveParent.categoryId || task.categoryId,
-                sectionId: effectiveParent.sectionId
+                sectionId: effectiveParent.sectionId,
+                cycle_id: parentCycleId,
+                ...childTitlePatch,
               });
             }
           });
@@ -2271,6 +2592,8 @@ export const useAppStore = create<AppState>()(
         const rest = { ...state };
         delete (rest as Partial<AppState>).hasHydrated;
         delete (rest as Partial<AppState>).sessionGeneration;
+        delete (rest as Partial<AppState>).initialSyncState;
+        delete (rest as Partial<AppState>).syncFatalError;
         return rest;
       },
       merge: (persistedState: any, currentState: any) => {
@@ -2401,6 +2724,17 @@ export const useAppStore = create<AppState>()(
           }
         }
 
+        const rawCustomExercisesValue = persistedState?.customExercises || currentState.customExercises || [];
+        const cleanCustomExercises: CustomExercise[] = Array.isArray(rawCustomExercisesValue)
+          ? Array.from(
+              new Map(
+                rawCustomExercisesValue
+                  .filter((ex: any) => ex && typeof ex.id === 'string' && isPersistedRecordSafe('customExercises', ex.id, ex))
+                  .map((ex: any) => [ex.id, ex])
+              ).values()
+            )
+          : [];
+
         return {
           ...currentState,
           ...persistedState,
@@ -2413,6 +2747,7 @@ export const useAppStore = create<AppState>()(
           lists: uniqueLists,
           cycles: uniqueCycles,
           listSections: sanitizeSectionHierarchy(uniqueSections),
+          customExercises: cleanCustomExercises,
           smartListVisibility: mergedSmartListVisibility,
           cycleVisibility: mergedCycleVisibility,
           pinnedSmartLists: mergedPinnedSmartLists

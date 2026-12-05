@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { runContentMigrations } from '../../src/utils/contentMigrations';
-import { VITAL_HABITS_LIST_ID, VITAL_HABITS_SECTION_ID } from '../../src/utils/vitalHabits';
+import { VITAL_HABITS_LIST_ID } from '../../src/utils/vitalHabits';
 import { calculateTasksDuration } from '../../src/utils/taskDuration';
 import type { TaskItem } from '../../src/models/Task';
 import type { ContentMigrationStore } from '../../src/utils/contentMigrations';
@@ -87,19 +87,22 @@ describe('runContentMigrations (Misiones 4 y 5)', () => {
 
     const taskValues = Object.values(tasks).filter(t => !t.deleted_at);
 
-    // 1. Hábitos vitales integrados en sección de quehaceres (sin lista separada)
-    const vitalList = lists.find(l => l.id === VITAL_HABITS_LIST_ID && !l.deleted_at);
-    expect(vitalList).toBeUndefined();
+    // 1. Bienestar y Hábitos vitales como sección dentro de Bienestar (Care)
+    const bienestarList = lists.find(l => !l.deleted_at && (l.id === 'care' || l.name === 'Bienestar'));
+    expect(bienestarList).toBeDefined();
+    expect(bienestarList?.name).toBe('Bienestar');
 
-    const habitSec = listSections.find(s => s.id === VITAL_HABITS_SECTION_ID || s.name === 'Hábitos vitales');
-    expect(habitSec).toBeDefined();
 
-    const habitTasks = taskValues.filter(t => t.sectionId === habitSec?.id);
+    const habitTasks = taskValues.filter(t => t.categoryId === 'care' && t.sectionId === 'sec_care_habitos_vitales');
     expect(habitTasks.some(t => t.title.toLowerCase().includes('beber agua'))).toBe(true);
     expect(habitTasks.some(t => t.title.toLowerCase().includes('comer'))).toBe(true);
     // Verificar que los hábitos vitales suman 0 minutos en el motor de duración
     const habitDuration = calculateTasksDuration(habitTasks, listSections, lists);
     expect(habitDuration.activeMinutes).toBe(0);
+
+    const enjabonarse = taskValues.find(t => t.title.toLowerCase().includes('enjabon'));
+    expect(enjabonarse).toBeDefined();
+    expect(enjabonarse?.cycle_id).toBe('cycle_cada_2_dias');
 
     // 2. Horno mensual
     const horno = taskValues.find(t => t.title.toLowerCase().includes('horno'));
@@ -214,11 +217,11 @@ describe('runContentMigrations (Misiones 4 y 5)', () => {
     const migrated = tasks['t_custom'];
     expect(migrated).toBeDefined();
     expect(migrated.deleted_at).toBeUndefined();
-    expect(migrated.categoryId).toBe('quehaceres');
-    expect(migrated.sectionId).toBe(VITAL_HABITS_SECTION_ID);
+    expect(migrated.categoryId).toBe('care');
+    expect(migrated.sectionId).toBe('sec_care_habitos_vitales');
     expect(migrated.disableDuration).toBe(true);
     expect(migrated.notes).toBe('Con el desayuno');
-    expect(lists.some(l => l.id === VITAL_HABITS_LIST_ID)).toBe(false);
+    expect(lists.some(l => l.id === 'care' || l.name === 'Bienestar')).toBe(true);
 
     // La tarea borrada DEBE permanecer borrada
     expect(tasks['t_deleted_vital'].deleted_at).toBe('2026-10-01T12:00:00.000Z');
@@ -649,5 +652,65 @@ describe('runContentMigrations (Misiones 4 y 5)', () => {
     expect(baldas?.duration).toBe(15);
     const baldaSubs = taskList.filter(t => t.parentId === baldas?.id);
     expect(baldaSubs).toHaveLength(3);
-});
+  });
+
+  it('nunca elimina sec_care_habitos_vitales dentro de Bienestar aunque Quehaceres ya no tenga Hábitos vitales', () => {
+    const deletedSectionIds: string[] = [];
+    const tasks: Record<string, TaskItem> = {
+      v1: {
+        id: 'v1',
+        title: 'Beber agua',
+        categoryId: 'care',
+        sectionId: 'sec_care_habitos_vitales',
+        cycle_id: 'cycle_day',
+        status: 'pending',
+        created_at: '2026-10-01T00:00:00Z',
+        version: 1,
+        user_id: 'u1',
+        type: 'task',
+      },
+      c1: {
+        id: 'c1',
+        title: 'Crema hidratante',
+        categoryId: 'care',
+        sectionId: 'sec_care_diarias',
+        cycle_id: 'cycle_day',
+        status: 'pending',
+        created_at: '2026-10-01T00:00:00Z',
+        version: 1,
+        user_id: 'u1',
+        type: 'task',
+      },
+    };
+    const lists: any[] = [
+      { id: 'care', name: 'Bienestar', listType: 'routines' },
+      { id: 'quehaceres', name: 'Quehaceres', listType: 'routines' },
+      { id: 'limpieza', name: 'Limpieza', listType: 'routines' },
+    ];
+    let listSections: any[] = [
+      { id: 'sec_care_habitos_vitales', listId: 'care', name: 'Hábitos vitales', order: 0 },
+      { id: 'sec_care_diarias', listId: 'care', name: 'Diarias', order: 1 },
+      { id: 'sec_habitos_vitales', listId: 'quehaceres', name: 'Hábitos vitales', order: 0 },
+    ];
+    const store: any = {
+      get tasks() { return tasks; },
+      get lists() { return lists; },
+      get listSections() { return listSections; },
+      addList: (l: any) => { lists.push(l); },
+      addListSection: (s: any) => { listSections.push(s); },
+      deleteListSection: (id: string) => {
+        deletedSectionIds.push(id);
+        listSections = listSections.filter(s => s.id !== id);
+      },
+      addTask: (t: any) => { tasks[t.id] = { ...t }; },
+      updateTask: (id: string, patch: any) => { if (tasks[id]) tasks[id] = { ...tasks[id], ...patch }; },
+    };
+
+    runContentMigrations(store);
+
+    expect(deletedSectionIds).toContain('sec_habitos_vitales');
+    expect(deletedSectionIds).not.toContain('sec_care_habitos_vitales');
+    expect(listSections.some(s => s.id === 'sec_care_habitos_vitales' && s.listId === 'care')).toBe(true);
+    expect(tasks.v1.sectionId).toBe('sec_care_habitos_vitales');
+  });
 });

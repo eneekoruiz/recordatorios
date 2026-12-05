@@ -17,7 +17,8 @@ import '../training/Training.css';
 import { BottomShortcutBar } from './BottomShortcutBar';
 import { HapticService } from '../../services/HapticService';
 import { SoundService } from '../../services/SoundService';
-import { extractPeopleFromText, calculateExpirationStatus, calculateSubscriptionCosts, findFlashbackMemories, isCompletedInCurrentPeriod, isTaskActuallyCompletedInCurrentPeriod, getRoutineSessionDates, matchesPeriod, getStartOfWeek } from '../../services/TaskService';
+import { extractPeopleFromText, calculateExpirationStatus, calculateSubscriptionCosts, findFlashbackMemories, isCompletedInCurrentPeriod, isSkippedInCurrentPeriod, isTaskActuallyCompletedInCurrentPeriod, getRoutineSessionDates, matchesPeriod, getStartOfWeek } from '../../services/TaskService';
+import { calculateWeeklyActivityDays } from '../../utils/routineWeeklyCompletions';
 import { AIService } from '../../services/AIService';
 import { isCaducidadesList, isQueHeHechoList, isGoalsList, ensureCaducidadesSections, isLimpiezaList, isRoutineList, isShoppingList, isLifeLibraryList, getRoomForCleaningTask, getListType, doesListSupportSequenceMode, isGymTask } from '../../utils/specialLists';
 import { isVitalHabitsList, isVitalHabitTask } from '../../utils/vitalHabits';
@@ -48,6 +49,7 @@ import { DeletedTaskToast } from './main/DeletedTaskToast';
 import { SectionContextMenu, type SectionMenuState } from './main/SectionContextMenu';
 import { MainPageHeader } from './main/MainPageHeader';
 import { DailyBriefingBanner } from './DailyBriefingBanner';
+import { DailyMoodCheckInCard } from '../habits/DailyMoodCheckInCard';
 import { useTemporalNavigationStore } from '../../store/useTemporalNavigationStore';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 // Solo se necesitan al abrir el calendario, un perfil o el resumen del mes: no viajan con el arranque.
@@ -66,8 +68,14 @@ import { downloadIcsFile } from '../../utils/icsExporter';
 import { exportReportToPdf } from '../../utils/pdfExport';
 import { parseTaskPrice } from '../../utils/format';
 import { createEdgeAutoScroll, findScrollableParent } from '../../utils/dragDrop';
-import { ROOM_ANY_FREQUENCY_PREFIX, roomKeyOf, roomSectionId } from '../../utils/limpiezaRooms';
+import { ROOM_ANY_FREQUENCY_PREFIX, roomSectionId } from '../../utils/limpiezaRooms';
+import { resolveTaskMovePatch, encodeVirtualDropTarget, decodeVirtualDropTarget } from '../../utils/taskMove';
 import { getTrainingDayPlan, orderTrainingSession, type TrainingDayStatus } from '../../utils/trainingDays';
+import { listDomainRegistry, gimnasioModule } from '../../domain/listModules';
+import { evaluateEmergencyMotivation, getEffectiveEvaluationNow, readEmergencyPromptState, saveEmergencyPromptState } from '../../utils/emergencyPlan';
+import { EmergencyModeBanner } from './main/EmergencyModeBanner';
+import { EmergencyMotivationModal } from '../modals/EmergencyMotivationModal';
+import { NotificationService } from '../../services/NotificationService';
 
 interface MainContentProps {
   currentView: string;
@@ -91,6 +99,8 @@ type VirtualItemType =
       category: string,
       color: string,
       sectionId?: string,
+      /** Destino virtual de drop cuando no hay sectionId persistido (p. ej. secciones dinámicas de frecuencia, listas en vistas globales). */
+      dropTarget?: string,
       depth: number,
       isFirstInSection?: boolean,
       isLastInSection?: boolean,
@@ -159,9 +169,14 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
   const emptySection = useAppStore((state) => state.emptySection);
   const moveSectionTasks = useAppStore((state) => state.moveSectionTasks);
   const setSectionTasksCompleted = useAppStore((state) => state.setSectionTasksCompleted);
+  const setSectionTasksSkipped = useAppStore((state) => state.setSectionTasksSkipped);
   const updateCycle = useAppStore((state) => state.updateCycle);
   const deleteCycle = useAppStore((state) => state.deleteCycle);
   const toggleTask = useAppStore((state) => state.toggleTask);
+  const customExercises = useAppStore((state) => state.customExercises || []);
+  const setListGymViewMode = useAppStore((state) => state.setListGymViewMode);
+  const setListEmergencyMode = useAppStore((state) => state.setListEmergencyMode);
+  const toggleTaskEssential = useAppStore((state) => state.toggleTaskEssential);
   const getTasksByList = useAppStore((state) => state.getTasksByList);
   const getTasksByCycle = useAppStore((state) => state.getTasksByCycle);
   const temporalDate = useTemporalNavigationStore((state) => state.temporalDate);
@@ -398,6 +413,72 @@ const CORE_CYCLES = [
   const gymDayOverride = currentList?.activeGymDaySectionId && currentList.activeGymDaySetAt
     && new Date(currentList.activeGymDaySetAt).toDateString() === periodReferenceDate.toDateString()
     ? currentList.activeGymDaySectionId : undefined;
+
+  const resolvedListModule = useMemo(
+    () => listDomainRegistry.resolve(currentList?.id || currentView, currentList),
+    [currentList, currentView]
+  );
+  const [emergencyPromptBump, setEmergencyPromptBump] = useState(0);
+  const [dismissedEmergencyKey, setDismissedEmergencyKey] = useState<string | null>(null);
+  const emergencyNow = getEffectiveEvaluationNow();
+  const currentMonthKey = `${emergencyNow.getFullYear()}-${String(emergencyNow.getMonth() + 1).padStart(2, '0')}`;
+  const isEmergencyActive = Boolean(
+    currentList &&
+    !currentList.isFolder &&
+    currentList.emergencyModeActive &&
+    currentList.emergencyModeMonth === currentMonthKey
+  );
+  const emergencyEval = useMemo(() => {
+    if (!currentList || currentList.isFolder) return null;
+    const nowEval = getEffectiveEvaluationNow();
+    const mKey = `${nowEval.getFullYear()}-${String(nowEval.getMonth() + 1).padStart(2, '0')}`;
+    return evaluateEmergencyMotivation({
+      listId: currentList.id,
+      listName: currentList.name,
+      tasks: allTasksArray,
+      listSections,
+      lists,
+      cycles,
+      now: nowEval,
+      promptState: readEmergencyPromptState(currentList.id, mKey),
+      emergencyActive: isEmergencyActive,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentList, allTasksArray, listSections, lists, cycles, isEmergencyActive, emergencyPromptBump]);
+
+  const supportsEmergencyMode = Boolean(
+    currentList &&
+    !currentList.isFolder &&
+    emergencyEval &&
+    emergencyEval.monthlyTasks.length > 0 &&
+    (resolvedListModule.capabilities.emergencyPlan || emergencyEval.monthlyTasks.length > 0)
+  );
+  const activeEmergencyTaskIds = useMemo(
+    () => (isEmergencyActive && emergencyEval ? new Set(emergencyEval.essentialTasks.map((t) => t.id)) : null),
+    [isEmergencyActive, emergencyEval]
+  );
+  const emergencyModalKey = currentList && emergencyEval
+    ? `${currentList.id}:${emergencyEval.monthKey}:s${emergencyEval.stage}`
+    : null;
+  const isEmergencyModalOpen = Boolean(
+    emergencyEval &&
+    emergencyEval.shouldShowPopup &&
+    !isEmergencyActive &&
+    emergencyModalKey &&
+    dismissedEmergencyKey !== emergencyModalKey
+  );
+
+  useEffect(() => {
+    if (!currentList || !emergencyEval || emergencyEval.stage < 1 || isEmergencyActive) return;
+    NotificationService.getInstance().checkAndSendEmergencyNotification(
+      currentList.id,
+      currentList.name,
+      emergencyEval.monthKey,
+      emergencyEval.stage,
+      emergencyEval.daysLeftInMonth,
+      emergencyEval.pendingMonthly.length
+    );
+  }, [currentList, emergencyEval, isEmergencyActive]);
 
   // Cada lista recuerda su orden (como en Recordatorios de Apple). Limpieza empieza en «Orden de
   // limpieza» porque mezcla frecuencias y el orden útil es el del trabajo, no el de creación.
@@ -788,8 +869,9 @@ const CORE_CYCLES = [
           setRecentlyCompletedIds(prev => prev.filter(x => !idsToGrace.includes(x)));
         }, 3000);
 
+        const completedTitle = task.activeSubstitution?.substitutedTitle || task.title;
         showUndoToast(
-          task.title ? `«${task.title}» completado` : 'Recordatorio completado',
+          completedTitle ? `«${completedTitle}» completado` : 'Recordatorio completado',
           () => {
             toggleTask(taskId, true, refDate.getTime());
             SoundService.playUncomplete();
@@ -957,16 +1039,24 @@ const CORE_CYCLES = [
     setEditingSectionName('');
   }, [editingSectionId, editingSectionName, updateListSection]);
 
-  const updateTaskSection = useCallback((taskId: string, sectionId: string) => {
-    const targetSec = (listSections || []).find(s => s.id === sectionId);
-    const targetListId = targetSec?.listId || (currentList ? currentList.id : undefined);
-    updateTask(taskId, {
-      sectionId,
-      ...(targetListId ? { categoryId: targetListId } : {})
-    });
+  const updateTaskSection = useCallback((taskId: string, sectionIdOrVirtual: string) => {
+    const store = useAppStore.getState();
+    const task = store.tasks[taskId];
+    if (!task) return;
+    const virtual = decodeVirtualDropTarget(sectionIdOrVirtual);
+    if (virtual) {
+      store.moveTaskToDestination(taskId, { sectionId: sectionIdOrVirtual });
+    } else {
+      const targetSec = (store.listSections || []).find(s => s.id === sectionIdOrVirtual);
+      const targetListId = targetSec?.listId || (currentList ? currentList.id : undefined);
+      store.moveTaskToDestination(taskId, {
+        sectionId: sectionIdOrVirtual,
+        ...(targetListId ? { listId: targetListId } : {}),
+      });
+    }
     setDragOverSectionId(null);
     HapticService.selection();
-  }, [updateTask, listSections, currentList]);
+  }, [currentList]);
 
   const handleRenameSectionMenu = useCallback(() => {
     if (sectionMenu.sectionId && sectionMenu.sectionName) {
@@ -1008,20 +1098,29 @@ const CORE_CYCLES = [
   }, [sectionMenu, deleteListSection]);
 
   const handleEmptySectionMenu = useCallback(async () => {
-    const sectionTasks = sectionMenu.category ? (groupedTasks[sectionMenu.category] || []) : [];
-    if (sectionTasks.length === 0) return;
+    const st = useAppStore.getState();
+    const foundTasks = (sectionMenu.category ? (groupedTasks[sectionMenu.category] || []) : [])
+      .concat(sectionMenu.sectionTaskIds && sectionMenu.sectionTaskIds.length > 0
+        ? sectionMenu.sectionTaskIds.map(id => st.tasks[id]).filter(Boolean)
+        : [])
+      .concat(sectionMenu.sectionId
+        ? Object.values(st.tasks).filter(t => !t.deleted_at && t.sectionId === sectionMenu.sectionId)
+        : []);
+    const uniqueTasks = deduplicateTaskList(foundTasks);
+    if (uniqueTasks.length === 0) return;
     setSectionMenu({ open: false, x: 0, y: 0 });
     const ok = await confirmDialog({
       title: `¿Vaciar sección «${sectionMenu.sectionName || 'Sección'}»?`,
-      message: `Se moverán ${sectionTasks.length} recordatorios a la papelera. La sección se mantendrá intacta.`,
-      confirmText: 'Vaciar',
+      message: `Se moverán ${uniqueTasks.length} recordatorios a la papelera. La sección se mantendrá intacta.`,
+      confirmText: 'Vaciar sección',
+      tone: 'danger',
     });
     if (ok) {
-      emptySection(sectionMenu.sectionId || '', sectionTasks.map(t => t.id));
+      emptySection(sectionMenu.sectionId || '', uniqueTasks.map(t => t.id));
       const timeoutId = window.setTimeout(() => setDeletedToast(null), 5000);
       setDeletedToast({
         id: sectionMenu.sectionId || 'section',
-        title: `Se vació «${sectionMenu.sectionName}» (${sectionTasks.length} recordatorios)`,
+        title: `Se vació «${sectionMenu.sectionName}» (${uniqueTasks.length} recordatorios)`,
         timeoutId: timeoutId as unknown as number
       });
     }
@@ -1096,6 +1195,9 @@ const CORE_CYCLES = [
       if (!resolvedShowRest) {
         filtered = filtered.filter(t => !t.isRest);
       }
+      if (activeEmergencyTaskIds) {
+        filtered = filtered.filter(t => activeEmergencyTaskIds.has(t.id));
+      }
       return filtered;
     };
 
@@ -1137,6 +1239,7 @@ const CORE_CYCLES = [
           else if (categoryOrCycle === 'tod_afternoon') { headerTitle = 'Tarde'; color = '#007AFF'; }
           else if (categoryOrCycle === 'tod_night') { headerTitle = 'Noche'; color = '#5856D6'; }
           else if (categoryOrCycle === 'tod_none') { headerTitle = 'Cualquier momento'; color = '#8e8e93'; }
+          else if (isVitalHabitsList(categoryOrCycle)) { headerTitle = 'Hábitos vitales'; color = '#ff2d55'; }
           else { headerTitle = categoryOrCycle === 'Sin Lista' ? 'Sin lista' : categoryOrCycle; color = '#8e8e93'; }
         }
 
@@ -1160,6 +1263,21 @@ const CORE_CYCLES = [
           }
         }
         const sectionRoutineMode = currentCycle ? cycleViewMode : (sectionRoutineModes[categoryOrCycle] || 'only_section');
+        sectionTasksByKey[categoryOrCycle] = rawTasksToRender;
+
+        const nonFolderCatObj = lists?.find(l => l.id === categoryOrCycle && !l.isFolder)
+          || lists?.find(l => !l.isFolder && l.name === categoryOrCycle);
+        const headerDropTarget = categoryOrCycle === 'tod_morning'
+          ? encodeVirtualDropTarget({ kind: 'tod', timeOfDay: 'morning' })
+          : categoryOrCycle === 'tod_afternoon'
+            ? encodeVirtualDropTarget({ kind: 'tod', timeOfDay: 'afternoon' })
+            : categoryOrCycle === 'tod_night'
+              ? encodeVirtualDropTarget({ kind: 'tod', timeOfDay: 'night' })
+              : categoryOrCycle === 'inbox'
+                ? encodeVirtualDropTarget({ kind: 'list', listId: 'inbox' })
+                : nonFolderCatObj
+                  ? encodeVirtualDropTarget({ kind: 'list', listId: nonFolderCatObj.id })
+                  : undefined;
 
         flat.push({ 
           type: 'header', 
@@ -1167,6 +1285,7 @@ const CORE_CYCLES = [
           titleIcon: undefined, // el nombre («Semanales») ya dice la frecuencia: sin icono de repetición
           category: categoryOrCycle, 
           color, 
+          dropTarget: headerDropTarget,
           depth: headerDepth,
           periodicity: sectionPeriodicity,
           // En las vistas de frecuencia manda el interruptor de la vista: sin conmutador por grupo.
@@ -1186,6 +1305,7 @@ const CORE_CYCLES = [
             if (currentCycle) {
               if (currentCycle.id === 'cycle_day') {
                 allowedCycleIds.add('cycle_day');
+                cycles.filter(c => c.daysValue > 0 && c.daysValue <= 3).forEach(c => allowedCycleIds.add(c.id));
               } else if (listMode === 'full_routine') {
                 cycles.filter(c => c.daysValue <= currentCycle.daysValue).forEach(c => allowedCycleIds.add(c.id));
               } else {
@@ -1446,6 +1566,9 @@ const CORE_CYCLES = [
                     title: formatSectionTitle(cycleName),
                     category: secKey,
                     color: cycleColor,
+                    dropTarget: ['day', 'week', 'month', 'year'].includes(cId.replace('cycle_', ''))
+                      ? encodeVirtualDropTarget({ kind: 'cycle', listId, period: cId.replace('cycle_', '') as PeriodicityType })
+                      : undefined,
                     depth: baseDepth,
                     periodicity: cId.replace('cycle_', '') as PeriodicityType,
                     sectionTaskIds: cycleTasks.filter(t => !isTaskCompleted(t)).map(t => t.id),
@@ -1685,6 +1808,46 @@ const CORE_CYCLES = [
           }
         });
       } else {
+        const isGymViewActive = Boolean(
+          currentList?.id === 'gym-routine' ||
+          currentList?.id === 'gimnasio' ||
+          currentList?.name?.toLowerCase().includes('gimnasio') ||
+          currentList?.name?.toLowerCase().includes('gym')
+        );
+
+        if (isGymViewActive && currentList?.gymViewMode === 'muscle_groups') {
+          const allGymRaw = deduplicateTaskList(
+            allTasksArray.filter(
+              t => !t.deleted_at && !t.isRest && (t.categoryId || (t as any).category_id) === currentList.id
+            )
+          );
+          const filteredGym = filterTasks(allGymRaw);
+          const muscleGroups = gimnasioModule.groupTasksForSpecialMode!(
+            sortTasksByUserPreference(filteredGym, sortBy),
+            { customExercises }
+          );
+          muscleGroups.forEach(({ spec, tasks: groupTasks }) => {
+            const groupKey = `gym_muscle_${spec.key}`;
+            if (isolatedSectionKey && isolatedSectionKey !== groupKey) return;
+            const pendingIds = groupTasks.filter(t => !isTaskCompleted(t)).map(t => t.id);
+            sectionTasksByKey[groupKey] = groupTasks;
+            flat.push({
+              type: 'header',
+              title: spec.label,
+              category: groupKey,
+              color: spec.color,
+              depth: 0,
+              sectionTaskIds: pendingIds,
+              pendingCount: pendingIds.length,
+              totalCount: groupTasks.length,
+            });
+            if (!isCatCollapsed(groupKey)) {
+              groupTasks.forEach((t) => {
+                flat.push({ type: 'task', task: t, depth: 0 });
+              });
+            }
+          });
+        } else {
         // 1. Uncategorized (no_section)
         if (groupedTasks['no_section'] && groupedTasks['no_section'].length > 0) {
           if (!isolatedSectionKey || isolatedSectionKey === 'no_section') {
@@ -1850,6 +2013,9 @@ const CORE_CYCLES = [
           const rowSessionDates = activeSessionDates && sectionPeriodicity
             ? getRoutineSessionDates(`cycle_${sectionPeriodicity}`, tasksToRender, effectiveManualSecRefDate, cycles, listSections, lists) : undefined;
           tasksToRender = filterTasks(tasksToRender, effectiveManualSecRefDate, isManualSecRolledOver && sectionPeriodicity === 'week', rowSessionDates);
+          if (activeEmergencyTaskIds && tasksToRender.length === 0 && childSections.length === 0) {
+            return;
+          }
           const allSectionPendingTaskIds = sectionScopeForCounts.filter(t => !isCompletedInCurrentPeriod(t, cycles, listSections, lists, effectiveManualSecRefDate, rowSessionDates)).map(t => t.id);
 
           // Los días que no tocan hoy empiezan plegados (se abren a mano si se quiere mirar).
@@ -2074,6 +2240,7 @@ const CORE_CYCLES = [
                 title: 'Otras',
                 category: otherKey,
                 color,
+                dropTarget: currentList ? encodeVirtualDropTarget({ kind: 'none', listId: currentList.id }) : undefined,
                 depth: 0,
                 sectionTaskIds: noFreqTasks.filter(t => !isTaskCompleted(t)).map(t => t.id),
                 pendingCount: countPending(noFreqTasks),
@@ -2224,6 +2391,7 @@ const CORE_CYCLES = [
                 .map(rb => ({ ...rb, tasks: sortTasksByUserPreference(deduplicateTaskList(rb.tasks), sortBy) }));
             };
             const sortedRooms = buildRooms(filteredTasksToGroup);
+            if (activeEmergencyTaskIds && sortedRooms.length === 0) return;
             // El modo secuencia («Empezar») recorre las tareas en el mismo orden en que se ven.
             const orderedTasksToGroup = buildRooms(tasksToGroup).flatMap(rb => rb.tasks);
 
@@ -2240,6 +2408,9 @@ const CORE_CYCLES = [
               category: freqCatKey,
               color: freqColor,
               sectionId: manualFreqSec?.id,
+              dropTarget: manualFreqSec?.id
+                ? undefined
+                : (currentList ? encodeVirtualDropTarget({ kind: 'cycle', listId: currentList.id, period: periodicity as PeriodicityType }) : undefined),
               depth: 0,
               periodicity: periodicity as PeriodicityType,
               routineCounts,
@@ -2326,6 +2497,7 @@ const CORE_CYCLES = [
               title: 'Otras',
               category: otherKey,
               color,
+              dropTarget: currentList ? encodeVirtualDropTarget({ kind: 'none', listId: currentList.id }) : undefined,
               depth: 0,
               sectionTaskIds: noFreqTasks.filter(t => !isTaskCompleted(t)).map(t => t.id),
               pendingCount: countPending(noFreqTasks),
@@ -2480,8 +2652,8 @@ const CORE_CYCLES = [
                   : !isTaskCompleted(t);
               }).map(t => t.id);
 
-              if (finalTasksToRender.length === 0 && childSections.length === 0) {
-                if (!resolvedShowCompleted || !manualSec) {
+              if (finalTasksToRender.length === 0 && (Boolean(activeEmergencyTaskIds) || childSections.length === 0)) {
+                if (!resolvedShowCompleted || !manualSec || Boolean(activeEmergencyTaskIds)) {
                   return;
                 }
               }
@@ -2492,6 +2664,11 @@ const CORE_CYCLES = [
                 category: catKey,
                 color,
                 sectionId: manualSec?.id,
+                dropTarget: manualSec?.id
+                  ? undefined
+                  : (currentList && sectionPeriodicity
+                      ? encodeVirtualDropTarget({ kind: 'cycle', listId: currentList.id, period: sectionPeriodicity })
+                      : undefined),
                 depth: 0,
                 periodicity: sectionPeriodicity,
                 routineCounts,
@@ -2583,6 +2760,7 @@ const CORE_CYCLES = [
             flat.push({ type: 'gym-other-routines' });
           }
         }
+        }
       }
     }
 
@@ -2596,12 +2774,12 @@ const CORE_CYCLES = [
     }
 
     // Programa por días: la tarjeta «Hoy» va justo bajo el título de la lista.
-    if (trainingPlan && flat[0]?.type === 'page-header') {
+    if (trainingPlan && currentList?.gymViewMode !== 'muscle_groups' && flat[0]?.type === 'page-header') {
       flat.splice(1, 0, { type: 'gym-active-header', currentSplit: ((currentList?.activeRoutineSplit as GymRoutineSplit) || 'torso_pierna_4d'), activeGymSectionId: trainingPlan.currentId });
     }
 
     return { flattenedData: flat, renderedSectionTasks: sectionTasksByKey };
-  }, [groupedTasks, currentView, currentCycle, cycleViewMode, collapsed, isListView, lists, listSections, cycles, currentList, listSectionFilter, sortBy, defaultSortForList, isCatCollapsed, isolatedSectionKey, sectionRoutineModes, cycleRoutineCounts, periodReferenceDate, resolvedShowCompleted, cycleViewLayout, recentlyCompletedIds, viewRoutineSessionDates, trainingPlan, resolvedShowRest]);
+  }, [groupedTasks, currentView, currentCycle, cycleViewMode, collapsed, isListView, lists, listSections, cycles, currentList, listSectionFilter, sortBy, defaultSortForList, isCatCollapsed, isolatedSectionKey, sectionRoutineModes, cycleRoutineCounts, periodReferenceDate, resolvedShowCompleted, cycleViewLayout, recentlyCompletedIds, viewRoutineSessionDates, trainingPlan, resolvedShowRest, activeEmergencyTaskIds, customExercises, allTasksArray]);
 
   // Tareas visibles en pantalla respetando el orden visual exacto de renderizado
   // En las vistas inteligentes (Con marca, Todos…) una sección sin tareas no aporta nada: ni su cabecera ni su
@@ -2671,7 +2849,62 @@ const CORE_CYCLES = [
   const visibleIndexById = useMemo(() => new Map(visibleTasks.map((t, i) => [t.id, i])), [visibleTasks]);
 
 
-  // Reordenación manual de tareas
+  // Reordenación manual de tareas (también actualiza sección/lista/frecuencia si cruza de sección)
+  const buildNeighborMoveUpdates = useCallback((sourceTask: TaskItem, neighborTask: TaskItem): Record<string, Partial<TaskItem>> | undefined => {
+    const store = useAppStore.getState();
+    const neighborFlatIdx = flattenedData.findIndex(item => item.type === 'task' && (item as any).task?.id === neighborTask.id);
+    let targetSectionOrDrop: string | undefined = neighborTask.sectionId;
+    if (!targetSectionOrDrop && neighborFlatIdx !== -1) {
+      for (let i = neighborFlatIdx - 1; i >= 0; i--) {
+        const prevItem = flattenedData[i];
+        if (prevItem.type === 'header') {
+          targetSectionOrDrop = prevItem.sectionId || prevItem.dropTarget;
+          break;
+        }
+      }
+    }
+    const targetListId = (isListView && currentList ? currentList.id : neighborTask.categoryId || sourceTask.categoryId);
+    const { patch, descendantPatch } = resolveTaskMovePatch(
+      sourceTask,
+      {
+        listId: targetListId,
+        sectionId: targetSectionOrDrop ?? null,
+        cycleId: neighborTask.cycle_id ?? undefined,
+        parentId: neighborTask.parentId ?? null,
+        preserveCycleIfNonPeriodicTarget: !targetSectionOrDrop && neighborTask.cycle_id === sourceTask.cycle_id,
+      },
+      { lists: store.lists, listSections: store.listSections || [], cycles: store.cycles }
+    );
+    const updates: Record<string, Partial<TaskItem>> = {};
+    if (
+      patch.categoryId !== sourceTask.categoryId ||
+      patch.sectionId !== sourceTask.sectionId ||
+      patch.cycle_id !== sourceTask.cycle_id ||
+      patch.parentId !== sourceTask.parentId ||
+      patch.title !== undefined
+    ) {
+      updates[sourceTask.id] = patch;
+      const allTasks = store.tasks;
+      const isDesc = (cid: string, rid: string): boolean => {
+        let curr = allTasks[cid];
+        const seen = new Set<string>();
+        while (curr && curr.parentId) {
+          if (curr.parentId === rid) return true;
+          if (seen.has(curr.parentId)) break;
+          seen.add(curr.parentId);
+          curr = allTasks[curr.parentId];
+        }
+        return false;
+      };
+      Object.values(allTasks).forEach(c => {
+        if (!c.deleted_at && isDesc(c.id, sourceTask.id)) {
+          updates[c.id] = descendantPatch;
+        }
+      });
+    }
+    return Object.keys(updates).length > 0 ? updates : undefined;
+  }, [flattenedData, isListView, currentList]);
+
   const handleMoveTaskUp = useCallback((taskId: string) => {
     const idx = visibleTasks.findIndex(t => t.id === taskId);
     if (idx <= 0) return;
@@ -2681,13 +2914,15 @@ const CORE_CYCLES = [
     }
 
     const reordered = [...visibleTasks];
-    const temp = reordered[idx];
-    reordered[idx] = reordered[idx - 1];
-    reordered[idx - 1] = temp;
+    const sourceTask = reordered[idx];
+    const neighborTask = reordered[idx - 1];
+    reordered[idx] = neighborTask;
+    reordered[idx - 1] = sourceTask;
 
-    reorderTasks(reordered.map(t => t.id));
+    const updates = buildNeighborMoveUpdates(sourceTask, neighborTask);
+    reorderTasks(reordered.map(t => t.id), updates);
     HapticService.selection();
-  }, [visibleTasks, reorderTasks, sortBy, setSortBy]);
+  }, [visibleTasks, reorderTasks, sortBy, setSortBy, buildNeighborMoveUpdates]);
 
   const handleMoveTaskDown = useCallback((taskId: string) => {
     const idx = visibleTasks.findIndex(t => t.id === taskId);
@@ -2698,13 +2933,15 @@ const CORE_CYCLES = [
     }
 
     const reordered = [...visibleTasks];
-    const temp = reordered[idx];
-    reordered[idx] = reordered[idx + 1];
-    reordered[idx + 1] = temp;
+    const sourceTask = reordered[idx];
+    const neighborTask = reordered[idx + 1];
+    reordered[idx] = neighborTask;
+    reordered[idx + 1] = sourceTask;
 
-    reorderTasks(reordered.map(t => t.id));
+    const updates = buildNeighborMoveUpdates(sourceTask, neighborTask);
+    reorderTasks(reordered.map(t => t.id), updates);
     HapticService.selection();
-  }, [visibleTasks, reorderTasks, sortBy, setSortBy]);
+  }, [visibleTasks, reorderTasks, sortBy, setSortBy, buildNeighborMoveUpdates]);
 
   // Arrastre con ratón: el navegador apenas desplaza la lista al acercarse al borde (y abajo lo
   // tapa la barra «Nuevo recordatorio»), así que la lista se desplaza sola mientras se arrastra
@@ -2838,63 +3075,60 @@ const CORE_CYCLES = [
         newParentId = undefined;
       }
 
-      // Sincronizar sección y lista
+      // Sincronizar sección, lista y frecuencia sin restricciones (incluye Smart Views y cambios de frecuencia en Limpieza)
       const effectiveParent = newParentId ? (currentTasks[newParentId] || visibleTasks.find(t => t.id === newParentId)) : undefined;
-      // En vistas inteligentes (Hoy, Programados...), no reasignar lista ni sección de origen
-      const newCategoryId = isSmartView
-        ? sourceTask.categoryId
-        : (effectiveParent?.categoryId || (isListView && currentList ? currentList.id : targetTask.categoryId || sourceTask.categoryId));
+      const newCategoryId = effectiveParent?.categoryId || (isListView && currentList ? currentList.id : targetTask.categoryId || sourceTask.categoryId);
 
-      // Determinar la sección de destino exacta
-      let resolvedTargetSectionId = targetTask.sectionId;
-      // Si la sección de targetTask es nula o es una sección raíz pura de periodicidad (ej. Semanales),
-      // buscar en flattenedData la cabecera de sección más cercana que precede al target
+      // Determinar la sección o destino virtual exacto del punto de soltado
+      let resolvedTargetSectionId: string | undefined = targetTask.sectionId;
+      let resolvedTargetDropTarget: string | undefined;
+      const targetFlatIdx = flattenedData.findIndex(item => item.type === 'task' && (item as any).task?.id === targetTaskId);
       if (!resolvedTargetSectionId || getPureCyclicPeriodicity((listSections || []).find(s => s.id === resolvedTargetSectionId)?.name || '')) {
-        const targetFlatIdx = flattenedData.findIndex(item => item.type === 'task' && (item as any).task?.id === targetTaskId);
         if (targetFlatIdx !== -1) {
           for (let i = targetFlatIdx - 1; i >= 0; i--) {
             const prevItem = flattenedData[i];
-            if (prevItem.type === 'header' && prevItem.sectionId) {
-              resolvedTargetSectionId = prevItem.sectionId;
+            if (prevItem.type === 'header') {
+              if (prevItem.sectionId) {
+                resolvedTargetSectionId = prevItem.sectionId;
+              } else if (prevItem.dropTarget) {
+                resolvedTargetDropTarget = prevItem.dropTarget;
+              }
               break;
             }
           }
         }
       }
 
-      // Limpieza: se cambia de estancia, nunca de frecuencia. Una semanal soltada entre mensuales de
-      // «Cocina» pasa a la «Cocina» semanal.
-      if (resolvedTargetSectionId && currentList && isLimpiezaList(currentList.id, currentList)) {
-        const targetSec = (listSections || []).find(sec => sec.id === resolvedTargetSectionId);
-        const roomKey = roomKeyOf(targetSec?.name || resolvedTargetSectionId);
-        const sourcePeriodicity = getTaskPeriodicity(sourceTask, listSections, lists);
-        if (roomKey && sourcePeriodicity) {
-          resolvedTargetSectionId = roomSectionId(sourcePeriodicity, roomKey, listSections, currentList.id);
-        }
-      }
-
-      const newSectionId = isSmartView
-        ? sourceTask.sectionId
-        : (effectiveParent ? effectiveParent.sectionId : resolvedTargetSectionId);
+      const destSectionOrVirtual = effectiveParent
+        ? effectiveParent.sectionId
+        : (resolvedTargetSectionId || resolvedTargetDropTarget || null);
+      const { patch, descendantPatch } = resolveTaskMovePatch(
+        sourceTask,
+        {
+          listId: newCategoryId,
+          sectionId: destSectionOrVirtual,
+          parentId: newParentId ?? null,
+          cycleId: effectiveParent
+            ? (effectiveParent.cycle_id ?? null)
+            : (destSectionOrVirtual ? undefined : (targetTask.cycle_id ?? null)),
+          preserveCycleIfNonPeriodicTarget: !destSectionOrVirtual && targetTask.cycle_id === sourceTask.cycle_id,
+        },
+        { lists, listSections: listSections || [], cycles }
+      );
 
       if (
-        sourceTask.parentId !== newParentId ||
-        sourceTask.categoryId !== newCategoryId ||
-        sourceTask.sectionId !== newSectionId
+        sourceTask.parentId !== patch.parentId ||
+        sourceTask.categoryId !== patch.categoryId ||
+        sourceTask.sectionId !== patch.sectionId ||
+        sourceTask.cycle_id !== patch.cycle_id ||
+        patch.title !== undefined
       ) {
-        taskUpdates[sourceTaskId] = {
-          parentId: newParentId,
-          categoryId: newCategoryId,
-          sectionId: newSectionId
-        };
+        taskUpdates[sourceTaskId] = patch;
 
         // Mantener consistentes todas las subtareas descendientes de la tarea movida
         Object.values(currentTasks).forEach(c => {
           if (!c.deleted_at && isDescendant(c.id, sourceTaskId)) {
-            taskUpdates[c.id] = {
-              categoryId: newCategoryId,
-              sectionId: newSectionId
-            };
+            taskUpdates[c.id] = descendantPatch;
           }
         });
       }
@@ -2902,7 +3136,7 @@ const CORE_CYCLES = [
 
     reorderTasks(reordered.map(t => t.id), Object.keys(taskUpdates).length > 0 ? taskUpdates : undefined);
     HapticService.selection();
-  }, [visibleTasks, reorderTasks, sortBy, setSortBy, isSmartView, isListView, currentList, flattenedData, listSections, lists]);
+  }, [visibleTasks, reorderTasks, sortBy, setSortBy, isListView, currentList, flattenedData, listSections, lists, cycles]);
 
   const handleReorderSections = useCallback((sourceSectionId: string, targetSectionId: string, position: 'before' | 'after' = 'before') => {
     if (sourceSectionId === targetSectionId) return;
@@ -3105,6 +3339,12 @@ const CORE_CYCLES = [
 
     let currentMasterGroup: MasterSectionGroup | null = null;
     let currentSubGroup: SubSectionGroup | null = null;
+    const seenGroupKeys = new Map<string, number>();
+    const uniqueGroupKey = (base: string) => {
+      const count = seenGroupKeys.get(base) || 0;
+      seenGroupKeys.set(base, count + 1);
+      return count === 0 ? base : `${base}#${count}`;
+    };
 
     for (let i = 0; i < flattenedData.length; i++) {
       const item = flattenedData[i];
@@ -3127,7 +3367,7 @@ const CORE_CYCLES = [
           currentSubGroup = null;
         }
         groups.push({
-          key: `group-${item.type}-${i}`,
+          key: uniqueGroupKey(`group-${item.type}`),
           depth: 0,
           items: [{ item, index: i }],
           subGroups: []
@@ -3139,7 +3379,7 @@ const CORE_CYCLES = [
             groups.push(currentMasterGroup);
           }
           currentMasterGroup = {
-            key: `master-group-${item.category || ''}-${item.sectionId || ''}-${i}`,
+            key: uniqueGroupKey(`master-group-${item.category || ''}-${item.sectionId || ''}`),
             depth: 0,
             headerItem: { item, index: i },
             items: [],
@@ -3150,14 +3390,14 @@ const CORE_CYCLES = [
           // Sub-header (depth > 0, e.g. room like "Cocina", "Baño")
           if (currentMasterGroup) {
             currentSubGroup = {
-              key: `sub-group-${item.category || ''}-${item.sectionId || ''}-${i}`,
+              key: uniqueGroupKey(`sub-group-${item.category || ''}-${item.sectionId || ''}`),
               subHeaderItem: { item, index: i },
               items: []
             };
             currentMasterGroup.subGroups.push(currentSubGroup);
           } else {
             currentMasterGroup = {
-              key: `master-group-${item.category || ''}-${item.sectionId || ''}-${i}`,
+              key: uniqueGroupKey(`master-group-${item.category || ''}-${item.sectionId || ''}`),
               depth: itemDepth,
               headerItem: { item, index: i },
               items: [],
@@ -3173,7 +3413,7 @@ const CORE_CYCLES = [
           currentMasterGroup.items.push({ item, index: i });
         } else {
           currentMasterGroup = {
-            key: `group-no-header-${i}`,
+            key: uniqueGroupKey('group-no-header'),
             depth: 0,
             items: [{ item, index: i }],
             subGroups: []
@@ -3256,6 +3496,8 @@ const CORE_CYCLES = [
   const currentListType = getListType(currentList, currentView);
   const isRoutine = doesListSupportSequenceMode(currentListType) || isRoutineList(currentView, currentList);
   const isVital = isVitalHabitsList(currentView) || isVitalHabitsList(currentList?.id);
+  const isCareList = currentList?.id === 'care' || (currentList?.name || '').toLowerCase() === 'bienestar' || (currentList?.name || '').toLowerCase() === 'care';
+  const showMoodCheckIn = isVital || isCareList;
   const isShopping = isShoppingList(currentView, currentList);
   const isLibrary = currentListType === 'library' || isLifeLibraryList(currentView, currentList);
   const isGoals = currentListType === 'goals' || isGoalsList(currentView, currentList);
@@ -3356,6 +3598,12 @@ const CORE_CYCLES = [
     return currentCycle?.name || 'Frecuencia';
   };
 
+  const isRoutineView = Boolean(currentCycle || isLimpiezaList(currentList?.id, currentList) || isRoutineList(currentList?.id, currentList) || currentList?.id === 'list_quehaceres');
+  const viewPendingRoutineTasks = viewTasks.filter(t => !isTaskCompleted(t) && !isCompletedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates) && !isVitalHabitTask(t));
+  const allViewSkipped = viewTasks.length > 0 && viewTasks.every(t => isSkippedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
+  const canSkipView = isRoutineView && (allViewSkipped || viewPendingRoutineTasks.length > 0);
+  const viewSkipLabel = currentCycle ? currentCycle.name.toLowerCase() : currentList ? currentList.name : 'este período';
+
   return (
     <main className="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', overflowX: 'hidden', overscrollBehaviorX: 'none', position: 'relative' }}>
       {/* Sticky Glass Top Bar */}
@@ -3364,6 +3612,21 @@ const CORE_CYCLES = [
         gymSeriesLayout={isGymList ? gymSeriesLayout : undefined}
         onToggleGymSeriesLayout={isGymList ? toggleGymSeriesLayout : undefined}
         onToggleCycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? toggleCycleViewLayout : undefined}
+        canSkipView={canSkipView}
+        allViewSkipped={allViewSkipped}
+        viewSkipLabel={viewSkipLabel}
+        onToggleSkipView={() => {
+          if (allViewSkipped) {
+            const allIds = viewTasks.map(t => t.id);
+            setSectionTasksSkipped(allIds, false, periodReferenceDate);
+            showUndoToast(`Omisión de «${getTitle()}» deshecha`, () => setSectionTasksSkipped(allIds, true, periodReferenceDate));
+          } else {
+            const targetIds = viewPendingRoutineTasks.map(t => t.id);
+            if (targetIds.length === 0) return;
+            setSectionTasksSkipped(targetIds, true, periodReferenceDate);
+            showUndoToast(`«${getTitle()}» omitido en este período`, () => setSectionTasksSkipped(targetIds, false, periodReferenceDate));
+          }
+        }}
         isScrolled={isScrolled}
         scrollTop={scrollTop}
         isMobile={isMobile}
@@ -3454,13 +3717,9 @@ const CORE_CYCLES = [
               width: '100%',
               overscrollBehaviorY: isActuallyEmpty ? 'none' : 'contain',
               touchAction: isActuallyEmpty ? 'none' : 'auto',
-              WebkitOverflowScrolling: 'touch',
               position: 'relative',
               display: isActuallyEmpty ? 'flex' : 'block',
               flexDirection: isActuallyEmpty ? 'column' : undefined,
-              WebkitMaskImage: 'linear-gradient(to bottom, #000 0px, #000 calc(100% - 24px), rgba(0,0,0,0.5) calc(100% - 8px), transparent 100%)',
-              maskImage: 'linear-gradient(to bottom, #000 0px, #000 calc(100% - 24px), rgba(0,0,0,0.5) calc(100% - 8px), transparent 100%)',
-              transition: 'mask-image 0.2s ease, -webkit-mask-image 0.2s ease'
             }}
           >
             <div 
@@ -3536,6 +3795,15 @@ const CORE_CYCLES = [
                           onToggleCycleRoutineMode={currentCycle ? toggleCycleGeneralMode : undefined}
                           cycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? cycleViewLayout : undefined}
                           onToggleCycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? toggleCycleViewLayout : undefined}
+                          gymSeriesLayout={isGymList ? gymSeriesLayout : undefined}
+                          onToggleGymSeriesLayout={isGymList ? toggleGymSeriesLayout : undefined}
+                          gymViewMode={isGymList ? (currentList?.gymViewMode || 'days') : undefined}
+                          onToggleGymViewMode={isGymList && currentList ? (mode) => setListGymViewMode(currentList.id, mode) : undefined}
+                          supportsEmergencyMode={supportsEmergencyMode}
+                          isEmergencyModeActive={isEmergencyActive}
+                          onToggleEmergencyMode={supportsEmergencyMode && currentList && emergencyEval
+                            ? () => setListEmergencyMode(currentList.id, !isEmergencyActive, emergencyEval.monthKey)
+                            : undefined}
                           onStartSequence={onStartSequence && canRunExecutionMode ? () => {
                             const pendingTasks = visibleTasks.filter(t => !isTaskCompleted(t) && !isVitalHabitTask(t));
                             if (pendingTasks.length > 0) {
@@ -3543,10 +3811,22 @@ const CORE_CYCLES = [
                             }
                           } : undefined}
                         />
+                        {isEmergencyActive && emergencyEval && currentList && (
+                          <div style={{ padding: '0 16px' }}>
+                            <EmergencyModeBanner
+                              evaluation={emergencyEval}
+                              onToggleEssential={(taskId) => toggleTaskEssential(taskId)}
+                              onExitEmergency={() => setListEmergencyMode(currentList.id, false)}
+                            />
+                          </div>
+                        )}
                         {currentView === 'smart_today' && (
                           <>
                             <DailyBriefingBanner onOpenTask={onEditTask} onStartTask={onOpenZenMode} onSelectView={onSelectView} />
                           </>
+                        )}
+                        {showMoodCheckIn && (
+                          <DailyMoodCheckInCard referenceDate={periodReferenceDate} />
                         )}
                         {isCalendarView && (
                           <Suspense fallback={null}>
@@ -3557,14 +3837,17 @@ const CORE_CYCLES = [
                     );
                   } else if (data.type === 'header') {
                     // Editable (renombrar, menú, moverla) solo si es una sección guardada; soltar tareas encima,
-                    // también en las estancias de Limpieza que se deducen del título.
-                    const canDropTasks = data.sectionId !== undefined;
-                    const isCustomSection = canDropTasks && (isVirtualRoomSection(data.sectionId) ? false : true);
-                    const sectionId = data.sectionId;
-                    const isDraggingOver = dragOverSectionId === sectionId && canDropTasks;
+                    // en todas las secciones guardadas y virtuales (frecuencias, estancias, listas, franjas).
+                    const dropKey = data.sectionId || data.dropTarget;
+                    const canDropTasks = Boolean(dropKey && currentView !== 'TRASH');
+                    const isCustomSection = Boolean(data.sectionId && !isVirtualRoomSection(data.sectionId));
+                    const isDraggingOver = Boolean(dropKey && dragOverSectionId === dropKey && canDropTasks);
 
                     const showDivider = index > 0 && flattenedData[index - 1]?.type !== 'page-header';
                     const sectionTasks = (data.category ? renderedSectionTasks[data.category] : null) || groupedTasks[data.category] || [];
+                    const isSectionSkipped = sectionTasks.length > 0 && sectionTasks.every((t: TaskItem) => isSkippedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
+                    const isCleaningSection = isLimpiezaList(currentView, currentList) || isLimpiezaList(data.category);
+                    const sectionWeeklyActivity = calculateWeeklyActivityDays(sectionTasks, { referenceDate: periodReferenceDate, kind: isCleaningSection ? 'cleaning' : undefined });
                     const sectionTotal = sectionTasks.reduce((sum: number, t: TaskItem) => sum + (t.price && !isDoneThisPeriod(t) ? parseTaskPrice(t.price) * (t.quantity || 1) : 0), 0);
                     const sectionCompletedTotal = sectionTasks.reduce((sum: number, t: TaskItem) => sum + (t.price && isDoneThisPeriod(t) ? parseTaskPrice(t.price) * (t.quantity || 1) : 0), 0);
                     const sectionPendingTaskIds = (data.sectionTaskIds ? data.sectionTaskIds.filter((id: string) => tasks[id] && !isVitalHabitTask(tasks[id])) : null) || sectionTasks.filter((t: TaskItem) => !isTaskCompleted(t) && !isVitalHabitTask(t)).map((t: TaskItem) => t.id);
@@ -3618,6 +3901,8 @@ const CORE_CYCLES = [
                         onOpenNewTask={onOpenNewTask}
                         onAddSection={handleAddSection}
                         deleteListSection={deleteListSection}
+                        isSectionSkipped={isSectionSkipped}
+                        weeklyActivityBadge={sectionWeeklyActivity.badgeLabel}
                         hidePeriodContext={!!currentCycle}
                         referenceDate={periodReferenceDate}
                         isolatedSectionKey={isolatedSectionKey}
@@ -3859,6 +4144,42 @@ const CORE_CYCLES = [
         />
       )}
 
+      {currentList && emergencyEval && (
+        <EmergencyMotivationModal
+          evaluation={emergencyEval}
+          isOpen={isEmergencyModalOpen}
+          onActivateEmergency={() => {
+            saveEmergencyPromptState(currentList.id, {
+              monthKey: emergencyEval.monthKey,
+              dismissedStage: emergencyEval.stage,
+              lastPromptDate: getEffectiveEvaluationNow().toDateString(),
+            });
+            setDismissedEmergencyKey(emergencyModalKey);
+            setEmergencyPromptBump((b) => b + 1);
+            setListEmergencyMode(currentList.id, true, emergencyEval.monthKey);
+          }}
+          onStartQuickTask={(taskId) => {
+            saveEmergencyPromptState(currentList.id, {
+              monthKey: emergencyEval.monthKey,
+              dismissedStage: emergencyEval.stage,
+              lastPromptDate: getEffectiveEvaluationNow().toDateString(),
+            });
+            setDismissedEmergencyKey(emergencyModalKey);
+            setEmergencyPromptBump((b) => b + 1);
+            onOpenZenMode(taskId);
+          }}
+          onDismiss={() => {
+            saveEmergencyPromptState(currentList.id, {
+              monthKey: emergencyEval.monthKey,
+              dismissedStage: emergencyEval.stage,
+              lastPromptDate: getEffectiveEvaluationNow().toDateString(),
+            });
+            setDismissedEmergencyKey(emergencyModalKey);
+            setEmergencyPromptBump((b) => b + 1);
+          }}
+        />
+      )}
+
       <ConfirmModal
         isOpen={isConfirmOpen}
         onCancel={() => setIsConfirmOpen(false)}
@@ -3869,9 +4190,29 @@ const CORE_CYCLES = [
 
       {(() => {
         const sectionMenuTasks = (sectionMenu.category ? renderedSectionTasks[sectionMenu.category] : null)
-          || (sectionMenu.category ? (groupedTasks[sectionMenu.category] || []) : []);
+          || (sectionMenu.category ? (groupedTasks[sectionMenu.category] || null) : null)
+          || (sectionMenu.sectionTaskIds && sectionMenu.sectionTaskIds.length > 0
+              ? sectionMenu.sectionTaskIds.map((id: string) => tasks[id]).filter(Boolean)
+              : null)
+          || (sectionMenu.sectionId ? Object.values(tasks).filter(t => !t.deleted_at && t.sectionId === sectionMenu.sectionId) : []);
         const pendingSectionTasks = sectionMenuTasks.filter((t: TaskItem) => !isTaskCompleted(t) && !isCompletedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
         const allCompleted = sectionMenuTasks.length > 0 && pendingSectionTasks.length === 0;
+        const allSkipped = sectionMenuTasks.length > 0 && sectionMenuTasks.every((t: TaskItem) => isSkippedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
+        const periodicityLabel = (() => {
+          if (currentCycle) {
+            if (currentCycle.id === 'cycle_day') return 'hoy';
+            if (currentCycle.id === 'cycle_week') return 'esta semana';
+            if (currentCycle.id === 'cycle_month') return 'este mes';
+            if (currentCycle.id === 'cycle_year') return 'este año';
+          }
+          if (sectionMenuTasks.length === 0) return undefined;
+          const firstCycle = getEffectiveCycleId(sectionMenuTasks[0], listSections, lists);
+          if (firstCycle === 'cycle_day') return 'hoy';
+          if (firstCycle === 'cycle_week') return 'esta semana';
+          if (firstCycle === 'cycle_month') return 'este mes';
+          if (firstCycle === 'cycle_year') return 'este año';
+          return 'sección';
+        })();
         const curSection = sectionMenu.sectionId ? (listSections || []).find(s => s.id === sectionMenu.sectionId) : null;
         const siblings = curSection ? (listSections || [])
           .filter(s => s.listId === curSection.listId && !s.deleted_at && (s.parentId || undefined) === (curSection.parentId || undefined))
@@ -3943,6 +4284,8 @@ const CORE_CYCLES = [
             }}
             taskCount={sectionMenuTasks.length}
             allCompleted={allCompleted}
+            allSkipped={allSkipped}
+            periodicityLabel={periodicityLabel}
             onToggleAllCompleted={() => {
               const taskIds = sectionMenuTasks.map((t: TaskItem) => t.id);
               if (taskIds.length === 0) return;
@@ -3950,6 +4293,20 @@ const CORE_CYCLES = [
                 setSectionTasksCompleted(taskIds, false);
               } else {
                 setSectionTasksCompleted(pendingSectionTasks.map((t: TaskItem) => t.id), true);
+              }
+            }}
+            onToggleSkipSection={() => {
+              const taskIds = sectionMenuTasks.map((t: TaskItem) => t.id);
+              if (taskIds.length === 0) return;
+              if (allSkipped) {
+                setSectionTasksSkipped(taskIds, false, periodReferenceDate);
+                showUndoToast('Sección reactivada', () => setSectionTasksSkipped(taskIds, true, periodReferenceDate));
+              } else {
+                const targetIds = pendingSectionTasks.map((t: TaskItem) => t.id);
+                const idsToSkip = targetIds.length > 0 ? targetIds : taskIds;
+                if (idsToSkip.length === 0) return;
+                setSectionTasksSkipped(idsToSkip, true, periodReferenceDate);
+                showUndoToast('Sección omitida en este período', () => setSectionTasksSkipped(idsToSkip, false, periodReferenceDate));
               }
             }}
             onDuplicateSection={sectionMenu.sectionId ? () => {
@@ -3981,7 +4338,8 @@ const CORE_CYCLES = [
               moveSectionTasks(taskIds, targetListId, targetSectionId);
             }}
             lists={lists || []}
-            sections={(listSections || []).filter(s => s.listId === currentList?.id && !s.deleted_at)}
+            sections={(listSections || []).filter(s => !s.deleted_at)}
+            currentListId={currentList?.id}
           />
         );
       })()}

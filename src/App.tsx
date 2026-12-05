@@ -22,6 +22,7 @@ import { InstallPromptModal } from './components/layout/InstallPromptModal';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { DailyGreetingModal } from './components/layout/DailyGreetingModal';
 import { LaunchScreen } from './components/ui/LaunchScreen';
+import { isOfflineToken } from './sync/syncManager';
 
 import { ConfirmHost } from './components/ui/ConfirmHost';
 
@@ -253,9 +254,12 @@ function App() {
   useGeofencing(tasks);
 
   // ── Default lists initialization & Data Hygiene ──────────────────
-  // Se ejecuta una sola vez, cuando los datos locales ya se han cargado de IndexedDB
-  // (antes se lanzaba sobre un estado vacío y su efecto dependía de una carrera).
-  const isHygieneDone = useDataHygiene(hasHydrated);
+  // Solo siembra defaults una vez autenticado y tras el pull inicial de la nube (o en modo offline),
+  // evitando que listas por defecto pisen la cuenta real antes de sincronizar.
+  const initialSyncState = useAppStore((state) => state.initialSyncState);
+  const syncFatalError = useAppStore((state) => state.syncFatalError);
+  const canSeedDefaults = Boolean(token && (isOfflineToken(token) || initialSyncState === 'ready'));
+  const isHygieneDone = useDataHygiene(hasHydrated, canSeedDefaults);
 
   useSyncManager(token);
 
@@ -345,8 +349,17 @@ function App() {
   }, []);
 
   // ── Conditional returns (AFTER all hooks) ────────────────────────
+  // SyncBlockingOverlay ya está montado una única vez en main.tsx encima de App.
+  if (syncFatalError) {
+    return null;
+  }
+
   if (!hasHydrated || !isHygieneDone) {
     // Misma pantalla que la estática de index.html: el arranque se ve como uno solo.
+    return <LaunchScreen />;
+  }
+
+  if (token && !isOfflineToken(token) && initialSyncState === 'loading' && lists.length === 0 && Object.keys(tasks).length === 0) {
     return <LaunchScreen />;
   }
 

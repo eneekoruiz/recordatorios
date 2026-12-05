@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
-import { MoreHorizontal, ChevronDown, Check, Plus, Play } from 'lucide-react';
+import { MoreHorizontal, ChevronDown, Check, Plus, Play, SkipForward } from 'lucide-react';
 import { DurationInfoCard } from '../../ui/DurationInfoCard';
 import { HapticService } from '../../../services/HapticService';
 import type { SectionMenuState } from './SectionContextMenu';
@@ -19,6 +19,7 @@ interface SectionData {
   category: string;
   color: string;
   sectionId?: string;
+  dropTarget?: string;
   depth: number;
   periodicity?: string | null;
   routineCounts?: { full: number; only: number } | null;
@@ -36,6 +37,10 @@ interface SectionData {
   foldedByDefault?: boolean;
   /** Programa por días: si este día toca hoy, es el siguiente u otro. */
   trainingDay?: TrainingDayStatus;
+  /** Estado de omisión de la sección en el período actual */
+  isSkipped?: boolean;
+  /** Contador semanal de actividad completada (ej. "3/7d") */
+  weeklyActivityBadge?: string;
 }
 
 interface MainSectionHeaderProps {
@@ -92,6 +97,8 @@ interface MainSectionHeaderProps {
   referenceDate?: Date;
   onReorderSections?: (sourceId: string, targetId: string, position: 'before' | 'after') => void;
   isActiveGymDay?: boolean;
+  isSectionSkipped?: boolean;
+  weeklyActivityBadge?: string;
 }
 
 export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
@@ -144,7 +151,11 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   referenceDate,
   onReorderSections,
   isActiveGymDay: _isActiveGymDay,
+  isSectionSkipped: isSectionSkippedProp,
+  weeklyActivityBadge: weeklyActivityBadgeProp,
 }) => {
+  const isSectionSkipped = isSectionSkippedProp ?? data.isSkipped;
+  const weeklyActivityBadge = weeklyActivityBadgeProp ?? data.weeklyActivityBadge;
   const canDropTasks = canDropTasksProp ?? isCustomSection;
   const currentSectionRoutineMode = sectionRoutineModes[data.category] || data.routineMode || 'only_section';
   const isShopping = isShoppingList(data.category);
@@ -312,13 +323,14 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
       y,
       sectionId: data.sectionId,
       sectionName: data.title,
-      pendingTaskCount,
+      pendingTaskCount: pendingTaskCount ?? data.pendingCount,
+      sectionTaskIds: data.sectionTaskIds,
       color: data.color,
       category: data.category,
       triggerRect: rowRect,
       getTriggerElement: () => rowRef.current
     });
-  }, [data.sectionId, data.title, data.color, data.category, data.depth, pendingTaskCount, setSectionMenu, getRowRect]);
+  }, [data.sectionId, data.title, data.color, data.category, data.depth, data.pendingCount, data.sectionTaskIds, pendingTaskCount, setSectionMenu, getRowRect]);
 
   // Arrastre táctil de la sección: se arma al mantener pulsado; si luego el dedo se mueve de
   // verdad, arrastra (reordenar o anidar); si se suelta sin moverse, abre el menú de la sección.
@@ -440,10 +452,10 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   }
   // Si lo único que habría en la segunda línea es la duración, va junto al nombre, en gris: una
   // línea entera para «28 min» alejaba las tareas de su cabecera.
-  const durationInline = isTopLevel && Boolean(durationNode) && !periodText && !priceNode && !showRoutineToggle;
+  const durationInline = isTopLevel && Boolean(durationNode) && !periodText && !priceNode && !showRoutineToggle && !isSectionSkipped && !weeklyActivityBadge;
   // Subsecciones (estancias de Limpieza…): su tiempo y su dinero van en la misma línea que el nombre.
-  const subsectionMeta = !isTopLevel && !showsNextPeriod && Boolean(durationNode || priceNode);
-  const hasSubRow = (isTopLevel || showsNextPeriod) && !durationInline && Boolean(periodText || durationNode || priceNode || showRoutineToggle);
+  const subsectionMeta = !isTopLevel && !showsNextPeriod && Boolean(durationNode || priceNode || isSectionSkipped || weeklyActivityBadge);
+  const hasSubRow = (isTopLevel || showsNextPeriod) && !durationInline && Boolean(periodText || durationNode || priceNode || showRoutineToggle || isSectionSkipped || weeklyActivityBadge);
 
   const headerCount = data.pendingCount ?? pendingTaskCount ?? data.sectionTaskIds?.length ?? 0;
   const countTooltip = (() => {
@@ -459,7 +471,8 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
     return `${headerCount} pendientes: ${own} ${ownLabel} + ${extra} ${extraLabel}`;
   })();
 
-  const moreButton = isCustomSection ? (
+  const canShowMenu = Boolean(isCustomSection || data.sectionId || (data.sectionTaskIds && data.sectionTaskIds.length > 0) || (headerCount > 0));
+  const moreButton = canShowMenu ? (
     <button
       ref={moreBtnRef}
       type="button"
@@ -477,6 +490,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
     </button>
   ) : null;
 
+  const dropKey = data.sectionId || data.dropTarget;
   return (
     <div
       key={itemKey}
@@ -485,7 +499,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
       className="group-header"
       data-expanded={isExpanded ? 'true' : 'false'}
       draggable={!isMobile && isCustomSection && !editingSectionId}
-      data-section-drag-key={data.sectionId}
+      data-section-drag-key={dropKey}
       // Solo reordenar (no anidar) necesita abrir hueco por CSS — "inside" ya lo resuelve el
       // anillo de abajo (con el color de la sección), así que no se refleja aquí para no duplicarlo.
       data-section-drag-over={sectionDragOverPos === 'top' || sectionDragOverPos === 'bottom' ? sectionDragOverPos : undefined}
@@ -552,9 +566,9 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
           e.stopPropagation();
           e.dataTransfer.dropEffect = 'move';
           setSectionDragOverPos(classifyDropZone(relativeYInRow(e.currentTarget as HTMLElement, e.clientY)));
-        } else if (canDropTasks && data.sectionId) {
+        } else if (canDropTasks && dropKey) {
           e.preventDefault();
-          setDragOverSectionId(data.sectionId);
+          setDragOverSectionId(dropKey);
         }
       }}
       onDragLeave={() => {
@@ -580,9 +594,9 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
           return;
         }
 
-        if (canDropTasks && data.sectionId) {
+        if (canDropTasks && dropKey) {
           const taskId = e.dataTransfer.getData('text/task-id') || e.dataTransfer.getData('text/plain');
-          if (taskId) updateTaskSection(taskId, data.sectionId);
+          if (taskId) updateTaskSection(taskId, dropKey);
         }
       }}
       onContextMenu={(e) => {
@@ -600,9 +614,9 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
         if ((e.target as HTMLElement).closest('button, input')) return;
         setIsPressed(true);
         didSectionLongPressRef.current = false;
-        if (e.pointerType !== 'touch' || !isCustomSection) return;
-        // Mantener pulsado «arma» el gesto; startSectionTouchDrag decide, al soltar o al moverse
-        // de verdad, si era para abrir el menú o para arrastrar (reordenar o anidar).
+        if (e.pointerType !== 'touch' || (!isCustomSection && !canShowMenu)) return;
+        // Mantener pulsado «arma» el gesto; startSectionTouchDrag decide si es reordenar o abrir menú,
+        // o si es una sección virtual/agrupada abre directamente el menú con retroalimentación háptica.
         touchStartPos.current = { x: e.clientX, y: e.clientY };
         const sx = e.clientX, sy = e.clientY;
         if (sectionTouchTimer.current) clearTimeout(sectionTouchTimer.current);
@@ -610,7 +624,12 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
           sectionTouchTimer.current = null;
           setIsPressed(false);
           didSectionLongPressRef.current = true;
-          startSectionTouchDrag(sy, sx);
+          if (isCustomSection && data.sectionId) {
+            startSectionTouchDrag(sy, sx);
+          } else if (canShowMenu) {
+            HapticService.selection();
+            openSectionMenu();
+          }
         }, 380);
       }}
       onPointerUp={() => {
@@ -686,6 +705,17 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
               {durationInline && <span className="section-head-meta section-head-inline section-duration">{durationNode}</span>}
               {subsectionMeta && (
                 <span className="section-head-meta section-head-inline section-duration">
+                  {isSectionSkipped && (
+                    <span className="section-head-period is-skipped" title="Sección omitida en este período">
+                      <SkipForward size={11} strokeWidth={2.4} aria-hidden="true" style={{ color: '#FF9500' }} />
+                      <span style={{ color: '#FF9500' }}>Omitida</span>
+                    </span>
+                  )}
+                  {weeklyActivityBadge && (
+                    <span className="section-head-period is-weekly" title="Días activos esta semana">
+                      {weeklyActivityBadge}
+                    </span>
+                  )}
                   {durationNode}
                   {durationNode && priceNode && <span className="section-head-dot" aria-hidden="true"> · </span>}
                   {priceNode}
@@ -758,7 +788,12 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
         {hasSubRow && (
           <div className="section-head-sub">
             <span className="section-head-meta section-duration">
-              {periodText && (
+              {isSectionSkipped ? (
+                <span className="section-head-period is-skipped" title="Sección omitida en este período">
+                  <SkipForward size={11} strokeWidth={2.4} aria-hidden="true" style={{ color: '#FF9500' }} />
+                  <span style={{ color: '#FF9500' }}>Omitida</span>
+                </span>
+              ) : periodText && (
                 <span
                   className={`section-head-period${periodContext?.isRolledOver ? ' is-done' : ''}`}
                   title={periodContext?.label}
@@ -771,7 +806,12 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
                   </span>
                 </span>
               )}
-              {periodText && (durationNode || priceNode) && <span className="section-head-dot" aria-hidden="true">·</span>}
+              {weeklyActivityBadge && (
+                <span className="section-head-period is-weekly" title="Días activos esta semana">
+                  {weeklyActivityBadge}
+                </span>
+              )}
+              {(isSectionSkipped || periodText || weeklyActivityBadge) && (durationNode || priceNode) && <span className="section-head-dot" aria-hidden="true">·</span>}
               {durationNode}
               {durationNode && priceNode && <span className="section-head-dot" aria-hidden="true">·</span>}
               {priceNode}

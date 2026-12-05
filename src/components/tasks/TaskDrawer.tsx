@@ -897,7 +897,15 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
                 toggleListening={toggleListening}
                 suggestedChips={suggestedChips}
                 category={category}
-                setCategory={setCategory}
+                setCategory={(nextCat) => {
+                  setCategory(nextCat);
+                  if (sectionId) {
+                    const sec = listSections.find(s => s.id === sectionId && !s.deleted_at);
+                    if (!sec || sec.listId !== nextCat) {
+                      setSectionId(undefined);
+                    }
+                  }
+                }}
                 type={type}
                 setType={setType}
                 lists={lists}

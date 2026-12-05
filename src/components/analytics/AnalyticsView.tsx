@@ -26,6 +26,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { useNavigation } from '../../hooks/useNavigation';
 import { ViewHeader } from '../ui/ViewHeader';
 import { RoutineAnalytics } from './RoutineAnalytics';
+import { calculateGymExecutionStats } from '../../utils/gymStats';
+import { MUSCLE_GROUP_LABELS } from '../../domain/listModules/gimnasioModule';
 import { WeeklyReviewModal } from '../review/WeeklyReviewModal';
 import { HapticService } from '../../services/HapticService';
 import {
@@ -61,6 +63,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
   const cycles = useAppStore((state) => state.cycles);
   const listSections = useAppStore((state) => state.listSections);
   const lists = useAppStore((state) => state.lists);
+  const customExercises = useAppStore((state) => state.customExercises || []);
 
   // Estado para expandir qué tareas se hacen y cuáles faltan en cada ciclo
   const [expandedCycle, setExpandedCycle] = useState<string | null>(null);
@@ -71,6 +74,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
   const [copiedToast, setCopiedToast] = useState<boolean>(false);
 
   const taskList = useMemo(() => Object.values(tasks), [tasks]);
+  const gymStats = useMemo(
+    () => calculateGymExecutionStats(taskList, lists, customExercises),
+    [taskList, lists, customExercises]
+  );
 
   const dateContext = useMemo(() => {
     const now = new Date();
@@ -726,6 +733,79 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
       </motion.section>
 
       <RoutineAnalytics onOpenTask={onOpenTask} />
+
+      {/* ── Estadísticas reales de Gimnasio (refleja sustituciones ejecutadas) ── */}
+      {gymStats.totalExecutions > 0 && (
+        <section
+          data-testid="gym-real-stats-section"
+          style={{
+            marginTop: 22,
+            borderRadius: 16,
+            background: 'var(--bg-card, #ffffff)',
+            border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Entrenamiento real realizado (Gimnasio)
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                {gymStats.totalExecutions} {gymStats.totalExecutions === 1 ? 'ejercicio ejecutado' : 'ejercicios ejecutados'} · {gymStats.totalSets} series · {gymStats.totalSubstitutions} {gymStats.totalSubstitutions === 1 ? 'sustitución registrada' : 'sustituciones registradas'}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {gymStats.byExercise.slice(0, 8).map((ex) => (
+              <div
+                key={ex.exerciseName}
+                data-testid="gym-stat-exercise-row"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 650, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                    {ex.exerciseName}
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    {MUSCLE_GROUP_LABELS[ex.muscleGroup] || ex.muscleGroup}
+                    {ex.substitutedFromCount > 0 ? ` · ${ex.substitutedFromCount} vía sustitución` : ''}
+                  </div>
+                </div>
+                <span style={{ fontWeight: 750, fontSize: '0.84rem', color: 'var(--accent-primary)', whiteSpace: 'nowrap' }}>
+                  {ex.executions}× ({ex.setsCompleted} series)
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {gymStats.recentSubstitutions.length > 0 && (
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                Sustituciones reales aplicadas
+              </span>
+              {gymStats.recentSubstitutions.map((sub) => (
+                <div key={sub.id} style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  Planificado: <span style={{ textDecoration: 'line-through' }}>{sub.plannedExercise}</span> → Hecho: <strong style={{ color: 'var(--text-primary)' }}>{sub.performedExercise}</strong> ({MUSCLE_GROUP_LABELS[sub.muscleGroup] || sub.muscleGroup})
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ── 2. Desglose Exhaustivo por Ciclos y Frecuencias (Apple Style) ──── */}
       <section style={{ marginTop: 22 }}>

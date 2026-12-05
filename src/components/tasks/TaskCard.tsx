@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useMotionValue, useTransform, AnimatePresence, useMotionValueEvent, animate } from 'framer-motion';
 import {
@@ -6,7 +6,7 @@ import {
   ChevronDown, X, Info, RotateCcw, Flag,
   ShieldAlert, Clock, CheckCircle2, CreditCard,
   User, MapPin, Link2, Check, GripVertical,
-  SkipForward, Sparkles, Bot
+  SkipForward, Sparkles, Bot, ArrowLeftRight
 } from 'lucide-react';
 import type { TaskItem, ListSection } from '../../models/Task';
 import { useAppStore, isTaskCompleted } from '../../store/useAppStore';
@@ -24,7 +24,8 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { confirmDialog } from '../ui/confirmDialog';
 import { DeleteParentModal } from './DeleteParentModal';
 import type { SpotlightRect } from '../ui/SpotlightBackdrop';
-import { isCaducidadesList, isQueHeHechoList, isLifeLibraryList } from '../../utils/specialLists';
+import { isCaducidadesList, isQueHeHechoList, isLifeLibraryList, isGymList } from '../../utils/specialLists';
+import { ExerciseSwapModal } from '../gym/ExerciseSwapModal';
 import { MediaTrackerFields } from '../library/MediaTrackerFields';
 import { TaskContextMenu } from './card/TaskContextMenu';
 import { TaskSwipeBackground } from './card/TaskSwipeBackground';
@@ -34,6 +35,7 @@ import { TaskNoteEditor } from './card/TaskNoteEditor';
 import { getTaskPeriodicity, getSectionPeriodicity, stripPeriodicityPrefix, getEffectiveCycleId } from '../../utils/sectionRoutine';
 import { extractPrice } from '../../utils/priceExtractor';
 import { classifyDropZone, DROP_GAP_PX, createEdgeAutoScroll, findScrollableParent, relativeYInRow, dropTargetAt, guardNativeScroll, createDragGhost } from '../../utils/dragDrop';
+import { handleSidebarTaskDrop, type SidebarDropType } from '../../utils/sidebarDrop';
 
 interface TaskCardProps {
   task: TaskItem;
@@ -103,7 +105,7 @@ function dismissTaskSuggestion(taskId: string): void {
 }
 
 export const TaskCard = React.memo(function TaskCard({
-  task, virtualStyle, onToggle, onDelete, onOpenZenMode, onEdit, showListName = true, hideDueDate = false, frequencyMode = 'glyph', isFirstInSection, isLastInSection, previousTaskId, hasChildren, childCount = 0, isExpanded, onToggleExpand, indent = 0, onNavigateView, onPersonClick, isGracePeriod,
+  task, virtualStyle, onToggle, onDelete, onOpenZenMode, onEdit, index, showListName = true, hideDueDate = false, frequencyMode = 'glyph', isFirstInSection, isLastInSection, previousTaskId, hasChildren, childCount = 0, isExpanded, onToggleExpand, indent = 0, onNavigateView, onPersonClick, isGracePeriod,
   onMoveUp, onMoveDown, canMoveUp, canMoveDown, onReorderTasks, onStartTask,
   isSelected, onToggleSelect, isSelectionMode, referenceDate: propReferenceDate, contextPeriodicity, sessionDates, gymSeriesLayout = 'grouped'
 }: TaskCardProps) {
@@ -251,6 +253,7 @@ export const TaskCard = React.memo(function TaskCard({
     };
   }, []);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isSwapModalOpen, setIsSwapModalOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title || '');
@@ -259,6 +262,7 @@ export const TaskCard = React.memo(function TaskCard({
   const cardRef = useRef<HTMLDivElement>(null);
   const titleTextareaRef = useRef<HTMLTextAreaElement>(null);
   const updateTask = useAppStore(state => state.updateTask);
+  const revertGymSubstitution = useAppStore(state => state.revertGymSubstitution);
   const inlineEditingTaskId = useAppStore(state => state.inlineEditingTaskId);
   const setInlineEditingTaskId = useAppStore(state => state.setInlineEditingTaskId);
 
@@ -447,9 +451,20 @@ export const TaskCard = React.memo(function TaskCard({
 
   // --- SWIPE (iOS-style: card physically moves) ---
   const x = useMotionValue(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    x.stop();
     x.set(0);
-  }, [task.id, x]);
+    if (cardRef.current && !isDraggingTouch) {
+      cardRef.current.style.transform = '';
+    }
+  }, [task.id, task.order, task.sectionId, task.categoryId, task.parentId, index, isDraggingTouch, contextMenuOpen, x]);
+
+  useEffect(() => {
+    if (!isDraggingTouch && !contextMenuOpen && x.get() !== 0) {
+      x.set(0);
+      if (cardRef.current) cardRef.current.style.transform = '';
+    }
+  }, [isDraggingTouch, contextMenuOpen, x]);
 
   const getCardElement = useCallback(() => cardRef.current, []);
 
@@ -663,7 +678,13 @@ export const TaskCard = React.memo(function TaskCard({
   }, [isBlocked, isSkippedThisPeriod, skipTask, task.id, task.title, task.consecutiveSkipCount, referenceDate, effCycleId]);
 
   const handleSwipeEnd = useCallback((offsetX: number) => {
-    animate(x, 0, { type: 'spring', damping: 25, stiffness: 400 });
+    const anim = animate(x, 0, { type: 'spring', damping: 25, stiffness: 400 });
+    void anim.then(() => {
+      if (cardRef.current && Math.abs(x.get()) < 0.5) {
+        x.set(0);
+        cardRef.current.style.transform = '';
+      }
+    });
     if (offsetX > SWIPE_COMPLETE_THRESHOLD && !isBlocked) {
       HapticService.notification('success');
       // Always toggle: if completed → uncomplete, if pending → complete
@@ -776,7 +797,6 @@ export const TaskCard = React.memo(function TaskCard({
 
   const handleDragStart = (e: React.DragEvent) => {
     // Desktop only — touch drag is handled separately via touch events
-    if (e.nativeEvent instanceof DragEvent && !e.nativeEvent.clientX) return;
     e.stopPropagation();
     // Arrastrar no es mantener pulsado: sin esto, a los 380 ms se abría el menú en mitad del arrastre.
     if (longPressTimer.current) {
@@ -832,16 +852,17 @@ export const TaskCard = React.memo(function TaskCard({
     // fija tapa las filas que pasan por debajo) y se mantiene mientras el dedo siga en ella o en el
     // hueco que ha abierto: si no, el hueco movería la fila y el objetivo parpadearía.
     let target: HTMLElement | null = null;
-    let zone: 'top' | 'bottom' | 'inside' | 'section' | null = null;
+    let zone: 'top' | 'bottom' | 'inside' | 'section' | 'sidebar' | null = null;
     let lastX = startX;
     let lastY = startY;
     const clearTarget = () => {
       if (typeof document !== 'undefined') {
-        document.querySelectorAll('[data-touch-drag-over], [data-task-drop-section], [data-drag-over-pos], [data-section-drag-over]').forEach(el => {
+        document.querySelectorAll('[data-touch-drag-over], [data-task-drop-section], [data-drag-over-pos], [data-section-drag-over], [data-task-drop-active]').forEach(el => {
           el.removeAttribute('data-touch-drag-over');
           el.removeAttribute('data-task-drop-section');
           el.removeAttribute('data-drag-over-pos');
           el.removeAttribute('data-section-drag-over');
+          el.removeAttribute('data-task-drop-active');
         });
       }
       target = null;
@@ -849,18 +870,23 @@ export const TaskCard = React.memo(function TaskCard({
     };
     const updateTarget = () => {
       let next: HTMLElement | null = null;
-      if (target?.isConnected) {
+      if (target?.isConnected && !target.hasAttribute('data-task-drop-type')) {
         const rel = relativeYInRow(target, lastY);
         const slack = (DROP_GAP_PX + 2) / target.getBoundingClientRect().height;
         if (rel >= -slack && rel <= 1 + slack) next = target;
       }
       if (!next) {
-        next = dropTargetAt(lastX, lastY, '.task-item-wrapper[data-task-id], .group-header[data-section-drag-key], [data-section-drag-key]');
+        next = dropTargetAt(lastX, lastY, '.task-item-wrapper[data-task-id], .group-header[data-section-drag-key], [data-section-drag-key], [data-task-drop-type]');
         if (next?.getAttribute('data-task-id') === task.id) next = null;
       }
       if (next !== target) clearTarget();
       target = next;
       if (!target) return;
+      if (target.hasAttribute('data-task-drop-type')) {
+        zone = 'sidebar';
+        target.setAttribute('data-task-drop-active', 'true');
+        return;
+      }
       if (target.classList.contains('group-header') || target.hasAttribute('data-section-drag-key')) {
         zone = 'section';
         target.setAttribute('data-task-drop-section', 'true');
@@ -897,6 +923,9 @@ export const TaskCard = React.memo(function TaskCard({
       document.removeEventListener('mouseup', onEnd);
       touchDragGhostRef.current?.remove();
       touchDragGhostRef.current = null;
+      if (typeof document !== 'undefined') {
+        document.querySelectorAll('.drag-ghost, [data-drag-ghost], [data-touch-drag-ghost]').forEach(el => el.remove());
+      }
       setIsDraggingTouch(false);
       touchDragLiftedRef.current = false;
       touchDragActiveRef.current = false;
@@ -910,9 +939,13 @@ export const TaskCard = React.memo(function TaskCard({
 
       const targetId = target?.getAttribute('data-task-id') || null;
       const targetSectionId = target?.getAttribute('data-section-drag-key') || null;
+      const sidebarDropType = target?.getAttribute('data-task-drop-type') as SidebarDropType | null;
+      const sidebarDropId = target?.getAttribute('data-task-drop-id') || null;
       const dropZone = zone;
       clearTarget();
-      if (dropZone === 'section' && targetSectionId) {
+      if (dropZone === 'sidebar' && sidebarDropType && sidebarDropId) {
+        handleSidebarTaskDrop(task.id, sidebarDropType, sidebarDropId);
+      } else if (dropZone === 'section' && targetSectionId) {
         // Soltar sobre la cabecera de una sección: pasa a esa sección (igual que con el ratón).
         useAppStore.getState().updateTaskSection(task.id, targetSectionId);
         HapticService.impact('medium');
@@ -986,12 +1019,12 @@ export const TaskCard = React.memo(function TaskCard({
         if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
 
         if (e.pointerType === 'touch' && onReorderTasks) {
-          // Mobile: long press → drag mode (context menu shows only if no drag occurs)
+          // Mobile: long press arms touch-drag first; context menu opens on lift-up if finger didn't drag
           longPressTimer.current = window.setTimeout(() => {
             longPressTimer.current = null;
             didLongPressRef.current = true;
             touchDragLiftedRef.current = true;
-            openContextMenu();
+            HapticService.impact('medium');
           }, 280);
         } else {
           // Desktop / mouse: long press → context menu as before
@@ -1026,10 +1059,15 @@ export const TaskCard = React.memo(function TaskCard({
           longPressTimer.current = null;
         }
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
         if (longPressTimer.current) {
           window.clearTimeout(longPressTimer.current);
           longPressTimer.current = null;
+        }
+        if (e.pointerType === 'touch' && didLongPressRef.current && touchDragLiftedRef.current && !touchDragActiveRef.current && !isDraggingTouch) {
+          touchDragLiftedRef.current = false;
+          openContextMenu();
+          return;
         }
         touchDragLiftedRef.current = false;
       }}
@@ -1129,21 +1167,6 @@ export const TaskCard = React.memo(function TaskCard({
         dragElastic={0.25}
         dragTransition={{ bounceStiffness: 500, bounceDamping: 35 }}
         onDragEnd={(_, info) => handleSwipeEnd(info.offset.x)}
-        animate={{
-          scale: 1,
-          // La elevación la pone el telón (hueco con sombra): aquí, sin bordes dobles.
-          boxShadow: 'none',
-          borderRadius: contextMenuOpen 
-            ? '12px' 
-            : (isFirstInSection && isLastInSection 
-                ? '10px' 
-                : isFirstInSection 
-                  ? '10px 10px 0 0' 
-                  : isLastInSection 
-                    ? '0 0 10px 10px' 
-                    : '0px'),
-        }}
-        transition={{ type: 'spring', damping: 25, stiffness: 400 }}
         style={{
           x,
           position: 'relative',
@@ -1157,9 +1180,18 @@ export const TaskCard = React.memo(function TaskCard({
           boxSizing: 'border-box',
           background: isSelected ? 'var(--accent-glow, rgba(0, 122, 255, 0.12))' : 'var(--list-row-bg)',
           boxShadow: isSelected ? 'inset 0 0 0 1.5px var(--accent-primary, #007aff)' : 'none',
-          borderRadius: `${isFirstInSection ? 10 : 0}px ${isFirstInSection ? 10 : 0}px ${isLastInSection ? 10 : 0}px ${isLastInSection ? 10 : 0}px`,
+          borderRadius: contextMenuOpen
+            ? '12px'
+            : (isFirstInSection && isLastInSection
+                ? '10px'
+                : isFirstInSection
+                  ? '10px 10px 0 0'
+                  : isLastInSection
+                    ? '0 0 10px 10px'
+                    : '0px'),
           borderBottom: 'none',
           opacity: isBlocked ? 0.5 : 1,
+          transition: 'border-radius 0.16s ease, background-color 0.16s ease',
           pointerEvents: 'auto',
           touchAction: 'pan-y',
           cursor: 'default',
@@ -1632,17 +1664,15 @@ export const TaskCard = React.memo(function TaskCard({
                 />
               </div>
             ) : (
-              <motion.span
+              <span
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}
                 onClick={() => setIsEditingTitle(true)}
                 className="task-title"
-                animate={{
-                  color: isEffectivelyDone ? 'var(--text-secondary)' : 'var(--text-primary)'
-                }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
                 style={{
+                  color: isEffectivelyDone ? 'var(--text-secondary)' : 'var(--text-primary)',
+                  transition: 'color 0.25s ease',
                   fontWeight: 400,
                   fontSize: 'var(--task-title-size)',
                   lineHeight: 'var(--task-title-lh)',
@@ -1696,8 +1726,8 @@ export const TaskCard = React.memo(function TaskCard({
                   </>
                 )}
                 <span style={{ display: 'inline', wordBreak: 'normal', overflowWrap: 'anywhere', textDecorationLine: isEffectivelyDone ? 'line-through' : 'none', textDecorationColor: 'var(--text-tertiary)', textDecorationThickness: '1.5px' }}>
-                  {task.title ? (
-                    stripPeriodicityPrefix(task.title).split(/(https?:\/\/[^\s]+)/g).map((part, i) => 
+                  {(task.activeSubstitution?.substitutedTitle || task.title) ? (
+                    stripPeriodicityPrefix(task.activeSubstitution?.substitutedTitle || task.title).split(/(https?:\/\/[^\s]+)/g).map((part, i) => 
                       part.match(/^https?:\/\//) ? (
                         <a key={i} href={part} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
                           {part}
@@ -1709,7 +1739,54 @@ export const TaskCard = React.memo(function TaskCard({
                   )}
 
                 </span>
-              </motion.span>
+              </span>
+            )}
+            {task.activeSubstitution && (
+              <span
+                data-testid="gym-substituted-badge"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  fontSize: '0.72rem',
+                  fontWeight: 650,
+                  background: 'rgba(175, 82, 222, 0.14)',
+                  border: '1px solid rgba(175, 82, 222, 0.28)',
+                  color: '#af52de',
+                  marginLeft: 6,
+                  verticalAlign: 'middle',
+                  lineHeight: '1.2',
+                }}
+              >
+                <ArrowLeftRight size={10} />
+                <span>Sustituye a: {task.activeSubstitution.originalTitle}</span>
+                <button
+                  type="button"
+                  data-testid="gym-revert-swap-btn"
+                  aria-label="Restaurar ejercicio original"
+                  title="Restaurar ejercicio planificado"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    HapticService.selection();
+                    revertGymSubstitution(task.id);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    marginLeft: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    color: 'inherit',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={11} />
+                </button>
+              </span>
             )}
             {isSkippedThisPeriod && (
               <span
@@ -1971,6 +2048,64 @@ export const TaskCard = React.memo(function TaskCard({
             />
           )}
 
+          {/* Registro interactivo a 1 toque para estado de ánimo diario */}
+          {!isEffectivelyDone && /registrar estado diario|c[oó]mo te has sentido/i.test(task.title) && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                marginTop: 6,
+                padding: '4px 8px',
+                background: 'var(--bg-elevated)',
+                borderRadius: 10,
+                border: '1px solid var(--border-subtle)'
+              }}
+            >
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 500, marginRight: 2 }}>
+                ¿Cómo estás hoy?
+              </span>
+              {[
+                { emoji: '🤩', label: 'Increíble' },
+                { emoji: '😊', label: 'Bien' },
+                { emoji: '😌', label: 'Tranquilo' },
+                { emoji: '🥱', label: 'Cansado' },
+                { emoji: '😔', label: 'Regular' },
+              ].map(({ emoji, label }) => (
+                <button
+                  key={label}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    HapticService.notification('success');
+                    SoundService.playComplete();
+                    ConfettiService.fire({ count: 35 });
+                    const noteText = `${emoji} ${label} · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+                    updateTask(task.id, { notes: noteText });
+                    onToggle(task.id, false, propReferenceDate ? propReferenceDate.getTime() : undefined);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '2px 4px',
+                    cursor: 'pointer',
+                    fontSize: '1.05rem',
+                    lineHeight: 1,
+                    borderRadius: 6,
+                    transition: 'transform 0.12s ease'
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.25)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Smart suggestion banner for advanced features */}
           {smartSuggestion && !isSuggestionDismissed && !isEffectivelyDone && (
             <motion.div
@@ -2035,7 +2170,7 @@ export const TaskCard = React.memo(function TaskCard({
         </div>
 
           {/* Banner de delegación a IA para tareas técnicas automatizables */}
-          {!isEffectivelyDone && (task.canAiExecute || /winget\b|upgrade\s+all|cach[eé]|temporales|temp\b|egela|moodle|dependabot/i.test(`${task.title} ${task.description || ''}`)) && (
+          {!isEffectivelyDone && (task.canAiExecute || /winget\b|upgrade\s+all|cach[eé]|temporales|temp\b|egela|moodle|dependabot|icloud\b|fotos\b|descargas\b|download\b/i.test(`${task.title} ${task.description || ''}`)) && (
             <motion.div
               initial={{ opacity: 0, y: -2 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2138,7 +2273,42 @@ export const TaskCard = React.memo(function TaskCard({
         )}
 
         {/* Apple Reminders Info (i) button & clean drag handle */}
-        <div className="task-row-trailing" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 'calc((var(--task-title-lh) - 32px) / 2)' }}>
+        <div className="task-row-trailing" style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 'calc((var(--task-title-lh) - 32px) / 2)' }}>
+            {isGymList(task.categoryId, taskList) && !task.isRest && !isEffectivelyDone && (
+              <button
+                type="button"
+                data-testid="gym-quick-swap-btn"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  HapticService.selection();
+                  setIsSwapModalOpen(true);
+                }}
+                aria-label={`Sustituir ejercicio «${task.activeSubstitution?.substitutedTitle || task.title}»`}
+                title="¿Máquina ocupada? Sustituir ejercicio del mismo grupo muscular"
+                style={{
+                  minWidth: 32,
+                  height: 32,
+                  padding: '0 7px',
+                  borderRadius: 999,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  background: 'rgba(255, 59, 48, 0.1)',
+                  border: '1px solid rgba(255, 59, 48, 0.24)',
+                  cursor: 'pointer',
+                  color: '#ff3b30',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  flexShrink: 0,
+                  WebkitTapHighlightColor: 'transparent',
+                }}
+              >
+                <ArrowLeftRight size={13} strokeWidth={2.3} />
+                {!isMobile && <span>Cambiar</span>}
+              </button>
+            )}
             <button
               className="task-info-btn"
               onPointerDown={(e) => e.stopPropagation()}
@@ -2176,7 +2346,7 @@ export const TaskCard = React.memo(function TaskCard({
               <div
                 className="task-drag-handle"
                 role="img"
-                draggable={!isBlocked && !isEditingTitle && !isEditingNote && !contextMenuOpen}
+                draggable={!isEditingTitle && !isEditingNote && !contextMenuOpen}
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -2203,6 +2373,12 @@ export const TaskCard = React.memo(function TaskCard({
         )}
 
       </motion.div>
+
+      <ExerciseSwapModal
+        task={task}
+        isOpen={isSwapModalOpen}
+        onClose={() => setIsSwapModalOpen(false)}
+      />
 
       {/* ── Context Menu (Universal Floating Popover) ── */}
       <TaskContextMenu

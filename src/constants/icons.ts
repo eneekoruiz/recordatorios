@@ -91,6 +91,9 @@ export function getSuggestedListIconAndColor(name?: string): { icon: string; col
   if (/finanz|diner|gast|pag|banc|factur|ahorr|inversi|econom|bille/i.test(n)) {
     return { icon: 'wallet', color: '#34c759' };
   }
+  if (/h[aá]bito|vital/i.test(n)) {
+    return { icon: 'heart', color: '#ff2d55' };
+  }
   if (/salud|m[eé]dic|doctor|farmac|hospital|medicament|saludable|bienestar/i.test(n)) {
     return { icon: 'health', color: '#ff3b30' };
   }

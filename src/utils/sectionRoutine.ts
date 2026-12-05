@@ -33,7 +33,7 @@ export const getSectionPeriodicity = (
     let sec = sections.find(s => s.id === secIdClean || s.id === `sec_${secIdClean}` || s.id === `section_${secIdClean}`);
     while (sec) {
       const secNorm = `${sec.id || ''} ${sec.name || ''}`.toLowerCase();
-      if (secNorm.includes('diari') || secNorm.includes('recurrent') || /\b(d[ií]as?)\b/i.test(secNorm)) return 'day';
+      if (secNorm.includes('diari') || secNorm.includes('vital') || secNorm.includes('recurrent') || /\b(d[ií]as?)\b/i.test(secNorm)) return 'day';
       if (secNorm.includes('seman') || /\b(sem)\b/i.test(secNorm)) return 'week';
       if (secNorm.includes('mensu') || /\b(mes(es)?)\b/i.test(secNorm)) return 'month';
       if (secNorm.includes('anual') || /\b(a[ñn]os?)\b/i.test(secNorm)) return 'year';
@@ -54,7 +54,7 @@ export const getSectionPeriodicity = (
   }
 
   // 3. Patrones generales por texto / ciclo
-  if (raw.includes('cycle_day') || raw.includes('diari') || raw.includes('recurrent') || /\b(d[ií]as?)\b/i.test(raw)) return 'day';
+  if (raw.includes('cycle_day') || raw.includes('diari') || raw.includes('vital') || raw.includes('recurrent') || /\b(d[ií]as?)\b/i.test(raw)) return 'day';
   if (raw.includes('cycle_week') || raw.includes('seman') || /\b(sem)\b/i.test(raw)) return 'week';
   if (raw.includes('cycle_month') || raw.includes('mensu') || /\b(mes(es)?)\b/i.test(raw)) return 'month';
   if (raw.includes('cycle_year') || raw.includes('anual') || /\b(a[ñn]os?)\b/i.test(raw)) return 'year';

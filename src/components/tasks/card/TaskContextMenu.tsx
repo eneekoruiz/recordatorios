@@ -7,7 +7,7 @@ import {
   AlertCircle, Flag, FolderInput, LayoutList, Copy, Play, Trash2, 
   ChevronRight, ArrowLeft, Sun, CalendarDays, Clock, CalendarX, Edit3,
   ArrowUp, ArrowDown, ChevronDown, SlidersHorizontal, Coins, RotateCcw,
-  CheckSquare, Mail, SkipForward, Bot
+  CheckSquare, Mail, SkipForward, Bot, ShieldAlert
 } from 'lucide-react';
 import type { TaskItem } from '../../../models/Task';
 import { useAppStore } from '../../../store/useAppStore';
@@ -19,6 +19,7 @@ import { useFitMenuInViewport } from '../../../hooks/useFitMenuInViewport';
 import { IntegrationService } from '../../../services/IntegrationService';
 import { focusOnMount } from '../../../utils/focusOnMount';
 import { formatSectionTitle } from '../../../utils/sectionRoutine';
+import { buildAllMoveDestinations } from '../../../utils/taskMove';
 
 export interface TaskContextMenuProps {
   task: TaskItem;
@@ -258,9 +259,10 @@ function MenuActions({
   const restoreTask = useAppStore(state => state.restoreTask);
   const lists = useAppStore(state => state.lists);
   const listSections = useAppStore(state => state.listSections);
-  const updateTaskSection = useAppStore(state => state.updateTaskSection);
+  const moveTaskToDestination = useAppStore(state => state.moveTaskToDestination);
 
   const [currentSubmenu, setCurrentSubmenu] = useState<'main' | 'move_list' | 'move_section' | 'due_date' | 'priority' | 'price' | 'duration'>('main');
+  const [sectionSearch, setSectionSearch] = useState('');
   const [showMoreActions, setShowMoreActions] = useState(false);
   const moreActionsBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -276,31 +278,10 @@ function MenuActions({
     }
   }, [showMoreActions]);
 
-  const availableSections = React.useMemo(() => {
-    const raw = (listSections || []).filter(
-      s => s.listId === task.categoryId && !s.deleted_at
-    );
-    const parentMap = new Map(raw.map(s => [s.id, s]));
-    const roots = raw.filter(s => !s.parentId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    const children = raw.filter(s => s.parentId);
-    
-    const result: Array<{ id: string; name: string; isChild: boolean; parentName?: string }> = [];
-    roots.forEach(r => {
-      result.push({ id: r.id, name: r.name, isChild: false });
-      const myChildren = children.filter(c => c.parentId === r.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      myChildren.forEach(c => {
-        result.push({ id: c.id, name: c.name, isChild: true, parentName: r.name });
-      });
-    });
-
-    const addedIds = new Set(result.map(x => x.id));
-    raw.filter(s => !addedIds.has(s.id)).forEach(s => {
-      const parent = s.parentId ? parentMap.get(s.parentId) : undefined;
-      result.push({ id: s.id, name: s.name, isChild: Boolean(parent), parentName: parent?.name });
-    });
-
-    return result;
-  }, [listSections, task.categoryId]);
+  const allDestinationGroups = React.useMemo(
+    () => buildAllMoveDestinations(lists || [], listSections || [], task.categoryId),
+    [lists, listSections, task.categoryId]
+  );
 
   const taskList = lists?.find(l => l.id === task.categoryId);
   const isFinancialMode = Boolean(
@@ -310,48 +291,35 @@ function MenuActions({
     task.price !== undefined
   );
 
+  const clearDragArtifacts = () => {
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('[data-drag-over-pos], [data-touch-drag-over], [data-task-drop-section], [data-section-drag-over]').forEach(el => {
+        el.removeAttribute('data-drag-over-pos');
+        el.removeAttribute('data-touch-drag-over');
+        el.removeAttribute('data-task-drop-section');
+        el.removeAttribute('data-section-drag-over');
+      });
+    }
+  };
+
   // Submenu: Mover a lista
   if (currentSubmenu === 'move_list') {
+    const targetLists = allDestinationGroups;
     return (
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <SubmenuHeader title="Trasladar a lista" onBack={() => setCurrentSubmenu('main')} />
         <div className="ios-dropdown-divider" />
         <div style={{ maxHeight: 280, overflowY: 'auto', padding: '4px 0' }}>
-          {lists?.map(list => {
-            const isCurrent = task.categoryId === list.id;
+          {targetLists.map(group => {
+            const isCurrent = (task.categoryId || 'inbox') === group.listId;
             return (
               <button
-                key={list.id}
+                key={group.listId}
                 type="button"
                 className="ios-dropdown-item"
                 onClick={() => {
-                  updateTask(task.id, { categoryId: list.id, sectionId: undefined, parentId: undefined });
-                  const state = useAppStore.getState();
-                  const allTasks = state.tasks;
-                  const isDescendant = (candidateId: string, rootId: string): boolean => {
-                    let curr = allTasks[candidateId];
-                    const visited = new Set<string>();
-                    while (curr && curr.parentId) {
-                      if (curr.parentId === rootId) return true;
-                      if (visited.has(curr.parentId)) break;
-                      visited.add(curr.parentId);
-                      curr = allTasks[curr.parentId];
-                    }
-                    return false;
-                  };
-                  Object.values(allTasks).forEach(c => {
-                    if (!c.deleted_at && isDescendant(c.id, task.id)) {
-                      state.updateTask(c.id, { categoryId: list.id, sectionId: undefined });
-                    }
-                  });
-                  if (typeof document !== 'undefined') {
-                    document.querySelectorAll('[data-drag-over-pos], [data-touch-drag-over], [data-task-drop-section], [data-section-drag-over]').forEach(el => {
-                      el.removeAttribute('data-drag-over-pos');
-                      el.removeAttribute('data-touch-drag-over');
-                      el.removeAttribute('data-task-drop-section');
-                      el.removeAttribute('data-section-drag-over');
-                    });
-                  }
+                  moveTaskToDestination(task.id, { listId: group.listId, sectionId: null });
+                  clearDragArtifacts();
                   setContextMenuOpen(false);
                 }}
                 style={{
@@ -363,8 +331,8 @@ function MenuActions({
                   fontWeight: isCurrent ? 600 : 500,
                 }}
               >
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: list.color || 'var(--accent-primary)', flexShrink: 0 }} />
-                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</span>
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.listName}</span>
                 {isCurrent && <CheckCircle size={15} color="var(--accent-primary)" />}
               </button>
             );
@@ -374,76 +342,119 @@ function MenuActions({
     );
   }
 
-  // Submenu: Trasladar a sección
+  // Submenu: Trasladar a sección (apertura completa: lista actual + cualquier otra lista y frecuencias)
   if (currentSubmenu === 'move_section') {
+    const query = sectionSearch.trim().toLowerCase();
+    const totalChoices = allDestinationGroups.reduce((sum, g) => sum + g.sections.length, 0);
     return (
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <SubmenuHeader title="Trasladar a sección" onBack={() => setCurrentSubmenu('main')} />
+        <SubmenuHeader title="Trasladar a sección" onBack={() => { setSectionSearch(''); setCurrentSubmenu('main'); }} />
         <div className="ios-dropdown-divider" />
-        <div style={{ maxHeight: 280, overflowY: 'auto', padding: '4px 0' }}>
-          <button
-            type="button"
-            className="ios-dropdown-item"
-            onClick={() => {
-              updateTaskSection(task.id, undefined);
-              if (typeof document !== 'undefined') {
-                document.querySelectorAll('[data-drag-over-pos], [data-touch-drag-over], [data-task-drop-section], [data-section-drag-over]').forEach(el => {
-                  el.removeAttribute('data-drag-over-pos');
-                  el.removeAttribute('data-touch-drag-over');
-                  el.removeAttribute('data-task-drop-section');
-                  el.removeAttribute('data-section-drag-over');
-                });
-              }
-              setContextMenuOpen(false);
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              color: !task.sectionId ? 'var(--accent-primary)' : 'var(--text-primary)',
-              fontWeight: !task.sectionId ? 600 : 500,
-            }}
-          >
-            <span>Sin sección</span>
-            {!task.sectionId && <CheckCircle size={15} color="var(--accent-primary)" />}
-          </button>
-          {availableSections.map(sec => {
-            const isCurrent = task.sectionId === sec.id;
+        {totalChoices > 8 && (
+          <div style={{ padding: '6px 8px 4px' }}>
+            <input
+              type="search"
+              value={sectionSearch}
+              onChange={(e) => setSectionSearch(e.target.value)}
+              placeholder="Buscar lista o sección..."
+              aria-label="Buscar lista o sección"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-surface, var(--bg-base))',
+                color: 'var(--text-primary)',
+                fontSize: '0.84rem',
+              }}
+            />
+          </div>
+        )}
+        <div style={{ maxHeight: 300, overflowY: 'auto', padding: '4px 0' }}>
+          {!query && (
+            <button
+              type="button"
+              className="ios-dropdown-item"
+              onClick={() => {
+                moveTaskToDestination(task.id, { listId: task.categoryId || 'inbox', sectionId: null, cycleId: null });
+                clearDragArtifacts();
+                setContextMenuOpen(false);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                width: '100%',
+                color: !task.sectionId && !task.cycle_id ? 'var(--accent-primary)' : 'var(--text-primary)',
+                fontWeight: !task.sectionId && !task.cycle_id ? 600 : 500,
+              }}
+            >
+              <span>Sin sección (en esta lista)</span>
+              {!task.sectionId && !task.cycle_id && <CheckCircle size={15} color="var(--accent-primary)" />}
+            </button>
+          )}
+          {allDestinationGroups.map(group => {
+            const listMatches = !query || group.listName.toLowerCase().includes(query);
+            const matchingSecs = group.sections.filter(
+              sec => listMatches || sec.label.toLowerCase().includes(query) || (sec.parentName || '').toLowerCase().includes(query)
+            );
+            if (matchingSecs.length === 0 && !listMatches) return null;
             return (
-              <button
-                key={sec.id}
-                type="button"
-                className="ios-dropdown-item"
-                onClick={() => {
-                  updateTaskSection(task.id, sec.id);
-                  if (typeof document !== 'undefined') {
-                    document.querySelectorAll('[data-drag-over-pos], [data-touch-drag-over], [data-task-drop-section], [data-section-drag-over]').forEach(el => {
-                      el.removeAttribute('data-drag-over-pos');
-                      el.removeAttribute('data-touch-drag-over');
-                      el.removeAttribute('data-task-drop-section');
-                      el.removeAttribute('data-section-drag-over');
-                    });
-                  }
-                  setContextMenuOpen(false);
-                }}
-                style={{
+              <div key={group.listId} style={{ paddingTop: 4 }}>
+                <div style={{
+                  padding: '4px 10px 2px',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: 'var(--text-tertiary)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  paddingLeft: sec.isChild ? '22px' : '10px',
-                  color: isCurrent ? 'var(--accent-primary)' : 'var(--text-primary)',
-                  fontWeight: isCurrent ? 600 : sec.isChild ? 450 : 600,
-                }}
-              >
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  {sec.isChild && <span style={{ opacity: 0.45, fontSize: '0.85em' }}>└</span>}
-                  <span>{formatSectionTitle(sec.name)}</span>
-                  {sec.parentName && <span style={{ fontSize: '0.75rem', opacity: 0.55, marginLeft: 4 }}>({formatSectionTitle(sec.parentName)})</span>}
-                </span>
-                {isCurrent && <CheckCircle size={15} color="var(--accent-primary)" />}
-              </button>
+                  gap: 6,
+                }}>
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {group.listName}{group.isCurrentList ? ' (actual)' : ''}
+                  </span>
+                </div>
+                {matchingSecs.map(sec => {
+                  const isCurrent = Boolean(
+                    (sec.sectionId && task.sectionId === sec.sectionId) ||
+                    (sec.isVirtualFrequency && sec.cycleId && (task.categoryId || 'inbox') === group.listId && task.cycle_id === sec.cycleId)
+                  );
+                  return (
+                    <button
+                      key={sec.key}
+                      type="button"
+                      className="ios-dropdown-item"
+                      onClick={() => {
+                        moveTaskToDestination(task.id, {
+                          listId: group.listId,
+                          sectionId: sec.sectionId,
+                          cycleId: sec.cycleId,
+                        });
+                        clearDragArtifacts();
+                        setContextMenuOpen(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        width: '100%',
+                        paddingLeft: sec.isChild ? '22px' : '12px',
+                        color: isCurrent ? 'var(--accent-primary)' : 'var(--text-primary)',
+                        fontWeight: isCurrent ? 600 : sec.isChild ? 450 : 550,
+                      }}
+                    >
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 }}>
+                        {sec.isChild && <span style={{ opacity: 0.45, fontSize: '0.85em' }}>└</span>}
+                        <span>{formatSectionTitle(sec.label)}</span>
+                        {sec.parentName && <span style={{ fontSize: '0.75rem', opacity: 0.55, marginLeft: 4 }}>({formatSectionTitle(sec.parentName)})</span>}
+                      </span>
+                      {isCurrent && <CheckCircle size={15} color="var(--accent-primary)" />}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </div>
@@ -1036,15 +1047,13 @@ function MenuActions({
             onClick={() => setCurrentSubmenu('move_list')} 
           />
 
-          {/* Trasladar a sección (si hay secciones disponibles en esta lista) */}
-          {availableSections.length > 0 && (
-            <ActionRow 
-              icon={<LayoutList size={16} />} 
-              label="Trasladar a sección..." 
-              trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
-              onClick={() => setCurrentSubmenu('move_section')} 
-            />
-          )}
+          {/* Trasladar a sección (siempre disponible con todas las listas y frecuencias) */}
+          <ActionRow 
+            icon={<LayoutList size={16} />} 
+            label="Trasladar a sección..." 
+            trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+            onClick={() => setCurrentSubmenu('move_section')} 
+          />
 
           {/* Duplicar */}
           <ActionRow 
@@ -1061,6 +1070,17 @@ function MenuActions({
               }); 
               setContextMenuOpen(false); 
             }} 
+          />
+
+          {/* Imprescindible para Plan de Emergencia */}
+          <ActionRow
+            icon={<ShieldAlert size={16} color={task.isEssential ? '#ff9500' : undefined} />}
+            label={task.isEssential ? 'Quitar de imprescindibles' : 'Marcar como imprescindible'}
+            sublabel="Plan de Emergencia"
+            onClick={() => {
+              useAppStore.getState().toggleTaskEssential(task.id);
+              setContextMenuOpen(false);
+            }}
           />
 
           {/* Modo Enfoque Zen (opcional) */}

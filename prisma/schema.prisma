@@ -19,8 +19,9 @@ model User {
   lists        List[]
   listSections ListSection[]
   pushSubscriptions PushSubscription[]
-  channelLinks ChannelLink[]
-  createdAt    DateTime      @default(now())
+  channelLinks      ChannelLink[]
+  customExercises   CustomExercise[]
+  createdAt         DateTime      @default(now())
 }
 
 model Task {
@@ -140,4 +141,25 @@ model ChannelEvent {
   result Json?
   createdAt DateTime @default(now())
   @@index([linkId])
+}
+
+model CustomExercise {
+  id             String    @id
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  muscleGroup    String
+  isCompound     Boolean   @default(false)
+  equipment      String?
+  notes          String?
+  defaultSets    Int?
+  defaultRestSec Int?
+  payload        Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  @@index([userId, muscleGroup])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
 }

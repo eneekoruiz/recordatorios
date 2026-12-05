@@ -153,6 +153,7 @@ export function useTaskGrouping({
         const allowedCyclesForSection = new Set<string>();
         if (currentCycle.id === 'cycle_day') {
           allowedCyclesForSection.add('cycle_day');
+          cycles?.filter((c: Cycle) => c.daysValue > 0 && c.daysValue <= 3).forEach((c: Cycle) => allowedCyclesForSection.add(c.id));
         } else if (mode === 'full_routine') {
           cycles.filter((c: Cycle) => c.daysValue <= currentCycle.daysValue).forEach((c: Cycle) => allowedCyclesForSection.add(c.id));
         } else {

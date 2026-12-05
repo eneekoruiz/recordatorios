@@ -146,17 +146,26 @@ export function SpotlightBackdrop({
     const restore = () => {
       if (restored) return;
       restored = true;
-      scroller.style.transform = saved.transform;
+      if (saved.transform) {
+        scroller.style.transform = saved.transform;
+      } else {
+        scroller.style.removeProperty('transform');
+      }
       trackRef.current(LIFT_MS + 40);
       window.setTimeout(() => {
         const now = lifted.get(scroller);
         if (!now || now.token !== token) return;
         scroller.style.transition = saved.transition;
+        if (!saved.transform) scroller.style.removeProperty('transform');
         lifted.delete(scroller);
       }, reduceMotion ? 0 : LIFT_MS + 40);
     };
     restoreLiftRef.current = restore;
-    return restore;
+    return () => {
+      restore();
+      if (saved.transition) scroller.style.transition = saved.transition;
+      else scroller.style.removeProperty('transition');
+    };
   }, [reduceMotion]);
 
   // Al empezar a cerrarse (AnimatePresence), la lista vuelve ya, a la vez que se va el telón.

@@ -1,4 +1,4 @@
-import { VITAL_HABITS_LIST_ID, VITAL_HABITS_SECTION_ID, VITAL_HABIT_TITLE_REGEX } from './vitalHabits';
+import { VITAL_HABITS_LIST_ID, VITAL_HABIT_TITLE_REGEX } from './vitalHabits';
 import type { TaskItem } from '../models/Task';
 
 const normalize = (s?: string | null): string =>
@@ -12,6 +12,7 @@ export interface ContentMigrationStore {
   tasks: Record<string, TaskItem>;
   lists?: any[];
   listSections?: any[];
+  cycles?: any[];
   tombstones?: { tasks?: any[]; lists?: any[] };
   addList: (list: any) => void;
   updateList?: (id: string, updates: any) => void;
@@ -19,6 +20,8 @@ export interface ContentMigrationStore {
   addListSection: (sec: any) => void;
   updateListSection?: (id: string, updates: any) => void;
   deleteListSection?: (id: string) => void;
+  addCycle?: (cycle: any) => void;
+  updateCycle?: (id: string, updates: any) => void;
   addTask: (task: Partial<TaskItem>) => void;
   updateTask: (id: string, updates: Partial<TaskItem>) => void;
   deleteTask?: (id: string) => void;
@@ -47,7 +50,7 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   const lists = store.lists || [];
   const sections = store.listSections || [];
   const NOW = new Date().toISOString();
-  const EPOCH = NOW;
+  const EPOCH = new Date(0).toISOString();
 
   // Encontrar o crear secciones de referencia para rutinas
   const findOrCreateSection = (listId: string, periodicityName: string, fallbackId: string) => {
@@ -68,35 +71,113 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   const limpiezaList = lists.find(l => l.id === 'limpieza' || normalize(l.name).includes('limpieza'));
   const quehaceresList = lists.find(l => l.id === 'quehaceres' || normalize(l.name).includes('quehacer')) || { id: 'quehaceres' };
 
-  // Hábitos vitales: viven SIEMPRE integrados dentro de Quehaceres diarios
-  const vitalListId = quehaceresList.id || 'quehaceres';
+  // ──────────────────────────────────────────────────────────────────────────
+  // 1. BIENESTAR (CARE) & HÁBITOS VITALES COMO SECCIÓN
+  // ──────────────────────────────────────────────────────────────────────────
+  let bienestarList = lists.find(l => !l.deleted_at && (l.id === 'care' || normalize(l.name) === 'care' || normalize(l.name) === 'bienestar'));
+  if (!bienestarList) {
+    const existingDeleted = lists.find(l => l.id === 'care' || normalize(l.name) === 'care' || normalize(l.name) === 'bienestar');
+    if (existingDeleted) {
+      store.updateList?.(existingDeleted.id, {
+        name: 'Bienestar',
+        icon: 'heart',
+        color: '#af52de',
+        listType: 'routines',
+        deleted_at: undefined,
+        updated_at: NOW
+      });
+      bienestarList = { ...existingDeleted, name: 'Bienestar', icon: 'heart', color: '#af52de', listType: 'routines', deleted_at: undefined };
+    } else {
+      const newList = {
+        id: 'care',
+        name: 'Bienestar',
+        icon: 'heart',
+        color: '#af52de',
+        listType: 'routines',
+        order: 0,
+        created_at: NOW,
+        updated_at: NOW
+      };
+      store.addList(newList);
+      bienestarList = newList;
+    }
+  } else if (bienestarList.name !== 'Bienestar') {
+    store.updateList?.(bienestarList.id, { name: 'Bienestar', updated_at: NOW });
+    bienestarList.name = 'Bienestar';
+  }
+
+  const bienestarListId = bienestarList.id;
+
+  // Sección 'Hábitos vitales' dentro de Bienestar
+  let secHabitosVitales = sections.find(s => s.listId === bienestarListId && (s.id === 'sec_care_habitos_vitales' || s.id === 'sec_habitos_vitales' || normalize(s.name).includes('vital')));
+  if (!secHabitosVitales) {
+    secHabitosVitales = {
+      id: 'sec_care_habitos_vitales',
+      listId: bienestarListId,
+      name: 'Hábitos vitales',
+      order: 0,
+      updated_at: NOW
+    };
+    store.addListSection(secHabitosVitales);
+  }
+  const vitalSectionId = secHabitosVitales.id;
+
+  // Secciones habituales de Bienestar (Diarias, Semanales, Mensuales, Anuales)
+  const secCareDiarias = findOrCreateSection(bienestarListId, 'Diarias', `sec_${bienestarListId}_diarias`);
+  findOrCreateSection(bienestarListId, 'Semanales', `sec_${bienestarListId}_semanales`);
+  findOrCreateSection(bienestarListId, 'Mensuales', `sec_${bienestarListId}_mensuales`);
+  findOrCreateSection(bienestarListId, 'Anuales', `sec_${bienestarListId}_anuales`);
+
+  // Retirar / marcar como borrada cualquier lista independiente residual de Hábitos vitales
+  const oldHabitosLists = lists.filter(l => !l.deleted_at && (l.id === VITAL_HABITS_LIST_ID || normalize(l.name) === 'habitos vitales'));
+  oldHabitosLists.forEach(l => {
+    if (store.deleteList) {
+      store.deleteList(l.id);
+    } else {
+      store.updateList?.(l.id, { deleted_at: NOW, updated_at: NOW });
+    }
+    l.deleted_at = NOW;
+  });
+
   // Tareas de hogar/limpieza (horno, plantas, espejos, albornoz): en Limpieza si existe, o Quehaceres
   const routinesListId = limpiezaList?.id || quehaceresList.id || 'limpieza';
 
-  const secHabitosVitales = findOrCreateSection(vitalListId, 'Hábitos vitales', VITAL_HABITS_SECTION_ID);
   const secSemanales = findOrCreateSection(routinesListId, 'Semanales', `sec_${routinesListId}_semanales`);
   const secMensuales = findOrCreateSection(routinesListId, 'Mensuales', `sec_${routinesListId}_mensuales`);
 
-  const habitosList = lists.find(l => l.id === VITAL_HABITS_LIST_ID || normalize(l.name) === 'habitos vitales' || normalize(l.name) === 'habitos de vida');
-  const habitosListId = habitosList?.id || VITAL_HABITS_LIST_ID;
+  // Eliminar cualquier sección residual de hábitos vitales dentro de quehaceres para que quede limpia (sin borrar nunca la de Bienestar)
+  const residualQuehaceresSec = sections.find(
+    s =>
+      s.listId !== bienestarListId &&
+      (s.id === 'sec_habitos_vitales' ||
+        (s.listId === quehaceresList.id && normalize(s.name).includes('habitos vitales')))
+  );
+  if (residualQuehaceresSec && store.deleteListSection) {
+    store.deleteListSection(residualQuehaceresSec.id);
+  }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 1. INTEGRAR Y TRASLADAR HÁBITOS VITALES COMO SUBSECCIÓN EN QUEHACERES
-  // (Paso crítico: trasladar y desmarcar de borrado ANTES de eliminar el contenedor)
+  // TRASLADAR HÁBITOS VITALES A SU SECCIÓN DENTRO DE BIENESTAR
   // ──────────────────────────────────────────────────────────────────────────
   Object.values(tasks).forEach(t => {
     const titleNorm = normalize(t.title);
     const isVital =
-      t.categoryId === habitosListId ||
       t.categoryId === VITAL_HABITS_LIST_ID ||
+      t.categoryId === 'habitos_vitales' ||
+      t.sectionId === 'sec_habitos_vitales' ||
+      t.sectionId === vitalSectionId ||
       VITAL_HABIT_TITLE_REGEX.test(t.title || '') ||
       titleNorm === 'beber agua' ||
-      titleNorm === 'comer';
+      titleNorm === 'comer' ||
+      titleNorm === 'almorzar' ||
+      titleNorm === 'desayunar' ||
+      titleNorm === 'cenar' ||
+      titleNorm.includes('registrar estado diario');
 
     if (isVital) {
       const updatePayload: any = {
-        categoryId: vitalListId,
-        sectionId: secHabitosVitales.id,
+        categoryId: bienestarListId,
+        sectionId: vitalSectionId,
         duration: undefined,
         parallelDuration: undefined,
         disableDuration: true
@@ -115,13 +196,15 @@ export function runContentMigrations(store: ContentMigrationStore): void {
       } else if (titleNorm === 'cenar') {
         updatePayload.cycle_id = 'cycle_day';
         if (!t.timeOfDay) updatePayload.timeOfDay = 'night';
+      } else if (titleNorm.includes('registrar estado diario')) {
+        updatePayload.cycle_id = 'cycle_day';
       }
       store.updateTask(t.id, updatePayload);
     }
   });
 
-  // Asegurar que 'Beber agua' (10 veces, diaria) y 'Comer' (diaria) existen con la subsección en la lista unificada
-  const vitalTasks = Object.values(store.tasks || {}).filter(t => !t.deleted_at && (t.sectionId === secHabitosVitales.id || (t.categoryId === vitalListId && (normalize(t.title).includes('beber agua') || normalize(t.title).includes('comer')))));
+  // Asegurar que 'Beber agua' (10 veces, diaria) y 'Comer' (diaria) existen en Bienestar > Hábitos vitales
+  const vitalTasks = Object.values(store.tasks || {}).filter(t => !t.deleted_at && (t.categoryId === bienestarListId && (normalize(t.title).includes('beber agua') || normalize(t.title).includes('comer'))));
   const hasAgua = vitalTasks.some(t => normalize(t.title).includes('beber agua'));
   const hasComer = vitalTasks.some(t => normalize(t.title).includes('comer'));
   const hasEverAgua = hasTaskEver(t => normalize(t.title).includes('beber agua'));
@@ -130,8 +213,8 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   if (!hasAgua && !hasEverAgua) {
     store.addTask({
       title: 'Beber agua',
-      categoryId: vitalListId,
-      sectionId: secHabitosVitales.id,
+      categoryId: bienestarListId,
+      sectionId: vitalSectionId,
       priority: 'none',
       status: 'pending',
       disableDuration: true,
@@ -142,11 +225,12 @@ export function runContentMigrations(store: ContentMigrationStore): void {
     });
   } else {
     const aguaTask = vitalTasks.find(t => normalize(t.title).includes('beber agua'));
-    if (aguaTask && (aguaTask.targetCount !== 10 || aguaTask.cycle_id !== 'cycle_day')) {
+    if (aguaTask && (aguaTask.targetCount !== 10 || aguaTask.cycle_id !== 'cycle_day' || aguaTask.sectionId !== vitalSectionId)) {
       store.updateTask(aguaTask.id, {
         targetCount: 10,
         currentCount: aguaTask.currentCount ?? 0,
         cycle_id: 'cycle_day',
+        sectionId: vitalSectionId,
         disableDuration: true,
         duration: undefined
       });
@@ -156,8 +240,8 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   if (!hasComer && !hasEverComer) {
     store.addTask({
       title: 'Comer',
-      categoryId: vitalListId,
-      sectionId: secHabitosVitales.id,
+      categoryId: bienestarListId,
+      sectionId: vitalSectionId,
       priority: 'none',
       status: 'pending',
       disableDuration: true,
@@ -167,10 +251,11 @@ export function runContentMigrations(store: ContentMigrationStore): void {
     });
   } else {
     const comerTask = vitalTasks.find(t => normalize(t.title).includes('comer'));
-    if (comerTask && comerTask.cycle_id !== 'cycle_day') {
+    if (comerTask && (comerTask.cycle_id !== 'cycle_day' || comerTask.sectionId !== vitalSectionId)) {
       store.updateTask(comerTask.id, {
         cycle_id: 'cycle_day',
         timeOfDay: comerTask.timeOfDay || 'afternoon',
+        sectionId: vitalSectionId,
         disableDuration: true,
         duration: undefined
       });
@@ -178,13 +263,37 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 2. ELIMINAR EL CONTENEDOR OBSOLETO TRAS ASEGURAR EL TRASLADO DE TODAS LAS TAREAS
+  // 2. ENJABONARSE (CADA 2 DÍAS EN BIENESTAR > DIARIAS)
   // ──────────────────────────────────────────────────────────────────────────
-  if (habitosList) {
-    if (store.deleteList) {
-      store.deleteList(habitosList.id);
-    } else if (store.updateList) {
-      store.updateList(habitosList.id, { deleted_at: new Date().toISOString() });
+  const hasEverEnjabonarse = hasTaskEver(t => normalize(t.title).includes('enjabon'));
+  if (!hasEverEnjabonarse) {
+    store.addTask({
+      id: 'task_care_enjabonarse',
+      title: 'Enjabonarse',
+      description: 'Aproximadamente cada 2 días tras la ducha o aseo.',
+      categoryId: bienestarListId,
+      sectionId: secCareDiarias.id,
+      cycle_id: 'cycle_cada_2_dias',
+      duration: 5,
+      status: 'pending',
+      priority: 'none'
+    });
+  }
+
+  // Asegurar ciclo personalizado 'cycle_cada_2_dias' con isPinned: false (sin saturar la barra lateral)
+  if (store.cycles) {
+    const existingCycle = store.cycles.find(c => c.id === 'cycle_cada_2_dias');
+    if (!existingCycle) {
+      store.addCycle?.({
+        id: 'cycle_cada_2_dias',
+        name: 'Cada 2 días',
+        daysValue: 2,
+        isPinned: false,
+        icon: 'sparkles',
+        color: '#007aff'
+      });
+    } else if (existingCycle.isPinned) {
+      store.updateCycle?.('cycle_cada_2_dias', { isPinned: false });
     }
   }
 
@@ -723,7 +832,7 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   // 11. 'Ejercicios con pajita' -> Rutina de gimnasia facial en Gimnasio Diario
   // ──────────────────────────────────────────────────────────────────────────
   const gymList = lists.find((l: any) => l.id === 'gym' || l.id === 'gimnasio' || normalize(l.name).includes('gimnasio') || normalize(l.name).includes('gym'));
-  const careList = lists.find((l: any) => l.id === 'care' || normalize(l.name) === 'care');
+  const careList = lists.find((l: any) => l.id === 'care' || normalize(l.name) === 'care' || normalize(l.name) === 'bienestar');
   const targetList = gymList || careList;
   if (targetList) {
     const targetListId = targetList.id;
@@ -1141,6 +1250,120 @@ export function runContentMigrations(store: ContentMigrationStore): void {
       sectionId: cocinaSectionId,
       cycle_id: 'cycle_month',
       duration: 10,
+      priority: 'none',
+      status: 'pending'
+    });
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // 8. Mantenimiento periódico del hogar (Frigorífico, Cubos, Congelador, Lavavajillas, Lavadora)
+  // ──────────────────────────────────────────────────────────────────────────
+  const secMensualCocina = sections.find((s: any) =>
+    (s.id === 'sec_limp_mensual_cocina' || s.id === 'sec_limpieza_mensual_cocina' || (normalize(s.name) === 'cocina' && (s.parentId === secMensuales.id || s.listId === routinesListId)))
+  );
+  const cocinaMensualSecId = secMensualCocina ? secMensualCocina.id : secMensuales.id;
+
+  const secAnuales = findOrCreateSection(routinesListId, 'Anuales', `sec_${routinesListId}_anuales`);
+  const secAnualCocina = sections.find((s: any) =>
+    s.id === 'sec_limp_anual_cocina' || s.id === 'sec_limpieza_anual_cocina' || (normalize(s.name) === 'cocina' && (s.parentId === secAnuales.id || s.listId === routinesListId))
+  );
+  const cocinaAnualSecId = secAnualCocina ? secAnualCocina.id : secAnuales.id;
+
+  const secAnualGeneral = sections.find((s: any) =>
+    s.id === 'sec_limp_anual_general' || s.id === 'sec_limpieza_anual_general' || (normalize(s.name) === 'general' && (s.parentId === secAnuales.id || s.listId === routinesListId))
+  );
+  const generalAnualSecId = secAnualGeneral ? secAnualGeneral.id : secAnuales.id;
+
+  // Frigorífico por dentro
+  const hasEverFrigo = hasTaskEver(t =>
+    normalize(t.title).includes('frigorifico') || normalize(t.title).includes('nevera')
+  );
+  if (!hasEverFrigo) {
+    store.addTask({
+      id: 'task_limpiar_frigorifico_mensual',
+      title: 'Limpiar el frigorífico por dentro (baldas, cajones y gomas)',
+      description: 'Limpieza mensual a fondo del interior del frigorífico.',
+      notes: 'Vaciar baldas y cajones, lavar con agua templada y jabón/bicarbonato, repasar gomas de cierre.',
+      categoryId: routinesListId,
+      sectionId: cocinaMensualSecId,
+      cycle_id: 'cycle_month',
+      duration: 20,
+      priority: 'none',
+      status: 'pending'
+    });
+  }
+
+  // Cubos de la basura por dentro
+  const hasEverCubos = hasTaskEver(t =>
+    normalize(t.title).includes('cubo') && normalize(t.title).includes('basura')
+  );
+  if (!hasEverCubos) {
+    store.addTask({
+      id: 'task_limpiar_cubos_basura_mensual',
+      title: 'Limpiar y desinfectar los cubos de la basura por dentro',
+      description: 'Limpieza y desinfección periódica de cubos y contenedores de reciclaje.',
+      notes: 'Lavar con agua caliente, jabón y producto desinfectante para eliminar olores y bacterias.',
+      categoryId: routinesListId,
+      sectionId: cocinaMensualSecId,
+      cycle_id: 'cycle_month',
+      duration: 10,
+      priority: 'none',
+      status: 'pending'
+    });
+  }
+
+  // Descongelar el congelador y quitar el hielo
+  const hasEverCongelador = hasTaskEver(t =>
+    normalize(t.title).includes('congelador') || normalize(t.title).includes('descongelar')
+  );
+  if (!hasEverCongelador) {
+    store.addTask({
+      id: 'task_descongelar_congelador_anual',
+      title: 'Descongelar el congelador y quitar el hielo acumulado',
+      description: 'Mantenimiento periódico para evitar sobreconsumo y pérdida de capacidad frigorífica.',
+      notes: 'Desconectar o modo descongelado, vaciar cajones, retirar bloques de hielo con espátula no metálica y secar.',
+      categoryId: routinesListId,
+      sectionId: cocinaAnualSecId,
+      cycle_id: 'cycle_year',
+      duration: 30,
+      priority: 'none',
+      status: 'pending'
+    });
+  }
+
+  // Filtro interior y toberas del lavavajillas
+  const hasEverLavavajillas = hasTaskEver(t =>
+    normalize(t.title).includes('lavavajillas') && (normalize(t.title).includes('filtro') || normalize(t.title).includes('aspa'))
+  );
+  if (!hasEverLavavajillas) {
+    store.addTask({
+      id: 'task_filtro_lavavajillas_anual',
+      title: 'Limpiar filtro interior y toberas de aspas del lavavajillas.',
+      description: 'Mantenimiento periódico del lavavajillas.',
+      notes: 'Desmontar el filtro cilíndrico del fondo, enjuagar bajo el grifo con cepillo y comprobar los orificios de las aspas.',
+      categoryId: routinesListId,
+      sectionId: cocinaAnualSecId,
+      cycle_id: 'cycle_year',
+      duration: 15,
+      priority: 'none',
+      status: 'pending'
+    });
+  }
+
+  // Filtro de la lavadora y ciclo a 90ºC
+  const hasEverLavadora = hasTaskEver(t =>
+    normalize(t.title).includes('lavadora') && (normalize(t.title).includes('filtro') || normalize(t.title).includes('descalc'))
+  );
+  if (!hasEverLavadora) {
+    store.addTask({
+      id: 'task_filtro_lavadora_anual',
+      title: 'Limpiar filtro inferior de la lavadora y ciclo de descalcificación a 90ºC.',
+      description: 'Mantenimiento periódico de la lavadora.',
+      notes: 'Colocar toalla/bandeja, abrir la trampilla inferior, desenroscar el filtro y retirar restos. Luego ciclo vacío a 90ºC.',
+      categoryId: routinesListId,
+      sectionId: generalAnualSecId,
+      cycle_id: 'cycle_year',
+      duration: 15,
       priority: 'none',
       status: 'pending'
     });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, MoreHorizontal, Check, RefreshCw, Settings, FolderPlus, Play, Calendar, Printer, Share2, Dumbbell, Sparkles, Layers, ListOrdered } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal, Check, RefreshCw, Settings, FolderPlus, Play, Calendar, Printer, Share2, Dumbbell, Sparkles, Layers, ListOrdered, SkipForward, RotateCcw } from 'lucide-react';
 import type { TaskSortMode } from '../../../models/Task';
 import type { CustomList } from '../../../models/Task';
 import { HapticService } from '../../../services/HapticService';
@@ -58,6 +58,10 @@ interface MainGlassHeaderProps {
   gymSeriesLayout?: 'grouped' | 'detailed';
   onToggleGymSeriesLayout?: (layout?: 'grouped' | 'detailed') => void;
   onToggleCycleViewLayout?: (layout?: 'sections' | 'mixed') => void;
+  onToggleSkipView?: () => void;
+  allViewSkipped?: boolean;
+  canSkipView?: boolean;
+  viewSkipLabel?: string;
 }
 
 export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
@@ -96,6 +100,10 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
   onToggleCycleViewLayout,
   gymSeriesLayout = 'grouped',
   onToggleGymSeriesLayout,
+  onToggleSkipView,
+  allViewSkipped = false,
+  canSkipView = false,
+  viewSkipLabel,
 }) => {
     
   const syncStatus = useAppStore(state => state.syncStatus);
@@ -1014,6 +1022,36 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                             }}>
                               {LIST_TYPE_CONFIG[getListType(currentList, currentView)].badgeLabel}
                             </span>
+                          </button>
+                        </>
+                      )}
+
+                      {canSkipView && onToggleSkipView && (
+                        <>
+                          <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
+                          <button
+                            type="button"
+                            className="ios-dropdown-item"
+                            onClick={() => {
+                              HapticService.impact('medium');
+                              setIsMenuOpen(false);
+                              onToggleSkipView();
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              {allViewSkipped ? (
+                                <>
+                                  <RotateCcw size={15} color="#FF9500" />
+                                  <span style={{ color: '#FF9500' }}>Deshacer omisión de {viewSkipLabel || 'la lista'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <SkipForward size={15} color="#FF9500" />
+                                  <span>Omitir pendientes de {viewSkipLabel || 'este período'}</span>
+                                </>
+                              )}
+                            </div>
                           </button>
                         </>
                       )}

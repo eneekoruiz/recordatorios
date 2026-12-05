@@ -6,6 +6,8 @@ import { SMART_LISTS, SMART_LISTS_WITHOUT_COUNT } from '../../../constants/smart
 import type { CustomList } from '../../../models/Task';
 import { useAppStore } from '../../../store/useAppStore';
 import { HapticService } from '../../../services/HapticService';
+import { calculateWeeklyActivityDays } from '../../../utils/routineWeeklyCompletions';
+import { hasTaskDragPayload, extractDraggedTaskId, handleSidebarTaskDrop } from '../../../utils/sidebarDrop';
 
 interface PinnedListsSectionProps {
   pinnedSmartLists: string[];
@@ -34,6 +36,23 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
   const deleteList = useAppStore(state => state.deleteList);
   const addList = useAppStore(state => state.addList);
   const toggleSmartList = useAppStore(state => state.toggleSmartList);
+  const tasks = useAppStore(state => state.tasks);
+
+  const weeklyActivityByList = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    const taskList = Object.values(tasks);
+    lists.forEach(l => {
+      if (l.isFolder) return;
+      const matchingTasks = taskList.filter(t => t.categoryId === l.id && !t.deleted_at);
+      if (matchingTasks.length > 0) {
+        const activity = calculateWeeklyActivityDays(matchingTasks);
+        if (activity.badgeLabel) {
+          map[l.id] = activity.badgeLabel;
+        }
+      }
+    });
+    return map;
+  }, [tasks, lists]);
 
   const [activeMenu, setActiveMenu] = useState<{
     id: string;
@@ -139,7 +158,28 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
               tabIndex={0}
               aria-label={smartItem.name}
               aria-pressed={isActive}
+              data-task-drop-type={['smart_today', 'smart_flagged', 'smart_completed'].includes(smartId) ? 'smart' : undefined}
+              data-task-drop-id={['smart_today', 'smart_flagged', 'smart_completed'].includes(smartId) ? smartId : undefined}
               className={`sidebar-item ${isActive ? 'active' : ''}`}
+              onDragOver={(e) => {
+                if (['smart_today', 'smart_flagged', 'smart_completed'].includes(smartId) && hasTaskDragPayload(e)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.dataTransfer.dropEffect = 'move';
+                  e.currentTarget.classList.add('sidebar-task-drop-over');
+                }
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+                if (!['smart_today', 'smart_flagged', 'smart_completed'].includes(smartId)) return;
+                const taskId = extractDraggedTaskId(e);
+                if (taskId) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSidebarTaskDrop(taskId, 'smart', smartId);
+                }
+              }}
               onPointerDown={handlePointerDown(smartId, true, smartItem.name, smartItem.color)}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUpOrCancel}
@@ -246,7 +286,28 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
               tabIndex={0}
               aria-label={list.name}
               aria-pressed={isActive}
+              data-task-drop-type={list.isFolder ? undefined : 'list'}
+              data-task-drop-id={list.isFolder ? undefined : list.id}
               className={`sidebar-item ${isActive ? 'active' : ''}`}
+              onDragOver={(e) => {
+                if (!list.isFolder && hasTaskDragPayload(e)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.dataTransfer.dropEffect = 'move';
+                  e.currentTarget.classList.add('sidebar-task-drop-over');
+                }
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+                if (list.isFolder) return;
+                const taskId = extractDraggedTaskId(e);
+                if (taskId) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSidebarTaskDrop(taskId, 'list', list.id);
+                }
+              }}
               onPointerDown={handlePointerDown(list.id, false, list.name, listColor)}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUpOrCancel}
@@ -306,14 +367,33 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                   {list.name}
                 </span>
               </div>
-              <span style={{
-                fontSize: '0.9rem', fontWeight: 600,
-                color: 'var(--text-tertiary)',
-                background: 'var(--bg-hover)',
-                padding: '2px 8px', borderRadius: 999
-              }}>
-                {count}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                {weeklyActivityByList[list.id] && (
+                  <span
+                    className="list-weekly-badge"
+                    title={`${weeklyActivityByList[list.id]} días activos esta semana`}
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 650,
+                      color: 'var(--text-secondary)',
+                      background: 'var(--bg-hover, rgba(0, 0, 0, 0.05))',
+                      padding: '1px 5px',
+                      borderRadius: 4,
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
+                    {weeklyActivityByList[list.id]}
+                  </span>
+                )}
+                <span style={{
+                  fontSize: '0.9rem', fontWeight: 600,
+                  color: 'var(--text-tertiary)',
+                  background: 'var(--bg-hover)',
+                  padding: '2px 8px', borderRadius: 999
+                }}>
+                  {count}
+                </span>
+              </div>
             </motion.div>
           );
         })}

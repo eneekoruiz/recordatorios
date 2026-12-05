@@ -93,6 +93,11 @@ interface MainPageHeaderProps {
   cycleViewLayout?: 'sections' | 'mixed';
   gymSeriesLayout?: 'grouped' | 'detailed';
   onToggleGymSeriesLayout?: (layout?: 'grouped' | 'detailed') => void;
+  gymViewMode?: 'days' | 'muscle_groups';
+  onToggleGymViewMode?: (mode: 'days' | 'muscle_groups') => void;
+  supportsEmergencyMode?: boolean;
+  isEmergencyModeActive?: boolean;
+  onToggleEmergencyMode?: () => void;
   onToggleCycleViewLayout?: (layout?: 'sections' | 'mixed') => void;
   onNavigateView?: (view: string) => void;
   onOpenGymRoutineModal?: () => void;
@@ -148,6 +153,11 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
   onToggleCycleViewLayout,
   gymSeriesLayout = 'grouped',
   onToggleGymSeriesLayout,
+  gymViewMode = 'days',
+  onToggleGymViewMode,
+  supportsEmergencyMode = false,
+  isEmergencyModeActive = false,
+  onToggleEmergencyMode,
   onOpenGymRoutineModal
 }) => {
   const updateList = useAppStore((state) => state.updateList);
@@ -670,45 +680,92 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
         )}
 
         
-        {isGymList(currentView, currentList) && onToggleGymSeriesLayout && (
-          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button
-              type="button"
-              data-testid="gym-series-layout-toggle-btn"
-              className={`routine-chip-btn layout-toggle-btn${gymSeriesLayout === 'detailed' ? ' is-on' : ''}`}
-              aria-pressed={gymSeriesLayout === 'detailed'}
-              style={{ ['--chip-color' as string]: viewColor }}
-              onClick={() => {
-                HapticService.selection();
-                onToggleGymSeriesLayout(gymSeriesLayout === 'grouped' ? 'detailed' : 'grouped');
-              }}
-            >
-              <span className={`routine-chip${gymSeriesLayout === 'detailed' ? ' is-on' : ''}`}>
-                {gymSeriesLayout === 'detailed' ? (
-                  <>
-                    <ListOrdered size={12} strokeWidth={2.4} aria-hidden="true" />
-                    <span>Por series y descansos</span>
-                  </>
-                ) : (
-                  <>
-                    <Layers size={12} strokeWidth={2.4} aria-hidden="true" />
-                    <span>Por ejercicios (agrupado)</span>
-                  </>
-                )}
-              </span>
-            </button>
+        {isGymList(currentView, currentList) && (onToggleGymSeriesLayout || onToggleGymViewMode) && (
+          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {onToggleGymViewMode && (
+              <div data-testid="gym-view-mode-control" style={{ maxWidth: 320 }}>
+                <AppleSegmentedControl<'days' | 'muscle_groups'>
+                  options={[
+                    { value: 'days', label: 'Por días', icon: <Dumbbell size={13} strokeWidth={2.3} /> },
+                    { value: 'muscle_groups', label: 'Por grupo muscular', icon: <Layers size={13} strokeWidth={2.3} /> },
+                  ]}
+                  value={gymViewMode}
+                  onChange={(val) => onToggleGymViewMode(val)}
+                />
+              </div>
+            )}
+            {onToggleGymSeriesLayout && gymViewMode !== 'muscle_groups' && (
+              <button
+                type="button"
+                data-testid="gym-series-layout-toggle-btn"
+                className={`routine-chip-btn layout-toggle-btn${gymSeriesLayout === 'detailed' ? ' is-on' : ''}`}
+                aria-pressed={gymSeriesLayout === 'detailed'}
+                style={{ ['--chip-color' as string]: viewColor }}
+                onClick={() => {
+                  HapticService.selection();
+                  onToggleGymSeriesLayout(gymSeriesLayout === 'grouped' ? 'detailed' : 'grouped');
+                }}
+              >
+                <span className={`routine-chip${gymSeriesLayout === 'detailed' ? ' is-on' : ''}`}>
+                  {gymSeriesLayout === 'detailed' ? (
+                    <>
+                      <ListOrdered size={12} strokeWidth={2.4} aria-hidden="true" />
+                      <span>Por series y descansos</span>
+                    </>
+                  ) : (
+                    <>
+                      <Layers size={12} strokeWidth={2.4} aria-hidden="true" />
+                      <span>Por ejercicios (agrupado)</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            )}
           </div>
         )}
-        {isLimpiezaList(currentView, currentList) && onToggleCycleViewLayout && (
-          <div style={{ marginTop: 8, maxWidth: 360 }}>
-            <AppleSegmentedControl<'sections' | 'mixed'>
-              options={[
-                { value: 'sections', label: 'Por frecuencias', icon: <Layers size={13} strokeWidth={2.4} /> },
-                { value: 'mixed', label: 'Por estancias (continua)', icon: <House size={13} strokeWidth={2.4} /> }
-              ]}
-              value={cycleViewLayout === 'mixed' ? 'mixed' : 'sections'}
-              onChange={(val) => onToggleCycleViewLayout(val)}
-            />
+        {(isLimpiezaList(currentView, currentList) || supportsEmergencyMode) && (
+          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {isLimpiezaList(currentView, currentList) && onToggleCycleViewLayout && (
+              <div style={{ maxWidth: 360 }}>
+                <AppleSegmentedControl<'sections' | 'mixed'>
+                  options={[
+                    { value: 'sections', label: 'Por frecuencias', icon: <Layers size={13} strokeWidth={2.4} /> },
+                    { value: 'mixed', label: 'Por estancias (continua)', icon: <House size={13} strokeWidth={2.4} /> }
+                  ]}
+                  value={cycleViewLayout === 'mixed' ? 'mixed' : 'sections'}
+                  onChange={(val) => onToggleCycleViewLayout(val)}
+                />
+              </div>
+            )}
+            {supportsEmergencyMode && onToggleEmergencyMode && (
+              <button
+                type="button"
+                data-testid="emergency-mode-toggle-btn"
+                aria-pressed={isEmergencyModeActive}
+                onClick={() => {
+                  HapticService.selection();
+                  onToggleEmergencyMode();
+                }}
+                style={{
+                  minHeight: 34,
+                  padding: '5px 11px',
+                  borderRadius: 999,
+                  border: `1px solid ${isEmergencyModeActive ? '#ff9500' : 'var(--border-subtle)'}`,
+                  background: isEmergencyModeActive ? 'rgba(255, 149, 0, 0.16)' : 'var(--bg-surface)',
+                  color: isEmergencyModeActive ? '#ff9500' : 'var(--text-primary)',
+                  fontSize: '0.78rem',
+                  fontWeight: 650,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <ShieldAlert size={13} strokeWidth={2.4} />
+                <span>{isEmergencyModeActive ? 'Plan de Emergencia activo' : 'Plan de Emergencia'}</span>
+              </button>
+            )}
           </div>
         )}
 

@@ -1,6 +1,6 @@
 import { validateJsonImport } from './importValidation';
 
-export type PersistedCollection = 'tasks' | 'lists' | 'cycles' | 'listSections';
+export type PersistedCollection = 'tasks' | 'lists' | 'cycles' | 'listSections' | 'customExercises';
 
 export interface SanitizedPersistedState {
   state: Record<string, unknown>;
@@ -48,6 +48,7 @@ export function sanitizePersistedCollections(input: unknown): SanitizedPersisted
   const lists = safeArray(state.lists, 'lists');
   const cycles = safeArray(state.cycles, 'cycles');
   const listSections = safeArray(state.listSections, 'listSections');
+  const customExercises = safeArray(state.customExercises, 'customExercises');
   return {
     state: {
       ...state,
@@ -55,6 +56,7 @@ export function sanitizePersistedCollections(input: unknown): SanitizedPersisted
       ...(lists === undefined ? {} : { lists }),
       ...(cycles === undefined ? {} : { cycles }),
       ...(listSections === undefined ? {} : { listSections }),
+      ...(customExercises === undefined ? {} : { customExercises }),
     },
     quarantined,
   };

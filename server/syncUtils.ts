@@ -62,3 +62,12 @@ export const sanitizePayload = (item: any) => {
   delete clean._is_dirty;
   return clean;
 };
+
+/** Detecta errores de Prisma/PostgreSQL por tabla o columna pendiente de migración. */
+export function isMissingTableError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  if (code === 'P2021' || code === 'P2022') return true;
+  const message = (err as { message?: unknown }).message;
+  return typeof message === 'string' && /does not exist|no such table/i.test(message);
+}

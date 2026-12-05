@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Pin, Check } from 'lucide-react';
 import { SMART_LISTS, SMART_LISTS_WITHOUT_COUNT } from '../../../constants/smartLists';
+import { hasTaskDragPayload, extractDraggedTaskId, handleSidebarTaskDrop } from '../../../utils/sidebarDrop';
 
 interface SmartListsGridProps {
   smartListVisibility: Record<string, boolean>;
@@ -51,6 +52,7 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
             const Icon = list.icon;
             const isActive = currentView === list.id;
           
+            const canAcceptDrop = ['smart_today', 'smart_flagged', 'smart_completed'].includes(list.id);
             return (
               <motion.div 
                 key={list.id}
@@ -59,7 +61,28 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
                 tabIndex={0}
                 aria-label={list.name}
                 aria-pressed={isActive}
+                data-task-drop-type={canAcceptDrop ? 'smart' : undefined}
+                data-task-drop-id={canAcceptDrop ? list.id : undefined}
                 className={`ios-smart-card ${isActive ? 'is-active' : ''}${SMART_LISTS_WITHOUT_COUNT.has(list.id) ? ' no-count' : ''}`}
+                onDragOver={(e) => {
+                  if (canAcceptDrop && hasTaskDragPayload(e)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    e.currentTarget.classList.add('sidebar-task-drop-over');
+                  }
+                }}
+                onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
+                onDrop={(e) => {
+                  e.currentTarget.classList.remove('sidebar-task-drop-over');
+                  if (!canAcceptDrop) return;
+                  const taskId = extractDraggedTaskId(e);
+                  if (taskId) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleSidebarTaskDrop(taskId, 'smart', list.id);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();

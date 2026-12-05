@@ -820,6 +820,15 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   border-radius: 8px;
 }
 
+/* Tarea arrastrada sobre cualquier destino de la barra lateral (listas, frecuencias, inteligentes, papelera). */
+.sidebar-task-drop-over,
+[data-task-drop-active='true'] {
+  outline: 2px solid var(--accent-primary, #007aff) !important;
+  outline-offset: -2px !important;
+  background: color-mix(in srgb, var(--accent-primary, #007aff) 14%, transparent) !important;
+  border-radius: 12px !important;
+}
+
 /* Mismo gesto para secciones arrastradas con el dedo (antes no tenía ningún indicador). */
 .group-header[data-section-drag-over='top'] {
   margin-top: 24px !important;
@@ -2994,6 +3003,31 @@ body.dark .stats-page .stat-card-hint {
 html.dark .section-head-period.is-done {
   color: #30d158;
 }
+.section-head-period.is-skipped {
+  color: #c97000;
+  min-width: 0;
+  white-space: normal;
+}
+[data-theme="dark"] .section-head-period.is-skipped,
+html.dark .section-head-period.is-skipped {
+  color: #ff9f0a;
+}
+.section-head-period.is-weekly {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.05));
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+[data-theme="dark"] .section-head-period.is-weekly,
+html.dark .section-head-period.is-weekly {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+  color: var(--text-secondary);
+}
 .section-head-dot {
   opacity: 0.6;
 }
@@ -3064,9 +3098,12 @@ html.dark .section-head-period.is-done {
   }
 }
 @media (hover: none), (pointer: coarse) {
-  .group-header[data-expanded="false"] .section-head-more,
-  .group-header .section-head[data-depth="nested"] .section-head-more {
-    display: none;
+  /* En pantallas táctiles, el botón de más opciones siempre es visible y accesible */
+  .group-header .section-head-more {
+    opacity: 0.8 !important;
+  }
+  .group-header .section-head-more:active {
+    opacity: 1 !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {

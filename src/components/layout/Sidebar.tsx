@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { hasTaskDragPayload, extractDraggedTaskId, handleSidebarTaskDrop } from '../../utils/sidebarDrop';
 import { 
   Plus,
   Trash2,
@@ -581,6 +582,25 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
             {/* Bandeja de entrada */}
             <motion.div 
               className={`ios-list-item ${currentView === 'list_inbox' ? 'active' : ''}`}
+              data-task-drop-type="list"
+              data-task-drop-id="inbox"
+              onDragOver={(e) => {
+                if (hasTaskDragPayload(e)) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  e.currentTarget.classList.add('sidebar-task-drop-over');
+                }
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+                const taskId = extractDraggedTaskId(e);
+                if (taskId) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSidebarTaskDrop(taskId, 'list', 'inbox');
+                }
+              }}
               onClick={() => onSelectView('list_inbox')}
               style={{ transition: 'background-color 150ms ease' }}
             >
@@ -655,6 +675,25 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
           <div className="ios-list-block">
             <motion.div 
               className={`ios-list-item ${currentView === 'TRASH' ? 'active' : ''}`}
+              data-task-drop-type="trash"
+              data-task-drop-id="trash"
+              onDragOver={(e) => {
+                if (hasTaskDragPayload(e)) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  e.currentTarget.classList.add('sidebar-task-drop-over');
+                }
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+                const taskId = extractDraggedTaskId(e);
+                if (taskId) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSidebarTaskDrop(taskId, 'trash', 'trash');
+                }
+              }}
               onClick={() => onSelectView('TRASH')}
               style={{ transition: 'background-color 150ms ease' }}
             >

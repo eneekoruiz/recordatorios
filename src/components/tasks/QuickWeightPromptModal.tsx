@@ -137,7 +137,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              {task.title}
+              {task.activeSubstitution?.substitutedTitle || task.title}
             </h3>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #8e8e93)' }}>
               {lastRecordedWeight !== null

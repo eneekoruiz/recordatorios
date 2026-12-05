@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../app.js';
 import type { AppContext } from '../context.js';
 import { preferencesEqualsFilter, publicPreferences, stripSecurity } from '../security.js';
-import { clientIdOf, isValidClientId, parseDeletedAt, sanitizePayload, scopedId, shouldApplyIncoming, toClientPayload } from '../syncUtils.js';
+import { clientIdOf, isMissingTableError, isValidClientId, parseDeletedAt, sanitizePayload, scopedId, shouldApplyIncoming, toClientPayload } from '../syncUtils.js';
 
 
 export function createSyncRouter(context: AppContext) {
@@ -102,6 +102,10 @@ export function createSyncRouter(context: AppContext) {
       const existing = byClientId.get(item.id);
       if (existing) {
         if (payload._hard_delete) {
+          if (!shouldApplyIncoming(payload, existing.payload)) {
+            stale.push(toClientPayload(userId, existing));
+            continue;
+          }
           ops.push(delegate.delete({ where: { id: existing.id } }));
           byClientId.delete(item.id);
           continue;
@@ -128,6 +132,72 @@ export function createSyncRouter(context: AppContext) {
     return { ops, stale };
   }
 
+  const ALLOWED_EX_GROUPS = new Set(['multiarticular', 'espalda', 'pecho', 'pierna', 'hombro', 'biceps', 'triceps', 'core']);
+
+  async function planCustomExerciseWrites(userId: string, rawItems: any) {
+    const items = (Array.isArray(rawItems) ? rawItems : []).filter(
+      (it) => it && typeof it === 'object' && isValidClientId(it.id)
+    );
+    if (items.length === 0) return { ops: [], stale: [] };
+    if (items.length > MAX_ITEMS_PER_COLLECTION) {
+      const err: any = new Error('Demasiados ejercicios personalizados en una sola petición');
+      err.status = 413;
+      throw err;
+    }
+    const clientIds = items.map((i) => i.id);
+    const existingRows = await prisma.customExercise.findMany({
+      where: { userId, id: { in: [...clientIds, ...clientIds.map((id) => scopedId(userId, id))] } },
+      select: { id: true, payload: true, deletedAt: true },
+    });
+    const byClientId = new Map<string, any>();
+    for (const row of existingRows) {
+      const cid = clientIdOf(userId, row.id);
+      if (!byClientId.has(cid) || row.id !== cid) byClientId.set(cid, row);
+    }
+
+    const ops: any[] = [];
+    const stale: any[] = [];
+    for (const item of items) {
+      const name = typeof item.name === 'string' ? item.name.trim().slice(0, 100) : '';
+      const rawGroup = typeof item.muscleGroup === 'string' ? item.muscleGroup.trim().toLowerCase() : '';
+      if (!name || !ALLOWED_EX_GROUPS.has(rawGroup)) continue;
+      const payload = sanitizePayload(item);
+      const deletedAt = parseDeletedAt(payload.deleted_at);
+      const cols = {
+        name,
+        muscleGroup: rawGroup,
+        isCompound: Boolean(item.isCompound) || rawGroup === 'multiarticular',
+        equipment: typeof item.equipment === 'string' && item.equipment.trim() ? item.equipment.trim().slice(0, 80) : null,
+        notes: typeof item.notes === 'string' && item.notes.trim() ? item.notes.trim().slice(0, 400) : null,
+        defaultSets: typeof item.defaultSets === 'number' && Number.isFinite(item.defaultSets) ? Math.round(item.defaultSets) : null,
+        defaultRestSec: typeof item.defaultRestSec === 'number' && Number.isFinite(item.defaultRestSec) ? Math.round(item.defaultRestSec) : null,
+        payload,
+        deletedAt,
+      };
+      const existing = byClientId.get(item.id);
+      if (existing) {
+        if (!shouldApplyIncoming(payload, existing.payload || {})) {
+          stale.push(toClientPayload(userId, existing));
+          continue;
+        }
+        ops.push(prisma.customExercise.update({ where: { id: existing.id }, data: cols }));
+        byClientId.set(item.id, { id: existing.id, payload, deletedAt });
+      } else {
+        if (deletedAt) continue;
+        const id = scopedId(userId, item.id);
+        ops.push(
+          prisma.customExercise.upsert({
+            where: { id },
+            update: cols,
+            create: { id, userId, ...cols },
+          })
+        );
+        byClientId.set(item.id, { id, payload, deletedAt });
+      }
+    }
+    return { ops, stale };
+  }
+
   router.post('/sync/push', apiLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
     const userId = req.user!.id;
     try {
@@ -139,6 +209,15 @@ export function createSyncRouter(context: AppContext) {
         const plan = await planCollectionWrites(model as any, userId, req.body?.[key]);
         transaction.push(...plan.ops);
         if (plan.stale.length) stale[key] = plan.stale;
+      }
+      if (Array.isArray(req.body?.customExercises)) {
+        try {
+          const exPlan = await planCustomExerciseWrites(userId, req.body.customExercises);
+          transaction.push(...exPlan.ops);
+          if (exPlan.stale.length) stale.customExercises = exPlan.stale;
+        } catch (err) {
+          if (!isMissingTableError(err)) throw err;
+        }
       }
 
       // El cliente nunca escribe los datos de seguridad (2FA, versión de sesión…): se descartan.
@@ -200,31 +279,67 @@ export function createSyncRouter(context: AppContext) {
 
     try {
       const changedSince = { userId, updatedAt: { gt: lastDate } };
-      const [userRecord, tasks, cycles, lists, listSections, activeTasks, activeLists, activeSections] =
+      const emptyOnMissingTable = (err: unknown) => {
+        if (isMissingTableError(err)) return [];
+        throw err;
+      };
+      const [userRecord, tasks, cycles, lists, listSections, customExercises, activeTasks, activeLists, activeSections, activeCustomExercises] =
         await Promise.all([
           prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } }),
           prisma.task.findMany({ where: changedSince }),
           prisma.cycle.findMany({ where: changedSince }),
           prisma.list.findMany({ where: changedSince, include: { sharedLinks: { select: { id: true } } } }),
           prisma.listSection.findMany({ where: changedSince }),
-          prisma.task.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
+          prisma.customExercise.findMany({ where: changedSince }).catch(emptyOnMissingTable),
+          prisma.task.findMany({ where: { userId, deletedAt: null }, select: { id: true, payload: true } }),
           prisma.list.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
           prisma.listSection.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
+          prisma.customExercise.findMany({ where: { userId, deletedAt: null }, select: { id: true } }).catch(emptyOnMissingTable),
         ]);
 
       const toClient = (rows: any[]) => rows.map((r: any) => toClientPayload(userId, r));
+      const toClientExercise = (rows: any[]) => rows.map((r: any) => ({
+        ...toClientPayload(userId, r),
+        name: r.name,
+        muscleGroup: r.muscleGroup,
+        isCompound: Boolean(r.isCompound),
+        equipment: r.equipment ?? undefined,
+        notes: r.notes ?? undefined,
+        defaultSets: r.defaultSets ?? undefined,
+        defaultRestSec: r.defaultRestSec ?? undefined,
+      }));
       const toIds = (rows: any[]) => rows.map((r: any) => clientIdOf(userId, r.id));
+      const listTaskCounts: Record<string, number> = {};
+      for (const r of activeTasks as any[]) {
+        const pl = r.payload && typeof r.payload === 'object' ? r.payload : null;
+        if (!pl || pl.deleted_at) continue;
+        const cat = typeof pl.categoryId === 'string' && pl.categoryId
+          ? pl.categoryId
+          : (typeof pl.category_id === 'string' && pl.category_id ? pl.category_id : null);
+        if (cat) listTaskCounts[cat] = (listTaskCounts[cat] || 0) + 1;
+      }
 
       res.json({
         tasks: toClient(tasks),
         cycles: toClient(cycles),
         lists: toClient(lists),
         listSections: toClient(listSections),
+        customExercises: toClientExercise(customExercises),
         activeTaskIds: toIds(activeTasks),
         activeListIds: toIds(activeLists),
         activeSectionIds: toIds(activeSections),
+        activeCustomExerciseIds: toIds(activeCustomExercises),
         preferences: publicPreferences(userRecord?.preferences),
         serverTime,
+        snapshot: {
+          isFull: lastToken === 0,
+          counts: {
+            tasks: activeTasks.length,
+            lists: activeLists.length,
+            listSections: activeSections.length,
+          },
+          listTaskCounts,
+        },
       });
     } catch (error: any) {
       console.error('Pull error:', error);

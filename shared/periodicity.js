@@ -113,11 +113,21 @@ export function getTaskPeriodicity(task, sections, lists) {
 }
 
 const CYCLE_BY_PERIODICITY = { day: 'cycle_day', week: 'cycle_week', month: 'cycle_month', year: 'cycle_year' };
+const CORE_CYCLE_ALIASES = {
+  cycle_day: 'cycle_day', day: 'cycle_day', daily: 'cycle_day', diario: 'cycle_day', diaria: 'cycle_day',
+  cycle_week: 'cycle_week', week: 'cycle_week', weekly: 'cycle_week', semanal: 'cycle_week',
+  cycle_month: 'cycle_month', month: 'cycle_month', monthly: 'cycle_month', mensual: 'cycle_month',
+  cycle_year: 'cycle_year', year: 'cycle_year', yearly: 'cycle_year', anual: 'cycle_year',
+};
 
 /** cycle_id canónico ('cycle_day', 'cycle_week'…) deducido o explícito. */
 export function getEffectiveCycleId(task, sections, lists) {
   const secId = task.sectionId || task.section_id;
   if (secId && (secId.includes('aburr') || secId === 'sec_quehaceres_te_aburres')) return null;
+  // Si la tarea tiene un ciclo personalizado explícito (ej. cycle_cada_2_dias), preservarlo
+  if (task.cycle_id && !CORE_CYCLE_ALIASES[task.cycle_id.toLowerCase()]) {
+    return task.cycle_id;
+  }
   const p = getTaskPeriodicity(task, sections, lists);
   if (p) return CYCLE_BY_PERIODICITY[p];
   if (task.cycle_id) return task.cycle_id;

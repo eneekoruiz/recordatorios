@@ -8,7 +8,7 @@ import {
   getPeriodicityFromPrefix
 } from '../utils/sectionRoutine';
 import { normalizeTaskPrices } from '../utils/priceExtractor';
-import { ensureLimpiezaSections, getRoomForCleaningTask, isCaducidadesList, isQueHeHechoList } from '../utils/specialLists';
+import { ensureLimpiezaSections, getRoomForCleaningTask } from '../utils/specialLists';
 import { semanticKey, normalizeTitle } from '../utils/taskDeduplication';
 import { runContentMigrations } from '../utils/contentMigrations';
 import type { TaskItem } from '../models/Task';
@@ -16,16 +16,49 @@ import { createDefaultGymRoutine, ensureAllGymRoutinesExist } from '../utils/gym
 import { planGymRestsForSection } from '../utils/gymRests';
 import { getStartOfWeek, getStartOfNextWeek } from '../services/TaskService';
 
-export function useDataHygiene(hasHydrated: boolean): boolean {
+export function planCompraTaskNormalization(
+  t: TaskItem,
+  compraListId: string,
+  nowIso: string = new Date().toISOString()
+): TaskItem | null {
+  let targetSec: string | undefined;
+  let targetCycle: string | undefined;
+  if (t.sectionId === 'compra_cuanto_antes' || t.sectionId === 'sec_compra_cuanto_antes') {
+    targetSec = `sec_${compraListId}_cuanto_antes`;
+  } else if (t.sectionId === 'compra_wish_list' || t.sectionId === 'sec_compra_wish_list') {
+    targetSec = `sec_${compraListId}_wish_list`;
+  } else if (t.sectionId === 'compra_mensual' || t.sectionId === 'sec_compra_mensual' || t.sectionId === 'sec_compra_mensuales') {
+    targetSec = `sec_${compraListId}_mensuales`;
+    targetCycle = 'cycle_month';
+  } else if (t.sectionId === 'compra_anual' || t.sectionId === 'sec_compra_anual' || t.sectionId === 'sec_compra_anuales') {
+    targetSec = `sec_${compraListId}_anuales`;
+    targetCycle = 'cycle_year';
+  }
+  if (!targetSec) return null;
+  if (targetSec === t.sectionId && (!targetCycle || t.cycle_id === targetCycle)) {
+    return null;
+  }
+  return {
+    ...t,
+    sectionId: targetSec,
+    ...(targetCycle ? { cycle_id: targetCycle } : {}),
+    updated_at: nowIso,
+    _is_dirty: true,
+  };
+}
+
+export function useDataHygiene(hasHydrated: boolean, canSeedDefaults = true): boolean {
   const [isDone, setIsDone] = useState(false);
   const initDoneRef = useRef(false);
+  const seededAfterSyncRef = useRef(false);
   useEffect(() => {
-    if (!hasHydrated) return;
-    if (initDoneRef.current) {
+    if (!hasHydrated || !canSeedDefaults) return;
+    if (initDoneRef.current && seededAfterSyncRef.current) {
       setIsDone(true);
       return;
     }
     initDoneRef.current = true;
+    seededAfterSyncRef.current = true;
     const state = useAppStore.getState();
     const lists = state.lists;
 
@@ -92,6 +125,9 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
       }
     });
 
+    const parentIdsWithActiveChildren = new Set<string>(
+      activeTasks.map((t: any) => t.parentId).filter((pid: any): pid is string => typeof pid === 'string' && pid.length > 0)
+    );
     const targetCategories = ['care', 'limpieza', 'compra', 'quehaceres'];
     for (const cat of targetCategories) {
       // Re-filter active tasks after pruning known redundant items
@@ -119,6 +155,7 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
               else if (sec.includes('mensu')) s += 40;
               else if (sec.includes('anual')) s += 20;
 
+              if (parentIdsWithActiveChildren.has(p.id)) s += 200;
               if (p.status === 'completed') s += 100;
               if (p.notes || (p.description && p.description.length > 15)) s += 50;
               if (p.parentId) s += 40;
@@ -137,7 +174,9 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
           });
           const duplicates = items.slice(1);
           duplicates.forEach(dup => {
-            state.deleteTask(dup.id);
+            if (!parentIdsWithActiveChildren.has(dup.id)) {
+              state.deleteTask(dup.id);
+            }
           });
         }
       }
@@ -156,38 +195,24 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
         { id: 'quehaceres', name: 'Quehaceres', color: '#ff9500', icon: 'check-square' },
         { id: 'care', name: 'Care', color: '#af52de', icon: 'heart' },
       ];
-      initial.forEach((l) => state.addList({ ...l, updated_at: EPOCH }));
-      state.addListSection({ id: 'sec_limpieza_diaria', listId: 'limpieza', name: 'Diarias', order: 0, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_limpieza_semanal', listId: 'limpieza', name: 'Semanales', order: 1, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_limpieza_mensual', listId: 'limpieza', name: 'Mensuales', order: 2, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_limpieza_anual', listId: 'limpieza', name: 'Anuales', order: 3, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_quehaceres_diarias', listId: 'quehaceres', name: 'Diarias', order: 0, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_quehaceres_semanales', listId: 'quehaceres', name: 'Semanales', order: 1, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_quehaceres_mensuales', listId: 'quehaceres', name: 'Mensuales', order: 2, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_quehaceres_anuales', listId: 'quehaceres', name: 'Anuales', order: 3, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_care_diarias', listId: 'care', name: 'Diarias', order: 0, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_care_semanales', listId: 'care', name: 'Semanales', order: 1, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_care_mensuales', listId: 'care', name: 'Mensuales', order: 2, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_care_anuales', listId: 'care', name: 'Anuales', order: 3, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_compras_diarias', listId: 'compras', name: 'Diarias', order: 0, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_compras_semanales', listId: 'compras', name: 'Semanales', order: 1, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_compras_mensuales', listId: 'compras', name: 'Mensuales', order: 2, updated_at: EPOCH });
-      state.addListSection({ id: 'sec_compras_anuales', listId: 'compras', name: 'Anuales', order: 3, updated_at: EPOCH });
+      initial.forEach((l) => state.addList({ ...l, updated_at: EPOCH, _is_dirty: false }));
+      state.addListSection({ id: 'sec_limpieza_diaria', listId: 'limpieza', name: 'Diarias', order: 0, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_limpieza_semanal', listId: 'limpieza', name: 'Semanales', order: 1, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_limpieza_mensual', listId: 'limpieza', name: 'Mensuales', order: 2, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_limpieza_anual', listId: 'limpieza', name: 'Anuales', order: 3, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_quehaceres_diarias', listId: 'quehaceres', name: 'Diarias', order: 0, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_quehaceres_semanales', listId: 'quehaceres', name: 'Semanales', order: 1, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_quehaceres_mensuales', listId: 'quehaceres', name: 'Mensuales', order: 2, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_quehaceres_anuales', listId: 'quehaceres', name: 'Anuales', order: 3, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_care_diarias', listId: 'care', name: 'Diarias', order: 0, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_care_semanales', listId: 'care', name: 'Semanales', order: 1, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_care_mensuales', listId: 'care', name: 'Mensuales', order: 2, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_care_anuales', listId: 'care', name: 'Anuales', order: 3, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_compras_diarias', listId: 'compras', name: 'Diarias', order: 0, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_compras_semanales', listId: 'compras', name: 'Semanales', order: 1, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_compras_mensuales', listId: 'compras', name: 'Mensuales', order: 2, updated_at: EPOCH, _is_dirty: false });
+      state.addListSection({ id: 'sec_compras_anuales', listId: 'compras', name: 'Anuales', order: 3, updated_at: EPOCH, _is_dirty: false });
     } else {
-      // Limpiar listas de plantilla que quedaron vacías (caducidades, que_he_hecho, primeros_pasos) si no tienen tareas y no están ancladas
-      lists.forEach(l => {
-        if (!l || l.isPinned) return;
-        const isTemplate = l.id === 'caducidades' || l.id === 'que_he_hecho' || l.id === 'primeros_pasos' ||
-          isCaducidadesList(l.id, l) || isQueHeHechoList(l.id, l) ||
-          l.specialType === 'caducidades' || l.specialType === 'que_he_hecho';
-        if (isTemplate) {
-          const hasTasks = Object.values(state.tasks || {}).some((t: any) => !t.deleted_at && (t.categoryId === l.id || t.category_id === l.id || t.listId === l.id));
-          if (!hasTasks) {
-            state.deleteList(l.id);
-          }
-        }
-      });
-
       // Secciones de listas unificadas
       const sections = state.listSections || [];
 
@@ -271,26 +296,30 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
         });
       }
 
-      // Asegurar que Care esté presente como lista de rutinas de cuidado personal (facial, corporal, higiene)
-      const careList = lists.find(l => l.id === 'care' || (l.name || '').toLowerCase() === 'care' || (l.name || '').toLowerCase() === 'skincare' || (l.name || '').toLowerCase() === 'cuidado personal');
+      // Asegurar que Bienestar (Care) esté presente como lista de rutinas de cuidado personal (facial, corporal, higiene, bienestar)
+      const careList = lists.find(l => l.id === 'care' || (l.name || '').toLowerCase() === 'care' || (l.name || '').toLowerCase() === 'bienestar' || (l.name || '').toLowerCase() === 'skincare' || (l.name || '').toLowerCase() === 'cuidado personal');
       const careListId = careList ? careList.id : 'care';
       if (!careList) {
         state.addList({
           id: 'care',
-          name: 'Care',
+          name: 'Bienestar',
           color: '#af52de',
           icon: 'heart',
           isFolder: false,
+          listType: 'routines',
           updated_at: EPOCH
         });
+      } else if (careList.name === 'Care') {
+        state.updateList(careList.id, { name: 'Bienestar' });
       }
 
-      // Secciones unificadas para Care
+      // Secciones unificadas para Bienestar (Care)
       const careSections = [
-        { id: `sec_${careListId}_diarias`, name: 'Diarias', order: 0, root: 'diari' },
-        { id: `sec_${careListId}_semanales`, name: 'Semanales', order: 1, root: 'seman' },
-        { id: `sec_${careListId}_mensuales`, name: 'Mensuales', order: 2, root: 'mensu' },
-        { id: `sec_${careListId}_anuales`, name: 'Anuales', order: 3, root: 'anual' },
+        { id: `sec_${careListId}_habitos_vitales`, name: 'Hábitos vitales', order: 0, root: 'vital' },
+        { id: `sec_${careListId}_diarias`, name: 'Diarias', order: 1, root: 'diari' },
+        { id: `sec_${careListId}_semanales`, name: 'Semanales', order: 2, root: 'seman' },
+        { id: `sec_${careListId}_mensuales`, name: 'Mensuales', order: 3, root: 'mensu' },
+        { id: `sec_${careListId}_anuales`, name: 'Anuales', order: 4, root: 'anual' },
       ];
       careSections.forEach(cSec => {
         if (!sections.some(s => s.listId === careListId && (s.name || '').toLowerCase().includes(cSec.root))) {
@@ -864,36 +893,9 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
             });
           }
         } else if (t.categoryId === 'compra' || t.categoryId === 'compras') {
-          if (t.sectionId === 'compra_cuanto_antes' || t.sectionId === 'sec_compra_cuanto_antes') {
-            state.updateTaskRaw({
-              ...t,
-              sectionId: `sec_${compraListId}_cuanto_antes`,
-              updated_at: new Date().toISOString(),
-              _is_dirty: true
-            });
-          } else if (t.sectionId === 'compra_wish_list' || t.sectionId === 'sec_compra_wish_list') {
-            state.updateTaskRaw({
-              ...t,
-              sectionId: `sec_${compraListId}_wish_list`,
-              updated_at: new Date().toISOString(),
-              _is_dirty: true
-            });
-          } else if (t.sectionId === 'compra_mensual' || t.sectionId === 'sec_compra_mensual' || t.sectionId === 'sec_compra_mensuales') {
-            state.updateTaskRaw({
-              ...t,
-              sectionId: `sec_${compraListId}_mensuales`,
-              cycle_id: 'cycle_month',
-              updated_at: new Date().toISOString(),
-              _is_dirty: true
-            });
-          } else if (t.sectionId === 'compra_anual' || t.sectionId === 'sec_compra_anual' || t.sectionId === 'sec_compra_anuales') {
-            state.updateTaskRaw({
-              ...t,
-              sectionId: `sec_${compraListId}_anuales`,
-              cycle_id: 'cycle_year',
-              updated_at: new Date().toISOString(),
-              _is_dirty: true
-            });
+          const patched = planCompraTaskNormalization(t, compraListId);
+          if (patched) {
+            state.updateTaskRaw(patched);
           }
         }
       });
@@ -1140,6 +1142,6 @@ export function useDataHygiene(hasHydrated: boolean): boolean {
     runContentMigrations(state);
     state.cleanupDataHygiene();
     setIsDone(true);
-  }, [hasHydrated]);
-  return isDone;
+  }, [hasHydrated, canSeedDefaults]);
+  return !canSeedDefaults ? hasHydrated : isDone;
 }

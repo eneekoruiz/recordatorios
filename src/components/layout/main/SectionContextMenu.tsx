@@ -11,6 +11,7 @@ import {
   ArrowDown,
   CheckCheck,
   RotateCcw,
+  SkipForward,
   ArrowUpDown,
   FolderInput,
   ChevronRight,
@@ -22,9 +23,12 @@ import {
   Layers
 } from 'lucide-react';
 import { SpotlightBackdrop, type SpotlightRect } from '../../ui/SpotlightBackdrop';
+import { confirmDialog } from '../../ui/confirmDialog';
 import { HapticService } from '../../../services/HapticService';
 import { useFitMenuInViewport } from '../../../hooks/useFitMenuInViewport';
 import type { CustomList, ListSection } from '../../../models/Task';
+import { buildAllMoveDestinations } from '../../../utils/taskMove';
+import { formatSectionTitle } from '../../../utils/sectionRoutine';
 
 export interface SectionMenuState {
   open: boolean;
@@ -59,12 +63,16 @@ export interface SectionContextMenuProps {
   taskCount?: number;
   allCompleted?: boolean;
   onToggleAllCompleted?: () => void;
+  allSkipped?: boolean;
+  onToggleSkipSection?: () => void;
+  periodicityLabel?: string;
   onDuplicateSection?: () => void;
   onEmptySection?: () => void;
   onSortTasks?: (criteria: 'priority' | 'dueDate' | 'title') => void;
   onMoveAllTasks?: (targetListId: string, targetSectionId?: string) => void;
   lists?: CustomList[];
   sections?: ListSection[];
+  currentListId?: string;
 }
 
 function SubmenuHeader({ title, onBack }: { title: string; onBack: () => void }) {
@@ -112,12 +120,16 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
   taskCount = 0,
   allCompleted = false,
   onToggleAllCompleted,
+  allSkipped = false,
+  onToggleSkipSection,
+  periodicityLabel,
   onDuplicateSection,
   onEmptySection,
   onSortTasks,
   onMoveAllTasks,
   lists = [],
   sections = [],
+  currentListId,
 }) => {
   const [currentSubmenu, setCurrentSubmenu] = useState<'main' | 'sort' | 'move_tasks'>('main');
   const pendingCount = sectionMenu.pendingTaskCount ?? taskCount;
@@ -285,58 +297,45 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <SubmenuHeader title="Mover tareas a..." onBack={() => setCurrentSubmenu('main')} />
             <div className="ios-dropdown-divider" />
-            <div style={{ maxHeight: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2, padding: '2px 0' }}>
-              {/* Secciones en la lista actual */}
-              {sections && sections.filter(s => s.id !== sectionMenu.sectionId && !s.deleted_at).length > 0 && (
-                <>
-                  <div style={{ padding: '4px 10px 2px', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-tertiary)', }}>
-                    En esta lista
-                  </div>
-                  {sections
-                    .filter(s => s.id !== sectionMenu.sectionId && !s.deleted_at)
+            <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2, padding: '2px 0' }}>
+              {buildAllMoveDestinations(lists, sections, currentListId).map(group => (
+                <div key={group.listId} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <button
+                    type="button"
+                    className="ios-dropdown-item"
+                    onClick={() => {
+                      HapticService.impact('medium');
+                      onMoveAllTasks?.(group.listId, undefined);
+                      onClose();
+                    }}
+                    style={{ gap: 8, fontWeight: 600 }}
+                  >
+                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {group.listName}{group.isCurrentList ? ' (actual)' : ''}
+                    </span>
+                  </button>
+                  {group.sections
+                    .filter(sec => sec.sectionId && sec.sectionId !== sectionMenu.sectionId)
                     .map(sec => (
                       <button
-                        key={sec.id}
+                        key={sec.key}
                         type="button"
                         className="ios-dropdown-item"
                         onClick={() => {
                           HapticService.impact('medium');
-                          onMoveAllTasks?.(sec.listId, sec.id);
+                          onMoveAllTasks?.(group.listId, sec.sectionId || undefined);
                           onClose();
                         }}
-                        style={{ gap: 8 }}
+                        style={{ gap: 8, paddingLeft: sec.isChild ? 28 : 20 }}
                       >
-                        <Layers size={15} color="var(--accent-primary)" />
+                        <Layers size={14} color="var(--accent-primary)" />
                         <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {sec.name}
+                          {formatSectionTitle(sec.label)}
                         </span>
                       </button>
                     ))}
-                  <div className="ios-dropdown-divider" />
-                </>
-              )}
-
-              {/* Otras listas disponibles */}
-              <div style={{ padding: '4px 10px 2px', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-tertiary)', }}>
-                Otras listas
-              </div>
-              {lists?.map(l => (
-                <button
-                  key={l.id}
-                  type="button"
-                  className="ios-dropdown-item"
-                  onClick={() => {
-                    HapticService.impact('medium');
-                    onMoveAllTasks?.(l.id, undefined);
-                    onClose();
-                  }}
-                  style={{ gap: 8 }}
-                >
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: l.color || 'var(--accent-primary)', flexShrink: 0 }} />
-                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {l.name}
-                  </span>
-                </button>
+                </div>
               ))}
             </div>
           </div>
@@ -419,6 +418,40 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                 )}
               </button>
             )}
+
+            {onToggleSkipSection && taskCount > 0 && (() => {
+              const isCategoryHeader = !sectionMenu.sectionId && Boolean(sectionMenu.category);
+              const skipLabel = isCategoryHeader
+                ? `Omitir toda la rutina ${periodicityLabel ? `de ${periodicityLabel}` : 'de hoy'} (${pendingCount === 1 ? '1 pendiente' : `${pendingCount} pendientes`})`
+                : `Omitir ${periodicityLabel || 'sección'} (${pendingCount === 1 ? '1 pendiente' : `${pendingCount} pendientes`})`;
+              const undoSkipLabel = isCategoryHeader
+                ? `Reactivar toda la rutina (${taskCount})`
+                : `Deshacer omisión (${taskCount})`;
+
+              return (
+                <button
+                  type="button"
+                  className="ios-dropdown-item"
+                  onClick={() => {
+                    HapticService.impact('medium');
+                    onClose();
+                    onToggleSkipSection();
+                  }}
+                >
+                  {allSkipped ? (
+                    <>
+                      <RotateCcw size={16} color="#FF9500" />
+                      <span>{undoSkipLabel}</span>
+                    </>
+                  ) : (
+                    <>
+                      <SkipForward size={16} color="#FF9500" />
+                      <span>{skipLabel}</span>
+                    </>
+                  )}
+                </button>
+              );
+            })()}
 
             {onAddTask && (
               <button 
@@ -509,10 +542,19 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                     type="button"
                     className="ios-dropdown-item"
                     style={{ color: '#FF9500' }}
-                    onClick={() => { onClose(); onEmptySection(); }}
+                    onClick={async () => {
+                      onClose();
+                      const ok = await confirmDialog({
+                        title: `¿Vaciar sección «${sectionMenu.sectionName || 'Sección'}»?`,
+                        message: `Se moverán ${taskCount} recordatorios a la papelera. La sección se mantendrá intacta.`,
+                        confirmText: 'Vaciar sección',
+                        tone: 'danger',
+                      });
+                      if (ok) onEmptySection();
+                    }}
                   >
                     <Eraser size={16} color="#FF9500" />
-                    <span>Vaciar sección</span>
+                    <span>Vaciar sección…</span>
                   </button>
                 )}
 

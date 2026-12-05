@@ -402,14 +402,15 @@ export function isRoutineList(listIdOrView?: string | null, list?: CustomList | 
   if (list?.listType) return list.listType === 'routines';
   if (!listIdOrView && !list) return false;
   const cleanId = (listIdOrView || '').replace(/^list_/, '').toLowerCase();
-  if (cleanId === 'limpieza' || cleanId === 'quehaceres' || cleanId === 'care') return true;
+  if (cleanId === 'limpieza' || cleanId === 'quehaceres' || cleanId === 'care' || cleanId === 'bienestar') return true;
   if (list) {
-    if (list.id === 'limpieza' || list.id === 'quehaceres' || list.id === 'care') return true;
+    if (list.id === 'limpieza' || list.id === 'quehaceres' || list.id === 'care' || list.id === 'bienestar') return true;
     const cleanName = (list.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (
       cleanName.includes('limpieza') ||
       cleanName.includes('quehacer') ||
       cleanName.includes('care') ||
+      cleanName.includes('bienestar') ||
       cleanName.includes('cuidado') ||
       cleanName.includes('skincare') ||
       cleanName.includes('rutina') ||

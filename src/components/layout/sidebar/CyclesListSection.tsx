@@ -7,6 +7,7 @@ import { confirmDialog } from '../../ui/confirmDialog';
 import { isCompletedInCurrentPeriod } from '../../../services/TaskService';
 import { getCycleIcon } from '../../../constants/icons';
 import { getEffectiveCycleId } from '../../../utils/sectionRoutine';
+import { hasTaskDragPayload, extractDraggedTaskId, handleSidebarTaskDrop } from '../../../utils/sidebarDrop';
 import type { CustomCycle, TaskItem } from '../../../models/Task';
 
 interface CyclesListSectionProps {
@@ -217,7 +218,27 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
               key={cycle.id}
               data-view-id={cycle.id}
               data-testid={`cycle-item-${cycle.id}`}
+              data-task-drop-type="cycle"
+              data-task-drop-id={cycle.id}
               className={`ios-list-item ${isActive ? 'active' : ''}`}
+              onDragOver={(e) => {
+                if (hasTaskDragPayload(e)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.dataTransfer.dropEffect = 'move';
+                  e.currentTarget.classList.add('sidebar-task-drop-over');
+                }
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+                const taskId = extractDraggedTaskId(e);
+                if (taskId) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSidebarTaskDrop(taskId, 'cycle', cycle.id);
+                }
+              }}
               style={{ position: 'relative', opacity: isEditCyclesMode && !isVisible ? 0.5 : 1, transition: 'background-color 150ms ease' }}
             >
               <div 

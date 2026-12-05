@@ -22,6 +22,8 @@ import type { CustomList } from '../../../models/Task';
 import { confirmDialog } from '../../ui/confirmDialog';
 import { shareList, unshareList } from '../../../services/ShareService';
 import { getListIcon, getSuggestedListIconAndColor } from '../../../constants/icons';
+import { calculateWeeklyActivityDays } from '../../../utils/routineWeeklyCompletions';
+import { hasTaskDragPayload, extractDraggedTaskId, handleSidebarTaskDrop } from '../../../utils/sidebarDrop';
 
 // Menú contextual de escritorio: ancho suficiente para las etiquetas largas y
 // posición que nunca se sale por abajo de la ventana.
@@ -67,6 +69,23 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
   const removeList = useAppStore((state) => state.removeList);
   const updateList = useAppStore((state) => state.updateList);
   const reorderLists = useAppStore((state) => state.reorderLists);
+  const tasks = useAppStore((state) => state.tasks);
+
+  const weeklyActivityByList = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    const taskList = Object.values(tasks);
+    lists.forEach(l => {
+      if (l.isFolder) return;
+      const matchingTasks = taskList.filter(t => t.categoryId === l.id && !t.deleted_at);
+      if (matchingTasks.length > 0) {
+        const activity = calculateWeeklyActivityDays(matchingTasks);
+        if (activity.badgeLabel) {
+          map[l.id] = activity.badgeLabel;
+        }
+      }
+    });
+    return map;
+  }, [tasks, lists]);
   
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -211,7 +230,34 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
             <motion.div 
               data-list-id={list.id}
               data-list-name={list.name}
+              data-task-drop-type={list.isFolder ? undefined : 'list'}
+              data-task-drop-id={list.isFolder ? undefined : list.id}
               className={`ios-list-item ${isActive ? 'active' : ''}`}
+              onDragOver={(e) => {
+                if (hasTaskDragPayload(e)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (list.isFolder) {
+                    if (!isExpanded) setExpanded(p => ({ ...p, [list.id]: true }));
+                    return;
+                  }
+                  e.dataTransfer.dropEffect = 'move';
+                  e.currentTarget.classList.add('sidebar-task-drop-over');
+                }
+              }}
+              onDragLeave={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+              }}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('sidebar-task-drop-over');
+                if (list.isFolder) return;
+                const taskId = extractDraggedTaskId(e);
+                if (taskId) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSidebarTaskDrop(taskId, 'list', list.id);
+                }
+              }}
               drag={!isMobile || isEditMode}
               dragSnapToOrigin={true}
               whileDrag={{ scale: 1.02, zIndex: 999, boxShadow: '0 8px 24px rgba(0,0,0,0.3)', backgroundColor: 'var(--bg-elevated, #2c2c2e)', cursor: 'grabbing' }}
@@ -446,7 +492,24 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                 {list.isShared && <span className="subtitle">Esta lista es compartida.</span>}
               </div>
               
-              <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0, marginLeft: 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, marginLeft: 'auto' }}>
+                {weeklyActivityByList[list.id] && (
+                  <span
+                    className="list-weekly-badge"
+                    title={`${weeklyActivityByList[list.id]} días activos esta semana`}
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 650,
+                      color: 'var(--text-secondary)',
+                      background: 'var(--bg-hover, rgba(0, 0, 0, 0.05))',
+                      padding: '1px 5px',
+                      borderRadius: 4,
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
+                    {weeklyActivityByList[list.id]}
+                  </span>
+                )}
                 {getTaskCount && !list.isFolder && <span className="count">{getTaskCount(list.id) || 0}</span>}
 
                 {!isMobile && !isEditMode && (
