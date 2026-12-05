@@ -119,11 +119,16 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
     };
   }, [task?.id]);
 
+  const [prevTimerKey, setPrevTimerKey] = useState(timerKey);
+  if (prevTimerKey !== timerKey) {
+    setPrevTimerKey(timerKey);
+    setDurationProposal(null);
+  }
+
   useEffect(() => {
     activeElapsedRef.current = 0;
     currentSetWorkSecondsRef.current = 0;
     completedSetsWorkDurationsRef.current = [];
-    setDurationProposal(null);
   }, [timerKey]);
 
   // Manejo del temporizador (trabajo y descanso)

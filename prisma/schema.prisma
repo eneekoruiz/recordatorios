@@ -21,6 +21,7 @@ model User {
   pushSubscriptions PushSubscription[]
   channelLinks      ChannelLink[]
   customExercises   CustomExercise[]
+  backupSnapshots   UserBackupSnapshot[]
   createdAt         DateTime      @default(now())
 }
 
@@ -162,4 +163,22 @@ model CustomExercise {
   @@index([userId, muscleGroup])
   @@index([userId, updatedAt])
   @@index([userId, deletedAt])
+}
+
+// Copias de seguridad automáticas por usuario (diarias, pre-borrado masivo, manuales y pre-restauración).
+model UserBackupSnapshot {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason       String
+  summary      String?
+  contentHash  String
+  taskCount    Int
+  listCount    Int
+  sectionCount Int
+  payload      Json
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, reason, createdAt])
 }

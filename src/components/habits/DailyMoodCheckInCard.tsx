@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HeartPulse, Sparkles, Check, Edit3, BatteryCharging, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
@@ -54,6 +54,8 @@ export const DailyMoodCheckInCard: React.FC<{ referenceDate?: Date }> = ({ refer
   });
 
   const todayRecord = history[dateStr];
+  const syncKey = `${dateStr}|${todayRecord?.timestamp ?? 'empty'}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
 
   const [selectedMood, setSelectedMood] = useState<MoodType | null>(todayRecord?.mood || null);
   const [selectedEnergy, setSelectedEnergy] = useState<number>(todayRecord?.energy || 3);
@@ -61,7 +63,8 @@ export const DailyMoodCheckInCard: React.FC<{ referenceDate?: Date }> = ({ refer
   const [selectedTags, setSelectedTags] = useState<string[]>(todayRecord?.tags || []);
   const [isEditing, setIsEditing] = useState<boolean>(!todayRecord);
 
-  useEffect(() => {
+  if (prevSyncKey !== syncKey) {
+    setPrevSyncKey(syncKey);
     if (todayRecord) {
       setSelectedMood(todayRecord.mood);
       setSelectedEnergy(todayRecord.energy);
@@ -75,7 +78,7 @@ export const DailyMoodCheckInCard: React.FC<{ referenceDate?: Date }> = ({ refer
       setSelectedTags([]);
       setIsEditing(true);
     }
-  }, [dateStr, todayRecord]);
+  }
 
   // Find task "Registrar estado diario"
   const estadoTask = useMemo(() => {

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { AppContext } from '../context.js';
 import { planNotifications } from '../notifications.js';
 import { toClientPayload } from '../syncUtils.js';
+import { createUserBackupSnapshot, runDailyBackupSweep } from '../services/backupService.js';
 
 
 const CRON_LEASE_KEY = 'notify';
@@ -221,7 +222,15 @@ export function createCronRouter(context: AppContext) {
           console.error('Cron timers error:', error);
         }
       }
-      res.json({ subscriptions: subscriptions.length, sent, removed });
+      let backupSummary = { usersChecked: 0, snapshotsCreated: 0 };
+      if (!leaseLost) {
+        try {
+          backupSummary = await runDailyBackupSweep(prisma, CRON_CONCURRENCY);
+        } catch (backupErr) {
+          console.error('Daily backup sweep error:', backupErr);
+        }
+      }
+      res.json({ subscriptions: subscriptions.length, sent, removed, backups: backupSummary });
     } catch (error) {
       console.error('Cron notify error:', error);
       res.status(500).json({ error: 'No se pudieron enviar los avisos' });
@@ -235,18 +244,52 @@ export function createCronRouter(context: AppContext) {
     }
   });
 
-  // Tarea programada mensual (Vercel Cron día 1 de cada mes): purga registros soft-deleted > 30 días
-  // y leases/rateLimits caducados para no saturar el almacenamiento ni los límites de Neon.
+  // Copia de seguridad diaria bajo demanda o mediante cron dedicado.
+  router.all('/cron/backup', async (req: express.Request, res: express.Response) => {
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret || !safeEqual(req.headers['authorization'] || '', `Bearer ${cronSecret}`)) {
+      return res.status(401).json({ error: 'No autorizado' });
+    }
+    try {
+      const summary = await runDailyBackupSweep(prisma, CRON_CONCURRENCY);
+      res.json({ ok: true, ...summary });
+    } catch (error) {
+      console.error('Cron backup error:', error);
+      res.status(500).json({ error: 'Error creando copias de seguridad diarias' });
+    }
+  });
+
+  // Tarea programada mensual (Vercel Cron día 1 de cada mes): purga registros soft-deleted > 90 días
+  // tras asegurar una copia de seguridad previa si hay >=5 tareas a purgar.
   router.all('/cron/cleanup', async (req: express.Request, res: express.Response) => {
     const cronSecret = process.env.CRON_SECRET;
     if (!cronSecret || !safeEqual(req.headers['authorization'] || '', `Bearer ${cronSecret}`)) {
       return res.status(401).json({ error: 'No autorizado' });
     }
 
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
     const now = new Date();
 
     try {
+      const candidates = await prisma.task.findMany({
+        where: { deletedAt: { lte: cutoff } },
+        select: { userId: true },
+      });
+      const countsByUser = new Map<string, number>();
+      for (const row of candidates) {
+        countsByUser.set(row.userId, (countsByUser.get(row.userId) || 0) + 1);
+      }
+      for (const [uid, count] of countsByUser.entries()) {
+        if (count >= 5) {
+          try {
+            await createUserBackupSnapshot(prisma, uid, 'pre_cleanup', {
+              summary: `Copia previa a limpieza mensual (${count} tareas en papelera >90d)`,
+            });
+          } catch (backupErr) {
+            console.error(`Pre-cleanup backup error for ${uid}:`, backupErr);
+          }
+        }
+      }
       const [deletedTasks, deletedCycles, deletedSections, deletedLists, expiredRateLimits, expiredLeases] =
         await prisma.$transaction([
           prisma.task.deleteMany({ where: { deletedAt: { lte: cutoff } } }),

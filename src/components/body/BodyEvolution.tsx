@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Scale, Plus, TrendingDown, TrendingUp, Minus, Trash2, Edit2, Activity } from 'lucide-react';
 import { HapticService } from '../../services/HapticService';
 import {
@@ -11,14 +11,10 @@ import {
 import { BodyMetricModal } from './BodyMetricModal';
 
 export const BodyEvolution: React.FC = () => {
-  const [metrics, setMetrics] = useState<BodyMetricEntry[]>([]);
+  const [metrics, setMetrics] = useState<BodyMetricEntry[]>(() => loadBodyMetrics());
   const [selectedField, setSelectedField] = useState<BodyMetricField>('weight');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<BodyMetricEntry | null>(null);
-
-  useEffect(() => {
-    setMetrics(loadBodyMetrics());
-  }, []);
 
   const sortedChronological = useMemo(() => {
     return [...metrics].sort((a, b) => a.date.localeCompare(b.date));

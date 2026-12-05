@@ -966,12 +966,11 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         width: 36,
                         height: 36,
                         borderRadius: 10,
-                        background: 'linear-gradient(135deg, #10a37f, #0d8a6a)',
-                        color: '#fff',
+                        background: 'var(--accent-green)',
+                        color: '#ffffff',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        boxShadow: '0 2px 8px rgba(16, 163, 127, 0.25)'
                       }}
                     >
                       <Bot size={20} />

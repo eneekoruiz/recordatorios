@@ -1,15 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Sparkles } from 'lucide-react';
+import { Check, Heart } from 'lucide-react';
 import { HapticService } from '../../services/HapticService';
-
-export interface MoodEntry {
-  date: string;
-  score: number;
-  label: string;
-  factors: string[];
-  loggedAt: string;
-}
+import { getTodayKey, loadMoodEntries, saveMoodEntry, type MoodEntry } from './moodStorage';
 
 const MOODS = [
   { score: 1, emoji: '😔', label: 'Bajo', color: '#f43f5e', bg: 'bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300' },
@@ -24,34 +17,6 @@ const FACTORS = [
   'Familia', 'Dinero', 'Social', 'Salud'
 ];
 
-export function getTodayKey(): string {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export function loadMoodEntries(): Record<string, MoodEntry> {
-  try {
-    const raw = localStorage.getItem('recordatorios_mood_entries');
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-export function saveMoodEntry(entry: MoodEntry): void {
-  try {
-    const all = loadMoodEntries();
-    all[entry.date] = entry;
-    localStorage.setItem('recordatorios_mood_entries', JSON.stringify(all));
-    window.dispatchEvent(new CustomEvent('mood-entry-saved', { detail: entry }));
-  } catch {
-    // storage not available
-  }
-}
-
 interface MoodCheckinProps {
   onSaved?: (entry: MoodEntry) => void;
   compact?: boolean;
@@ -59,19 +24,18 @@ interface MoodCheckinProps {
 
 export const MoodCheckin: React.FC<MoodCheckinProps> = ({ onSaved, compact = false }) => {
   const todayKey = getTodayKey();
-  const [selectedScore, setSelectedScore] = useState<number>(0);
-  const [selectedFactors, setSelectedFactors] = useState<string[]>([]);
-  const [isSaved, setIsSaved] = useState(false);
+  const [prevKey, setPrevKey] = useState(todayKey);
+  const [selectedScore, setSelectedScore] = useState<number>(() => loadMoodEntries()[todayKey]?.score ?? 0);
+  const [selectedFactors, setSelectedFactors] = useState<string[]>(() => loadMoodEntries()[todayKey]?.factors || []);
+  const [isSaved, setIsSaved] = useState<boolean>(() => Boolean(loadMoodEntries()[todayKey]));
 
-  useEffect(() => {
-    const all = loadMoodEntries();
-    const existing = all[todayKey];
-    if (existing) {
-      setSelectedScore(existing.score);
-      setSelectedFactors(existing.factors || []);
-      setIsSaved(true);
-    }
-  }, [todayKey]);
+  if (prevKey !== todayKey) {
+    setPrevKey(todayKey);
+    const existing = loadMoodEntries()[todayKey];
+    setSelectedScore(existing?.score ?? 0);
+    setSelectedFactors(existing?.factors || []);
+    setIsSaved(Boolean(existing));
+  }
 
   const handleSelectMood = useCallback((score: number) => {
     HapticService.selection();
@@ -113,7 +77,7 @@ export const MoodCheckin: React.FC<MoodCheckinProps> = ({ onSaved, compact = fal
     <div className={`w-full rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-xs ${compact ? 'p-3' : 'p-4'} space-y-3`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
+          <Heart className="w-3.5 h-3.5 text-cyan-500" />
           <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
             ¿Cómo te sientes hoy?
           </span>

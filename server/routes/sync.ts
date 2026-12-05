@@ -4,6 +4,7 @@ import { getJwtSecret } from '../app.js';
 import type { AppContext } from '../context.js';
 import { preferencesEqualsFilter, publicPreferences, stripSecurity } from '../security.js';
 import { clientIdOf, isMissingTableError, isValidClientId, parseDeletedAt, sanitizePayload, scopedId, shouldApplyIncoming, toClientPayload } from '../syncUtils.js';
+import { createUserBackupSnapshot } from '../services/backupService.js';
 
 
 export function createSyncRouter(context: AppContext) {
@@ -59,7 +60,7 @@ export function createSyncRouter(context: AppContext) {
     const items = (Array.isArray(rawItems) ? rawItems : []).filter(
       (it) => it && typeof it === 'object' && isValidClientId(it.id)
     );
-    if (items.length === 0) return { ops: [], stale: [] };
+    if (items.length === 0) return { ops: [], stale: [], activeDeletions: 0 };
     if (items.length > MAX_ITEMS_PER_COLLECTION) {
       const err: any = new Error('Demasiados elementos en una sola petición');
       err.status = 413;
@@ -96,6 +97,7 @@ export function createSyncRouter(context: AppContext) {
 
     const ops = [];
     const stale = [];
+    let activeDeletions = 0;
     for (const item of deduplicatedItems) {
       const payload = sanitizePayload(item);
       const deletedAt = parseDeletedAt(payload.deleted_at);
@@ -106,6 +108,7 @@ export function createSyncRouter(context: AppContext) {
             stale.push(toClientPayload(userId, existing));
             continue;
           }
+          if (!existing.deletedAt) activeDeletions += 1;
           ops.push(delegate.delete({ where: { id: existing.id } }));
           byClientId.delete(item.id);
           continue;
@@ -114,6 +117,7 @@ export function createSyncRouter(context: AppContext) {
           stale.push(toClientPayload(userId, existing));
           continue;
         }
+        if (!existing.deletedAt && deletedAt) activeDeletions += 1;
         ops.push(delegate.update({ where: { id: existing.id }, data: { payload, deletedAt } }));
         byClientId.set(item.id, { id: existing.id, payload, deletedAt });
       } else {
@@ -129,7 +133,7 @@ export function createSyncRouter(context: AppContext) {
         byClientId.set(item.id, { id, payload, deletedAt });
       }
     }
-    return { ops, stale };
+    return { ops, stale, activeDeletions };
   }
 
   const ALLOWED_EX_GROUPS = new Set(['multiarticular', 'espalda', 'pecho', 'pierna', 'hombro', 'biceps', 'triceps', 'core']);
@@ -138,7 +142,7 @@ export function createSyncRouter(context: AppContext) {
     const items = (Array.isArray(rawItems) ? rawItems : []).filter(
       (it) => it && typeof it === 'object' && isValidClientId(it.id)
     );
-    if (items.length === 0) return { ops: [], stale: [] };
+    if (items.length === 0) return { ops: [], stale: [], activeDeletions: 0 };
     if (items.length > MAX_ITEMS_PER_COLLECTION) {
       const err: any = new Error('Demasiados ejercicios personalizados en una sola petición');
       err.status = 413;
@@ -201,6 +205,51 @@ export function createSyncRouter(context: AppContext) {
   router.post('/sync/push', apiLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
     const userId = req.user!.id;
     try {
+      // Escudo pre-borrado masivo (ejecutado ANTES de construir cualquier operación de escritura):
+      // si este push trae >=5 borrados de tareas activas o >=2 de listas activas, congelamos el estado íntegro previo.
+      const incomingTasks = Array.isArray(req.body?.tasks) ? req.body.tasks : [];
+      const incomingLists = Array.isArray(req.body?.lists) ? req.body.lists : [];
+      const candidateTaskDeletes = incomingTasks
+        .filter((it: any) => it && typeof it === 'object' && isValidClientId(it.id) && (it._hard_delete || parseDeletedAt(it.deleted_at)))
+        .map((it: any) => it.id);
+      const candidateListDeletes = incomingLists
+        .filter((it: any) => it && typeof it === 'object' && isValidClientId(it.id) && (it._hard_delete || parseDeletedAt(it.deleted_at)))
+        .map((it: any) => it.id);
+
+      if (candidateTaskDeletes.length >= 5 || candidateListDeletes.length >= 2) {
+        try {
+          const [activeTaskMatches, activeListMatches] = await Promise.all([
+            candidateTaskDeletes.length >= 5
+              ? prisma.task.findMany({
+                  where: {
+                    userId,
+                    deletedAt: null,
+                    id: { in: [...candidateTaskDeletes, ...candidateTaskDeletes.map((id: string) => scopedId(userId, id))] },
+                  },
+                  select: { id: true },
+                })
+              : [],
+            candidateListDeletes.length >= 2
+              ? prisma.list.findMany({
+                  where: {
+                    userId,
+                    deletedAt: null,
+                    id: { in: [...candidateListDeletes, ...candidateListDeletes.map((id: string) => scopedId(userId, id))] },
+                  },
+                  select: { id: true },
+                })
+              : [],
+          ]);
+          if (activeTaskMatches.length >= 5 || activeListMatches.length >= 2) {
+            await createUserBackupSnapshot(prisma, userId, 'pre_mass_delete', {
+              summary: `Escudo automático previo a borrado (${activeTaskMatches.length} tareas, ${activeListMatches.length} listas)`,
+            });
+          }
+        } catch (backupErr) {
+          console.error('Pre-mass-delete snapshot warning:', backupErr);
+        }
+      }
+
       const transaction: any[] = [];
       const stale: Record<string, any> = {};
       let preferenceCompareIndex = -1;

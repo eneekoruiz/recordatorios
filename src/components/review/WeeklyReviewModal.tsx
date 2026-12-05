@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, CheckCircle2, Trophy, ArrowRight, ArrowLeft,
-  Sparkles, Heart, RotateCcw
+  CalendarCheck, Heart, RotateCcw
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { ReviewAgentService, type WeeklyReviewReport } from '../../services/ReviewAgentService';
@@ -147,23 +147,12 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    background: 'rgba(88, 86, 214, 0.14)',
-                    color: '#5856D6',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <Sparkles size={18} />
+                <div className="apple-sheet-badge-icon" aria-hidden="true">
+                  <CalendarCheck size={18} />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    Agente de Revisión Semanal
+                    Revisión semanal
                   </h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                     <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -191,18 +180,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar"
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: 'var(--bg-tertiary, rgba(0,0,0,0.06))',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer'
-                }}
+                className="apple-sheet-close"
               >
                 <X size={17} />
               </button>

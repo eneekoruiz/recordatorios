@@ -10,6 +10,7 @@ import { extractTextFromPdf } from '../../utils/pdfExtractor';
 import { downloadIcsFile } from '../../utils/icsExporter';
 import { exportReportToPdf } from '../../utils/pdfExport';
 import { useNavigation } from '../../hooks/useNavigation';
+import { CloudBackupsCard } from './CloudBackupsCard';
 import { notify } from '../ui/confirmDialog';
 
 interface UniversalImporterProps {
@@ -331,6 +332,9 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
             <Upload size={17} /> Abrir el asistente
           </motion.button>
         </motion.div>
+
+        {/* Cloud Automatic Backups & 1-Click Restore */}
+        <CloudBackupsCard />
 
         {/* Export Card */}
         <motion.div

@@ -135,6 +135,7 @@ export function createMemoryPrisma() {
     channelLinks: { rows: [] },
     channelEvents: { rows: [] },
     customExercises: { rows: [] },
+    backupSnapshots: { rows: [] },
   };
   stores.links.lists = stores.lists;
   return {
@@ -151,6 +152,7 @@ export function createMemoryPrisma() {
     channelLink: createDelegate(stores.channelLinks, { hasUpdatedAt: false, unique: [['userId', 'channel'], ['channel', 'subjectHash'], ['challengeHash']] }),
     channelEvent: createDelegate(stores.channelEvents, { hasUpdatedAt: false }),
     customExercise: createDelegate(stores.customExercises, { defaults: { isCompound: false } }),
+    userBackupSnapshot: createDelegate(stores.backupSnapshots, { hasUpdatedAt: false }),
     async $transaction(ops) {
       return Promise.all(ops);
     },

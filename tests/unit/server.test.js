@@ -670,10 +670,10 @@ describe('cron/cleanup', () => {
     }
   });
 
-  it('purga registros soft-deleted > 30 días y leases caducados', async () => {
+  it('purga registros soft-deleted > 90 días y conserva los de 40 días', async () => {
     process.env.CRON_SECRET = 'super-cron-secret-1234';
-    const oldDate = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
-    const recentDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+    const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
+    const recentDate = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
     const userId = `cleanup_user_${Date.now()}`;
     await prisma.user.create({
       data: { id: userId, email: `${userId}@example.com`, password: 'hashedpassword' },
@@ -699,11 +699,11 @@ describe('cron/cleanup', () => {
       expect(data.ok).toBe(true);
       expect(data.purged.tasks).toBeGreaterThanOrEqual(1);
 
-      // old-task debe haber sido eliminada
+      // old-task (>90d) debe haber sido eliminada
       const foundOld = await prisma.task.findUnique({ where: { id: 'old-task' } });
       expect(foundOld).toBeNull();
 
-      // recent-task y active-task deben conservarse
+      // recent-task (40d < 90d) y active-task deben conservarse
       const foundRecent = await prisma.task.findUnique({ where: { id: 'recent-task' } });
       expect(foundRecent).toBeTruthy();
       const foundActive = await prisma.task.findUnique({ where: { id: 'active-task' } });

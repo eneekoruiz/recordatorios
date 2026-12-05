@@ -14,7 +14,7 @@ import { WEEKDAY_NAMES } from '../../utils/routineDay';
 import { capitalize } from '../../utils/format';
 import { isCompletedInCurrentPeriod } from '../../services/TaskService';
 import { HapticService } from '../../services/HapticService';
-import { loadMoodEntries, type MoodEntry } from '../mood/MoodCheckin';
+import { loadMoodEntries, type MoodEntry } from '../mood/moodStorage';
 import './CalendarView.css';
 
 interface CalendarViewProps {

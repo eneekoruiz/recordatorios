@@ -63,6 +63,26 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await event(page, 'open-shortcuts-modal');
       await scan(page, 'atajos');
+      await page.keyboard.press('Escape');
+
+      // Nuevos flujos: Gimnasio (ExerciseSwapModal) y Limpieza (EmergencyModeBanner)
+      await page.evaluate(() => {
+        const st = (window as any).useAppStore.getState();
+        st.addList({ id: 'gimnasio', name: 'Gimnasio', color: '#ff3b30', listType: 'routines' });
+        st.addTask({ id: 'g1', title: 'Remo en polea baja', categoryId: 'gimnasio', status: 'pending', targetCount: 4, muscleGroup: 'espalda' });
+        st.addList({ id: 'limpieza', name: 'Limpieza', color: '#32ade6', listType: 'routines' });
+        st.addTask({ id: 'lm1', title: 'Poner la lavadora', categoryId: 'limpieza', status: 'pending', cycle_id: 'cycle_month', isEssential: true });
+        st.setListEmergencyMode('limpieza', true);
+      });
+      await event(page, 'select-view', 'list_gimnasio');
+      const swapBtn = page.locator('[data-testid="gym-swap-exercise-btn"]').first();
+      if (await swapBtn.isVisible()) {
+        await swapBtn.click();
+        await scan(page, 'sustituir ejercicio');
+        await page.keyboard.press('Escape');
+      }
+      await event(page, 'select-view', 'list_limpieza');
+      await scan(page, 'plan de emergencia');
     });
   });
 }
