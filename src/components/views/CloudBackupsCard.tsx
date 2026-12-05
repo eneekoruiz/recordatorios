@@ -170,7 +170,7 @@ export function CloudBackupsCard() {
       className="surface-card"
       data-testid="cloud-backups-card"
       style={{
-        padding: 'var(--space-32)',
+        padding: 'clamp(18px, 3vw, 28px)',
         background: 'var(--bg-surface)',
         border: '1px solid var(--border-subtle)',
         borderRadius: 'var(--radius-lg)',

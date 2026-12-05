@@ -27,7 +27,7 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
       className={`apple-inline-banner ${isMonthSaved ? 'apple-inline-banner--success' : 'apple-inline-banner--amber'}`}
     >
       <div className="apple-inline-banner-row">
-        <div className="apple-sheet-title-group" style={{ flex: 1 }}>
+        <div className="apple-inline-banner-info">
           <div
             className={`apple-sheet-badge-icon ${isMonthSaved ? '' : 'apple-sheet-badge-icon--amber'}`}
             style={isMonthSaved ? { background: 'color-mix(in oklab, var(--accent-green) 14%, transparent)', color: 'var(--accent-green)' } : undefined}

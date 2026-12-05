@@ -289,12 +289,12 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
 
         {/* AI Assistant Conversational Importer Card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="surface-card"
           style={{
-            padding: 'var(--space-32)',
+            padding: 'clamp(18px, 3vw, 28px)',
             background: 'var(--bg-surface)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-lg)',
@@ -338,11 +338,11 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
 
         {/* Export Card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="surface-card"
-          style={{ padding: 'var(--space-32)', background: 'var(--bg-surface)' }}
+          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
         >
           <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-16)' }}>Copia de seguridad</h3>
           <p className="text-muted" style={{ marginBottom: 'var(--space-32)' }}>Descarga un archivo JSON con todas tus frecuencias, listas y recordatorios.</p>
@@ -351,7 +351,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
             onClick={handleExport}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              width: '100%', background: 'var(--accent-fill, var(--accent-primary))', color: 'white', border: 'none',
+              width: '100%', maxWidth: 280, background: 'var(--btn-blue-bg, #0068d6)', color: '#ffffff', border: 'none',
               padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
               cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: 'var(--shadow-md)'
             }}
@@ -365,11 +365,11 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
 
         {/* Import Card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.1 }}
           className="surface-card"
-          style={{ padding: 'var(--space-32)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
+          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
         >
           <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-16)' }}>Importar datos</h3>
           <div style={{ display: 'flex', gap: 'var(--space-12)', color: 'var(--text-tertiary)', fontSize: '0.9rem', marginBottom: 'var(--space-24)', background: 'var(--bg-elevated)', padding: 'var(--space-12)', borderRadius: 'var(--radius-sm)' }}>
@@ -576,11 +576,11 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
 
         {/* Export Card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.15 }}
           className="surface-card"
-          style={{ padding: 'var(--space-32)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
+          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 'var(--space-16)' }}>
             <div>
