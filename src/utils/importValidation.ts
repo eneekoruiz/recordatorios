@@ -170,23 +170,14 @@ const listSchema = z.object({
   parentId: reference, icon: text,
   isFinancial: flag, showCompleted: flag, showRestPeriods: flag, activeGymDaySectionId: text, activeGymDaySetAt: number, activeRoutineSplit: text,
   guidedBreaks: flag, breakSeconds: number, isPinned: flag, isFolder: flag,
-  listType: z.preprocess(
-    val => (['routines', 'simple', 'events', 'goals', 'caducidades', 'que_he_hecho', 'library'].includes(String(val)) ? val : undefined),
-    optional(z.enum(['routines', 'simple', 'events', 'goals', 'caducidades', 'que_he_hecho', 'library']))
-  ),
+  listType: optional(z.enum(['routines', 'simple', 'events', 'goals', 'caducidades', 'que_he_hecho', 'library'])),
   autoEstimateDuration: flag,
-  specialType: z.preprocess(
-    val => (['caducidades', 'que_he_hecho'].includes(String(val)) ? val : undefined),
-    optional(z.enum(['caducidades', 'que_he_hecho']))
-  ),
+  specialType: optional(z.enum(['caducidades', 'que_he_hecho'])),
   isShared: flag, order: number,
   gymViewMode: optional(z.enum(['days', 'muscle_groups'])),
   emergencyModeActive: flag,
   emergencyModeMonth: text,
-  sortMode: z.preprocess(
-    val => (['manual', 'dueDate', 'priority', 'title', 'createdAt', 'routine'].includes(String(val)) ? val : undefined),
-    optional(z.enum(['manual', 'dueDate', 'priority', 'title', 'createdAt', 'routine']))
-  ),
+  sortMode: optional(z.enum(['manual', 'dueDate', 'priority', 'title', 'title_desc', 'createdAt', 'routine'])),
   ...syncFields,
 });
 const sectionSchema = z.object({ id, listId: id, name: z.string().trim().min(1), parentId: reference, order: number, ...syncFields });
@@ -202,6 +193,40 @@ const customExerciseSchema = z.object({
   defaultRestSec: optional(z.number().int().nonnegative()),
   ...syncFields,
 });
+
+const schemas = {
+  tasks: taskSchema,
+  lists: listSchema,
+  cycles: cycleSchema,
+  listSections: sectionSchema,
+  customExercises: customExerciseSchema,
+} as const;
+/** Campos sin los que un registro guardado no se puede reparar (sin ellos sí se aparta). */
+const essential: Record<keyof typeof schemas, string[]> = {
+  tasks: ['id', 'title'],
+  lists: ['id', 'name'],
+  cycles: ['id', 'name', 'daysValue'],
+  listSections: ['id', 'listId', 'name'],
+  customExercises: ['id', 'name', 'muscleGroup'],
+};
+
+/**
+ * Reparación de un registro guardado: si un campo opcional no es válido (p. ej. un valor nuevo de un menú
+ * que esta versión aún no conoce), se quita ese campo en vez de apartar el registro entero.
+ * Devuelve el registro (igual o sin los campos inválidos) o null si no tiene arreglo.
+ */
+export function repairPersistedRecord(kind: keyof typeof schemas, value: Record<string, unknown>): Record<string, unknown> | null {
+  let current: Record<string, unknown> = value;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const result = (schemas[kind] as z.ZodType).safeParse(current);
+    if (result.success) return current;
+    const keys = [...new Set(result.error.issues.map(issue => String(issue.path[0] ?? '')))];
+    if (keys.some(key => !key || essential[kind].includes(key))) return null;
+    current = { ...current };
+    keys.forEach(key => { delete current[key]; });
+  }
+  return null;
+}
 
 function collection<T>(value: unknown, schema: z.ZodType<T>, label: string): T[] {
   if (value === undefined) return [];

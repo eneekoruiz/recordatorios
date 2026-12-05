@@ -3,7 +3,7 @@ import { useAppStore } from '../../src/store/useAppStore';
 import { detectSuddenDataDrop, syncManager, validatePullPayload } from '../../src/sync/syncManager';
 import { resolveTaskMovePatch, encodeVirtualDropTarget } from '../../src/utils/taskMove';
 import { validateJsonImport } from '../../src/utils/importValidation';
-import { isPersistedRecordSafe } from '../../src/utils/persistedStateValidation';
+import { isPersistedRecordSafe, sanitizePersistedCollections } from '../../src/utils/persistedStateValidation';
 import { planCompraTaskNormalization } from '../../src/hooks/useDataHygiene';
 import { createApp } from '../../server/app.js';
 import { createMemoryPrisma } from '../support/memoryPrisma.js';
@@ -196,12 +196,18 @@ describe('taskMove & sync integrity', () => {
     }, true)).toThrow();
   });
 
-  it('listSchema tolerates null color and unknown sortMode/listType without failing validation', () => {
+  it('listSchema tolerates null color and persisted repair preserves lists with unknown sortMode/listType without quarantining', () => {
     const parsed = validateJsonImport({
-      lists: [{ id: 'legacy_1', name: 'Legacy', color: null, sortMode: 'future_mode', listType: 'future_type' }],
+      lists: [{ id: 'legacy_1', name: 'Legacy', color: null }],
     });
     expect(parsed.lists).toHaveLength(1);
     expect(parsed.lists[0].color).toBe('#007aff');
+
+    const repaired = sanitizePersistedCollections({
+      lists: [{ id: 'legacy_2', name: 'Futura', color: '#0a84ff', sortMode: 'future_mode', listType: 'future_type' }],
+    });
+    expect(repaired.quarantined).toBe(0);
+    expect(repaired.state.lists).toEqual([{ id: 'legacy_2', name: 'Futura', color: '#0a84ff' }]);
   });
 
   it('blocks global and per-list sudden task drop (e.g. Bienestar 20 -> 5) even when server marks snapshot.isFull = true', async () => {

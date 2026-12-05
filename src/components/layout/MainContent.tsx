@@ -20,7 +20,7 @@ import { SoundService } from '../../services/SoundService';
 import { extractPeopleFromText, calculateExpirationStatus, calculateSubscriptionCosts, findFlashbackMemories, isCompletedInCurrentPeriod, isSkippedInCurrentPeriod, isTaskActuallyCompletedInCurrentPeriod, getRoutineSessionDates, matchesPeriod, getStartOfWeek } from '../../services/TaskService';
 import { calculateWeeklyActivityDays } from '../../utils/routineWeeklyCompletions';
 import { AIService } from '../../services/AIService';
-import { isCaducidadesList, isQueHeHechoList, isGoalsList, ensureCaducidadesSections, isLimpiezaList, isRoutineList, isShoppingList, isLifeLibraryList, getRoomForCleaningTask, getListType, doesListSupportSequenceMode, isGymTask } from '../../utils/specialLists';
+import { isCaducidadesList, isQueHeHechoList, isGoalsList, ensureCaducidadesSections, isLimpiezaList, isRoutineList, isShoppingList, isLifeLibraryList, getRoomForCleaningTask, getListType, doesListSupportSequenceMode, isGymList as checkIsGymList, isGymTask } from '../../utils/specialLists';
 import { isVitalHabitsList, isVitalHabitTask } from '../../utils/vitalHabits';
 import { 
   getSectionPeriodicity, 
@@ -285,25 +285,20 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
   );
 
 
-  // Organización visual de las series de gimnasio: 'grouped' (1 tarjeta por ejercicio) o 'detailed' (serie a serie con descansos)
-  const [gymSeriesLayout, setGymSeriesLayout] = useState<'grouped' | 'detailed'>(() =>
-    safeGetJSON<string>('gym_series_layout_pref', 'grouped') === 'detailed' ? 'detailed' : 'grouped'
-  );
-
-  const toggleGymSeriesLayout = useCallback((layout?: 'grouped' | 'detailed') => {
-    setGymSeriesLayout(prev => {
-      const next = layout ?? (prev === 'grouped' ? 'detailed' : 'grouped');
-      safeSetJSON('gym_series_layout_pref', next);
-      return next;
-    });
-    HapticService.selection();
-  }, []);
   const toggleCycleViewLayout = useCallback((layout?: 'sections' | 'mixed') => {
     setCycleViewLayout(prev => {
       const next = layout ?? (prev === 'sections' ? 'mixed' : 'sections');
       safeSetJSON('cycle_view_layout_pref', next);
       return next;
     });
+    HapticService.selection();
+  }, []);
+
+  // Por estancias: dentro de cada estancia, separar Diarias / Semanales / Mensuales o mezclarlas.
+  // Una sola preferencia para la lista de Limpieza y para las vistas de frecuencia.
+  const [roomFreqSplit, setRoomFreqSplit] = useState<boolean>(() => safeGetJSON<boolean>('room_freq_split_pref', false) === true);
+  const toggleRoomFreqSplit = useCallback(() => {
+    setRoomFreqSplit(prev => { safeSetJSON('room_freq_split_pref', !prev); return !prev; });
     HapticService.selection();
   }, []);
 
@@ -389,14 +384,9 @@ const CORE_CYCLES = [
   const isListView = currentView.startsWith('list_') && !lists?.find(l => l.id === currentView.replace('list_', ''))?.isFolder;
   const isFolderView = currentView.startsWith('folder_') || !!lists?.find(l => l.id === currentView.replace('list_', ''))?.isFolder;
   const currentList = lists?.find((l) => l.id === currentView.replace('list_', '').replace('folder_', ''));
+  const isGymList = Boolean(checkIsGymList(currentView, currentList));
   const currentCycle = (cycles || []).find((c) => c.id === currentView) || (CORE_CYCLES.find((c) => c.id === currentView) as any);
 
-  const isGymList = Boolean(
-    currentList?.id === 'gym-routine' ||
-    currentList?.id === 'gimnasio' ||
-    currentList?.name?.toLowerCase().includes('gimnasio') ||
-    currentList?.name?.toLowerCase().includes('gym')
-  );
 
 
   // Elegir otro día vale para hoy: mañana vuelve la rotación (antes se quedaba fijo para siempre).
@@ -547,7 +537,7 @@ const CORE_CYCLES = [
   // Manejo de mostrar descansos intermedios en listas de gimnasio / rutinas
   const [showRest, setShowRest] = useState<boolean>(false);
   // En Gimnasio los descansos entre ejercicios se ven por defecto (se pueden ocultar desde «···»).
-  const resolvedShowRest = currentList?.showRestPeriods ?? (isGymList || showRest);
+  const resolvedShowRest = currentList?.showRestPeriods ?? showRest;
 
   const toggleShowRest = () => {
     HapticService.selection();
@@ -971,7 +961,7 @@ const CORE_CYCLES = [
       return Boolean(collapsed[category]);
     }
     // Subtareas y tareas incluidas de otras frecuencias empiezan desplegadas
-    if (category.startsWith('task_') || category.startsWith('incluidas_')) {
+    if (category.startsWith('task_') || category.startsWith('incluidas_') || category.includes('__freq_')) {
       return false;
     }
     // En Qué he hecho (bitácora de vida), las personas y meses se muestran abiertos
@@ -1167,6 +1157,50 @@ const CORE_CYCLES = [
     const flat: VirtualItemType[] = [{ type: 'page-header' }];
     // Tareas que pinta cada cabecera agrupada (habitaciones de Limpieza…), para su precio y su menú.
     const sectionTasksByKey: Record<string, TaskItem[]> = {};
+
+    // Tareas de una estancia: en árbol (subtareas debajo) y, si se pide, separadas por frecuencia.
+    const pushTaskTree = (tasks: TaskItem[], depth: number, extra?: Partial<VirtualItemType>) => {
+      const inScope = new Set(tasks.map(t => t.id));
+      const roots = tasks.filter(t => !t.parentId || !inScope.has(t.parentId));
+      const processNode = (task: TaskItem, d: number) => {
+        flat.push({ type: 'task', task, depth: d, ...(extra || {}) } as VirtualItemType);
+        if (!isCatCollapsed(`task_${task.id}`)) tasks.filter(t => t.parentId === task.id).forEach(c => processNode(c, d + 1));
+      };
+      roots.forEach(r => processNode(r, depth));
+    };
+    const FREQ_ORDER = ['day', 'week', 'month', 'year'] as const;
+    const FREQ_LABEL: Record<string, string> = { day: 'Diarias', week: 'Semanales', month: 'Mensuales', year: 'Anuales' };
+    const pushRoomTasks = (roomTasks: TaskItem[], catKey: string, depth: number, color: string, sectionId?: string, extra?: Partial<VirtualItemType>) => {
+      if (roomFreqSplit) {
+        const byId = new Map(roomTasks.map(t => [t.id, t]));
+        const rootOf = (t: TaskItem) => { let r = t; const seen = new Set<string>(); while (r.parentId && byId.has(r.parentId) && !seen.has(r.parentId)) { seen.add(r.parentId); r = byId.get(r.parentId)!; } return r; };
+        const groups = new Map<string, TaskItem[]>();
+        roomTasks.forEach(t => {
+          const p = getTaskPeriodicity(rootOf(t), listSections, lists) || 'none';
+          if (!groups.has(p)) groups.set(p, []);
+          groups.get(p)!.push(t);
+        });
+        if (groups.size > 1) {
+          const keys = [...groups.keys()].sort((a, b) => {
+            const ia = FREQ_ORDER.indexOf(a as typeof FREQ_ORDER[number]); const ib = FREQ_ORDER.indexOf(b as typeof FREQ_ORDER[number]);
+            return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+          });
+          keys.forEach(p => {
+            const tasks = groups.get(p)!;
+            const subKey = `${catKey}__freq_${p}`;
+            sectionTasksByKey[subKey] = tasks;
+            const pending = tasks.filter(t => !isTaskCompleted(t));
+            flat.push({
+              type: 'header', title: FREQ_LABEL[p] || 'Otras', category: subKey, color, depth: depth + 1, sectionId,
+              sectionTaskIds: pending.map(t => t.id), pendingCount: pending.length, totalCount: tasks.length,
+            } as VirtualItemType);
+            if (!isCatCollapsed(subKey)) pushTaskTree(tasks, depth + 1, extra);
+          });
+          return;
+        }
+      }
+      pushTaskTree(roomTasks, depth, extra);
+    };
     // Mismo criterio que el recuento de la barra lateral: lo hecho en su periodo no cuenta.
     const countPending = (list: TaskItem[], sessionDates = viewRoutineSessionDates) => {
       const ref = periodReferenceDate;
@@ -1516,16 +1550,7 @@ const CORE_CYCLES = [
                       depth: baseDepth
                     });
                   } else {
-                    const inScope = new Set(roomTasks.map(t => t.id));
-                    const roots = roomTasks.filter(t => !t.parentId || !inScope.has(t.parentId));
-                    const processNode = (task: TaskItem, d: number) => {
-                      flat.push({ type: 'task', task, depth: d });
-                      if (!isCatCollapsed(`task_${task.id}`)) {
-                        const children = roomTasks.filter(t => t.parentId === task.id);
-                        children.forEach(c => processNode(c, d + 1));
-                      }
-                    };
-                    roots.forEach(r => processNode(r, baseDepth));
+                    pushRoomTasks(roomTasks, roomCategoryKey, baseDepth, parentColor, room.primarySectionId);
                   }
                 }
               });
@@ -2146,7 +2171,8 @@ const CORE_CYCLES = [
                   }
                   if (!roomKey) {
                     const info = canonicalRoomInfo(tSecId);
-                    if (info.key !== 'general' && info.key !== 'custom') {
+                    // Solo una estancia conocida: un id de frecuencia (sec_limpieza_mensual) no es una estancia.
+                    if (info.key !== 'general' && defaultRooms.some(dr => dr.key === info.key)) {
                       roomKey = info.key;
                     }
                   }
@@ -2211,22 +2237,7 @@ const CORE_CYCLES = [
                 if (roomTasks.length === 0) {
                   flat.push({ type: 'empty-section', title: 'Sin tareas', category: roomCatKey, color, sectionId: effectiveRoomSectionId, depth: 0 });
                 } else {
-                  const inRoom = new Set(roomTasks.map(t => t.id));
-                  const roots = roomTasks.filter(t => !t.parentId || !inRoom.has(t.parentId));
-                  const processNode = (task: TaskItem, d: number) => {
-                    flat.push({
-                      type: 'task',
-                      task,
-                      depth: d,
-                      referenceDate: periodReferenceDate,
-                      contextPeriodicity: undefined
-                    });
-                    if (!isCatCollapsed(`task_${task.id}`)) {
-                      const children = roomTasks.filter(t => t.parentId === task.id);
-                      children.forEach(c => processNode(c, d + 1));
-                    }
-                  };
-                  roots.forEach(r => processNode(r, 0));
+                  pushRoomTasks(roomTasks, roomCatKey, 0, color, effectiveRoomSectionId, { referenceDate: periodReferenceDate, contextPeriodicity: undefined } as Partial<VirtualItemType>);
                 }
               }
             });
@@ -2354,7 +2365,8 @@ const CORE_CYCLES = [
                   }
                   if (!roomKey) {
                     const info = canonicalRoomInfo(tSecId);
-                    if (info.key !== 'general' && info.key !== 'custom') {
+                    // Solo una estancia conocida: un id de frecuencia (sec_limpieza_mensual) no es una estancia.
+                    if (info.key !== 'general' && defaultRooms.some(dr => dr.key === info.key)) {
                       roomKey = info.key;
                     }
                   }
@@ -2779,7 +2791,7 @@ const CORE_CYCLES = [
     }
 
     return { flattenedData: flat, renderedSectionTasks: sectionTasksByKey };
-  }, [groupedTasks, currentView, currentCycle, cycleViewMode, collapsed, isListView, lists, listSections, cycles, currentList, listSectionFilter, sortBy, defaultSortForList, isCatCollapsed, isolatedSectionKey, sectionRoutineModes, cycleRoutineCounts, periodReferenceDate, resolvedShowCompleted, cycleViewLayout, recentlyCompletedIds, viewRoutineSessionDates, trainingPlan, resolvedShowRest, activeEmergencyTaskIds, customExercises, allTasksArray]);
+  }, [groupedTasks, currentView, currentCycle, cycleViewMode, collapsed, isListView, lists, listSections, cycles, currentList, listSectionFilter, sortBy, defaultSortForList, isCatCollapsed, isolatedSectionKey, sectionRoutineModes, cycleRoutineCounts, periodReferenceDate, resolvedShowCompleted, cycleViewLayout, recentlyCompletedIds, viewRoutineSessionDates, trainingPlan, resolvedShowRest, roomFreqSplit, activeEmergencyTaskIds, customExercises, allTasksArray]);
 
   // Tareas visibles en pantalla respetando el orden visual exacto de renderizado
   // En las vistas inteligentes (Con marca, Todos…) una sección sin tareas no aporta nada: ni su cabecera ni su
@@ -3566,7 +3578,6 @@ const CORE_CYCLES = [
             referenceDate={taskReferenceDate}
             contextPeriodicity={contextPeriodicity}
             sessionDates={sessionDates ?? viewRoutineSessionDates}
-            gymSeriesLayout={isGymList ? gymSeriesLayout : 'grouped'}
             {...({
             hasChildren,
             childCount,
@@ -3577,7 +3588,7 @@ const CORE_CYCLES = [
         </div>
       </div>
     );
-  }, [childCountByTaskId, mixedFrequencyIndexes, isSmartView, visibleIndexById, isCatCollapsed, toggleCategory, handleToggleTask, handleDeleteTask, onOpenZenMode, onEditTask, onSelectView, currentView, setSelectedPersonForProfile, recentlyCompletedIds, visibleTasks, handleMoveTaskUp, handleMoveTaskDown, handleReorderTasks, canStartIndividualTasks, handleStartTask, selectedTaskIds, handleToggleSelectTask, isMobile, isExplicitSelectionMode, viewRoutineSessionDates, cycles, listSections, lists, periodReferenceDate, isGymList, gymSeriesLayout]);
+  }, [childCountByTaskId, mixedFrequencyIndexes, isSmartView, visibleIndexById, isCatCollapsed, toggleCategory, handleToggleTask, handleDeleteTask, onOpenZenMode, onEditTask, onSelectView, currentView, setSelectedPersonForProfile, recentlyCompletedIds, visibleTasks, handleMoveTaskUp, handleMoveTaskDown, handleReorderTasks, canStartIndividualTasks, handleStartTask, selectedTaskIds, handleToggleSelectTask, isMobile, isExplicitSelectionMode, viewRoutineSessionDates, cycles, listSections, lists, periodReferenceDate]);
 
   const CycleIcon = currentCycle ? getCycleIcon(currentCycle.icon) : null;
   const smartListInfo = isSmartView ? SMART_LISTS.find(l => l.id === currentView) : null;
@@ -3609,8 +3620,6 @@ const CORE_CYCLES = [
       {/* Sticky Glass Top Bar */}
       <MainGlassHeader
         cycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? cycleViewLayout : undefined}
-        gymSeriesLayout={isGymList ? gymSeriesLayout : undefined}
-        onToggleGymSeriesLayout={isGymList ? toggleGymSeriesLayout : undefined}
         onToggleCycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? toggleCycleViewLayout : undefined}
         canSkipView={canSkipView}
         allViewSkipped={allViewSkipped}
@@ -3794,9 +3803,9 @@ const CORE_CYCLES = [
                           cycleRoutineMode={currentCycle ? cycleViewMode : undefined}
                           onToggleCycleRoutineMode={currentCycle ? toggleCycleGeneralMode : undefined}
                           cycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? cycleViewLayout : undefined}
+                          roomFreqSplit={roomFreqSplit}
+                          onToggleRoomFreqSplit={currentCycle || isLimpiezaList(currentList?.id, currentList) ? toggleRoomFreqSplit : undefined}
                           onToggleCycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? toggleCycleViewLayout : undefined}
-                          gymSeriesLayout={isGymList ? gymSeriesLayout : undefined}
-                          onToggleGymSeriesLayout={isGymList ? toggleGymSeriesLayout : undefined}
                           gymViewMode={isGymList ? (currentList?.gymViewMode || 'days') : undefined}
                           onToggleGymViewMode={isGymList && currentList ? (mode) => setListGymViewMode(currentList.id, mode) : undefined}
                           supportsEmergencyMode={supportsEmergencyMode}
@@ -3912,7 +3921,7 @@ const CORE_CYCLES = [
                         sectionRoutineModes={sectionRoutineModes}
                         toggleSectionRoutineMode={toggleSectionRoutineMode}
                         dragOverSectionId={dragOverSectionId}
-                        showStartButton={!data.trainingDay && ((isFrequencyView && !isCustomSection) || (Boolean(currentList && (currentList.id === 'gimnasio' || (currentList.name || '').toLowerCase().includes('gimnasio') || (currentList.name || '').toLowerCase().includes('gym') || (currentList.name || '').toLowerCase().includes('entreno'))) && isCustomSection))}
+                        showStartButton={((isFrequencyView && !isCustomSection) || (Boolean(currentList && (currentList.id === 'gimnasio' || (currentList.name || '').toLowerCase().includes('gimnasio') || (currentList.name || '').toLowerCase().includes('gym') || (currentList.name || '').toLowerCase().includes('entreno'))) && isCustomSection))}
                         onStartSectionSequence={onStartSequence && (canRunExecutionMode || Boolean(currentList && (currentList.id === 'gimnasio' || (currentList.name || '').toLowerCase().includes('gimnasio') || (currentList.name || '').toLowerCase().includes('gym') || (currentList.name || '').toLowerCase().includes('entreno')))) && sectionPendingTaskIds.length > 0 ? () => {
                           const rawTitle = (data?.title || '').replace(/^[\p{Emoji}\s⏳]+/gu, '').trim() || (data?.title || '');
                           const cleanTitle = rawTitle.length > 0 

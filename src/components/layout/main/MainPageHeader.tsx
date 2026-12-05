@@ -13,10 +13,9 @@ import {
   ChevronDown,
   Check,
   Plus,
-  Layers,
   House,
+  Layers,
   Dumbbell,
-  ListOrdered,
 } from 'lucide-react';
 import { DurationInfoCard } from '../../ui/DurationInfoCard';
 import { HapticService } from '../../../services/HapticService';
@@ -91,14 +90,15 @@ interface MainPageHeaderProps {
   cycleRoutineMode?: 'only_section' | 'full_routine';
   onToggleCycleRoutineMode?: (mode: 'only_section' | 'full_routine') => void;
   cycleViewLayout?: 'sections' | 'mixed';
-  gymSeriesLayout?: 'grouped' | 'detailed';
-  onToggleGymSeriesLayout?: (layout?: 'grouped' | 'detailed') => void;
   gymViewMode?: 'days' | 'muscle_groups';
   onToggleGymViewMode?: (mode: 'days' | 'muscle_groups') => void;
   supportsEmergencyMode?: boolean;
   isEmergencyModeActive?: boolean;
   onToggleEmergencyMode?: () => void;
   onToggleCycleViewLayout?: (layout?: 'sections' | 'mixed') => void;
+  /** Por estancias: separar Diarias / Semanales / Mensuales dentro de cada estancia. */
+  roomFreqSplit?: boolean;
+  onToggleRoomFreqSplit?: () => void;
   onNavigateView?: (view: string) => void;
   onOpenGymRoutineModal?: () => void;
 }
@@ -151,15 +151,30 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
   onToggleCycleRoutineMode,
   cycleViewLayout = 'sections',
   onToggleCycleViewLayout,
-  gymSeriesLayout = 'grouped',
-  onToggleGymSeriesLayout,
   gymViewMode = 'days',
   onToggleGymViewMode,
   supportsEmergencyMode = false,
   isEmergencyModeActive = false,
   onToggleEmergencyMode,
+  roomFreqSplit = false,
+  onToggleRoomFreqSplit,
   onOpenGymRoutineModal
 }) => {
+  const freqSplitChip = onToggleRoomFreqSplit ? (
+    <button
+      type="button"
+      data-testid="room-freq-split-btn"
+      className={`routine-chip${roomFreqSplit ? ' is-on' : ''}`}
+      aria-pressed={roomFreqSplit}
+      title={roomFreqSplit ? 'Mezclar las frecuencias en cada estancia' : 'Separar diarias, semanales y mensuales en cada estancia'}
+      style={{ ['--chip-color' as string]: viewColor }}
+      onClick={() => onToggleRoomFreqSplit()}
+    >
+      <Layers size={13} strokeWidth={2.4} aria-hidden="true" />
+      <span>Separar frecuencias</span>
+    </button>
+  ) : null;
+
   const updateList = useAppStore((state) => state.updateList);
 
   const [isEditingListName, setIsEditingListName] = React.useState(false);
@@ -554,6 +569,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                         ))}
                       </span>
                     )}
+                    {cycleViewLayout === 'sections' && cycleRoutineMode === 'full_routine' && freqSplitChip}
                   </div>
                 ) : null
               }
@@ -680,62 +696,42 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
         )}
 
         
-        {isGymList(currentView, currentList) && (onToggleGymSeriesLayout || onToggleGymViewMode) && (
+        {isGymList(currentView, currentList) && onToggleGymViewMode && (
           <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {onToggleGymViewMode && (
-              <div data-testid="gym-view-mode-control" style={{ maxWidth: 320 }}>
-                <AppleSegmentedControl<'days' | 'muscle_groups'>
-                  options={[
-                    { value: 'days', label: 'Por días', icon: <Dumbbell size={13} strokeWidth={2.3} /> },
-                    { value: 'muscle_groups', label: 'Por grupo muscular', icon: <Layers size={13} strokeWidth={2.3} /> },
-                  ]}
-                  value={gymViewMode}
-                  onChange={(val) => onToggleGymViewMode(val)}
-                />
-              </div>
-            )}
-            {onToggleGymSeriesLayout && gymViewMode !== 'muscle_groups' && (
-              <button
-                type="button"
-                data-testid="gym-series-layout-toggle-btn"
-                className={`routine-chip-btn layout-toggle-btn${gymSeriesLayout === 'detailed' ? ' is-on' : ''}`}
-                aria-pressed={gymSeriesLayout === 'detailed'}
-                style={{ ['--chip-color' as string]: viewColor }}
-                onClick={() => {
-                  HapticService.selection();
-                  onToggleGymSeriesLayout(gymSeriesLayout === 'grouped' ? 'detailed' : 'grouped');
-                }}
-              >
-                <span className={`routine-chip${gymSeriesLayout === 'detailed' ? ' is-on' : ''}`}>
-                  {gymSeriesLayout === 'detailed' ? (
-                    <>
-                      <ListOrdered size={12} strokeWidth={2.4} aria-hidden="true" />
-                      <span>Por series y descansos</span>
-                    </>
-                  ) : (
-                    <>
-                      <Layers size={12} strokeWidth={2.4} aria-hidden="true" />
-                      <span>Por ejercicios (agrupado)</span>
-                    </>
-                  )}
-                </span>
-              </button>
-            )}
+            <div data-testid="gym-view-mode-control" style={{ maxWidth: 320 }}>
+              <AppleSegmentedControl<'days' | 'muscle_groups'>
+                options={[
+                  { value: 'days', label: 'Por días', icon: <Dumbbell size={13} strokeWidth={2.3} /> },
+                  { value: 'muscle_groups', label: 'Por grupo muscular', icon: <Layers size={13} strokeWidth={2.3} /> },
+                ]}
+                value={gymViewMode}
+                onChange={(val) => onToggleGymViewMode(val)}
+              />
+            </div>
           </div>
         )}
         {(isLimpiezaList(currentView, currentList) || supportsEmergencyMode) && (
-          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             {isLimpiezaList(currentView, currentList) && onToggleCycleViewLayout && (
-              <div style={{ maxWidth: 360 }}>
-                <AppleSegmentedControl<'sections' | 'mixed'>
-                  options={[
-                    { value: 'sections', label: 'Por frecuencias', icon: <Layers size={13} strokeWidth={2.4} /> },
-                    { value: 'mixed', label: 'Por estancias (continua)', icon: <House size={13} strokeWidth={2.4} /> }
-                  ]}
-                  value={cycleViewLayout === 'mixed' ? 'mixed' : 'sections'}
-                  onChange={(val) => onToggleCycleViewLayout(val)}
-                />
-              </div>
+              <>
+                {/* Una sola cápsula: encendida = por estancias (seguida); apagada = por frecuencias. */}
+                <button
+                  type="button"
+                  data-testid="limpieza-layout-toggle-btn"
+                  className={`routine-chip${cycleViewLayout === 'mixed' ? ' is-on' : ''}`}
+                  aria-pressed={cycleViewLayout === 'mixed'}
+                  title={cycleViewLayout === 'mixed' ? 'Ver por frecuencias' : 'Ver por estancias, todo seguido'}
+                  style={{ ['--chip-color' as string]: viewColor }}
+                  onClick={() => {
+                    HapticService.selection();
+                    onToggleCycleViewLayout(cycleViewLayout === 'mixed' ? 'sections' : 'mixed');
+                  }}
+                >
+                  <House size={13} strokeWidth={2.4} aria-hidden="true" />
+                  <span>Por estancias</span>
+                </button>
+                {cycleViewLayout === 'mixed' && freqSplitChip}
+              </>
             )}
             {supportsEmergencyMode && onToggleEmergencyMode && (
               <button

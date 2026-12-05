@@ -466,6 +466,7 @@ function App() {
 
       <BackgroundTimersBar />
 
+      {/* Una sola pantalla para todas las listas: la cuenta atrás manda; en el gimnasio, con las series. */}
       {sequenceMode && (
         <Suspense fallback={null}>
         <ListSequenceMode

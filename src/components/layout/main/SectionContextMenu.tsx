@@ -1,3 +1,4 @@
+import { humanizeInternalName, formatSectionTitle } from '../../../utils/sectionRoutine';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
@@ -28,7 +29,6 @@ import { HapticService } from '../../../services/HapticService';
 import { useFitMenuInViewport } from '../../../hooks/useFitMenuInViewport';
 import type { CustomList, ListSection } from '../../../models/Task';
 import { buildAllMoveDestinations } from '../../../utils/taskMove';
-import { formatSectionTitle } from '../../../utils/sectionRoutine';
 
 export interface SectionMenuState {
   open: boolean;
@@ -331,7 +331,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                       >
                         <Layers size={14} color="var(--accent-primary)" />
                         <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {formatSectionTitle(sec.label)}
+                          {humanizeInternalName(formatSectionTitle(sec.label))}
                         </span>
                       </button>
                     ))}

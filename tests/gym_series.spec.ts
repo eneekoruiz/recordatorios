@@ -84,77 +84,60 @@ test('rotación: si el Día 1 se hizo otro día, hoy toca el Día 2', async ({ p
   if (sameWeek) await expect(hub(page).getByRole('radio', { name: /^Día 1.*hecho esta semana/ })).toBeVisible();
 });
 
-test('«Empezar» va serie a serie con descansos y solo hace el día de hoy', async ({ page }) => {
+test('«Empezar»: la cuenta atrás manda, el peso de cada serie se guarda al marcarla y la tabla se abre aparte', async ({ page }) => {
   await seedGym(page);
-  await page.getByRole('button', { name: 'Empezar lista' }).first().click();
-
-  // Calentamiento común primero.
-  await expect(page.getByRole('heading', { name: 'Estiramientos previos' })).toBeVisible();
-  await page.getByRole('button', { name: 'Completar', exact: true }).click();
-
-  // Press de banca: serie 1 → descanso → serie 2 → descanso → serie 3.
-  await expect(page.getByRole('heading', { name: 'Press de banca' })).toBeVisible();
-  await expect(page.getByTestId('set-indicator')).toContainText('Serie 1 de 3');
-  await page.getByRole('button', { name: 'Serie 1 hecha' }).click();
-
-  const rest = page.getByTestId('set-rest');
-  await expect(rest).toBeVisible();
-  await expect(rest).toContainText('2 de 3');
-  await expect(rest.getByRole('timer')).toHaveAccessibleName(/Quedan 1:00|Quedan 0:59/);
-  // Lo de la última vez, como pista; no se apunta si no se escribe.
-  await expect(rest.getByLabel('Kilos de la serie 1')).toHaveAttribute('placeholder', '57.5');
-  await expect(rest.getByLabel('Kilos de la serie 1')).toHaveValue('');
-  await rest.getByLabel('Kilos de la serie 1').fill('60');
-  await rest.getByLabel('Repeticiones de la serie 1').fill('8');
-  await rest.getByRole('button', { name: 'Añadir 30 segundos' }).click();
-  await expect(rest.getByRole('timer')).toHaveAccessibleName(/Quedan 1:(30|29)/);
-  await rest.getByRole('button', { name: 'Saltar descanso' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Press de banca' })).toBeVisible();
-  await expect(page.getByTestId('set-indicator')).toContainText('Serie 2 de 3');
-  await page.getByRole('button', { name: 'Serie 2 hecha' }).click();
-  await expect(rest).toContainText('3 de 3');
-  // La serie anterior de hoy ya viene escrita (casi siempre se repite).
-  await expect(rest.getByLabel('Kilos de la serie 2')).toHaveValue('60');
-  await rest.getByRole('button', { name: 'Saltar descanso' }).click();
-  await expect(page.getByTestId('set-indicator')).toContainText('Serie 3 de 3');
-  await page.getByRole('button', { name: 'Serie 3 hecha' }).click();
-
-  // Descanso de transición antes del siguiente ejercicio.
-  await expect(rest).toContainText('Remo con barra');
-  await rest.getByRole('button', { name: 'Saltar descanso' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Remo con barra' })).toBeVisible();
-  await expect(page.getByTestId('set-indicator')).toContainText('Serie 1 de 2');
-  await page.getByRole('button', { name: 'Serie 1 hecha' }).click();
-  await expect(rest).toContainText('2 de 2');
-  await rest.getByRole('button', { name: 'Saltar descanso' }).click();
-  await page.getByRole('button', { name: 'Serie 2 hecha' }).click();
-  await expect(rest).toContainText('Estiramientos posteriores');
-  await rest.getByRole('button', { name: 'Saltar descanso' }).click();
-
-  // Los estiramientos de después, al final; la sentadilla (Día 2) no entra.
-  await expect(page.getByRole('heading', { name: 'Estiramientos posteriores' })).toBeVisible();
-  await page.getByRole('button', { name: 'Completar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /¡?Entrenamiento completado!|Lista completada/ })).toBeVisible();
-
-  const state = await page.evaluate(() => {
-    const t = (window as any).useAppStore.getState().tasks;
-    return {
-      banca: { count: t.g_banca.currentCount, doneToday: (t.g_banca.completionHistory || []).length, logs: t.g_banca.weightLogs.slice(1).map((l: any) => [l.set, l.weightKg, l.reps]) },
-      remo: t.g_remo.currentCount,
-      sentadilla: t.g_sent.currentCount || 0,
-    };
+  const store = () => page.evaluate(() => {
+    const t = (window as any).useAppStore.getState().tasks.g_banca;
+    return [t.currentCount, (t.weightLogs || []).filter((l: any) => new Date(l.date).toDateString() === new Date().toDateString()).map((l: any) => [l.set, l.weightKg, l.reps])];
   });
-  expect(state.banca.count).toBe(3);
-  expect(state.banca.doneToday).toBe(1);
-  expect(state.banca.logs).toEqual([[1, 60, 8], [2, 60, 8], [3, 60, 8]]);
-  expect(state.remo).toBe(2);
-  expect(state.sentadilla).toBe(0);
+  const goToBanca = async () => {
+    const title = page.locator('h2').first();
+    for (let i = 0; i < 6; i++) {
+      await expect(title).not.toHaveText('');
+      const current = await title.textContent();
+      if (current === 'Press de banca') break;
+      await page.getByRole('button', { name: 'Omitir tarea' }).click();
+      await expect(title).not.toHaveText(current || '');
+    }
+    await expect(page.getByRole('heading', { name: 'Press de banca' })).toBeVisible();
+  };
+  await page.getByRole('button', { name: 'Empezar lista' }).first().click();
+  await goToBanca();
 
-  await page.getByRole('button', { name: 'Volver' }).click();
-  await expect(hub(page)).toContainText('Hecho hoy');
-  await expect(hub(page).getByRole('radiogroup')).toHaveAttribute('aria-label', /1 de 3 hechos esta semana/);
+  // Cuenta atrás de la serie en el centro, con lo de la última vez ya propuesto.
+  await expect(page.getByRole('button', { name: /Pausar|Reanudar/ }).first()).toBeVisible();
+  await expect(page.getByTestId('set-indicator')).toContainText('Serie 1 de 3');
+  await expect(page.getByLabel('Kilos de la serie 1')).toHaveValue('57,5');
+  await expect(page.getByTestId('sequence-next')).toContainText('serie 2');
+  await page.getByLabel('Kilos de la serie 1').fill('60');
+  await page.getByLabel('Repeticiones de la serie 1').fill('8');
+  await page.getByRole('button', { name: 'Serie 1 hecha' }).click();
+
+  // Guardado al momento; en el descanso se puede corregir y también se guarda.
+  await expect.poll(store).toEqual([1, [[1, 60, 8]]]);
+  await expect(page.getByTestId('set-rest')).toBeVisible();
+  await page.getByLabel('Repeticiones de la serie 1').fill('9');
+  await expect.poll(store).toEqual([1, [[1, 60, 9]]]);
+
+  // Salir en mitad del descanso no pierde nada; al volver toca la serie 2 con el peso de la 1.
+  await page.getByRole('button', { name: 'Salir del modo secuencia' }).click();
+  await page.getByRole('button', { name: 'Empezar lista' }).first().click();
+  await goToBanca();
+  await expect(page.getByTestId('set-indicator')).toContainText('Serie 2 de 3');
+  await expect(page.getByLabel('Kilos de la serie 2')).toHaveValue('60');
+
+  // La tabla de todas las series, aparte; deshacer con peso apuntado pregunta.
+  await page.getByRole('button', { name: 'Ver todas las series' }).click();
+  const table = page.getByRole('dialog', { name: /^Entreno/ });
+  const banca = table.getByRole('table', { name: 'Series de Press de banca' });
+  await banca.getByRole('button', { name: 'Deshacer la serie 1' }).click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toContainText('60 kg × 9');
+  await confirm.getByRole('button', { name: 'Mantener' }).click();
+  await table.getByRole('button', { name: /^Cerrar/ }).click();
+  await expect(table).toHaveCount(0);
+  await expect(page.getByTestId('set-indicator')).toContainText('Serie 2 de 3');
+  await expect.poll(store).toEqual([1, [[1, 60, 9]]]);
 });
 
 test('cada ejercicio dice sus series, el descanso entre series y el total, sin «Semanal»', async ({ page }) => {
