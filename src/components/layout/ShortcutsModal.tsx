@@ -29,6 +29,7 @@ export const ShortcutsModal: FC<ShortcutsModalProps> = ({ isOpen, onClose }) => 
         { label: 'Bandeja de entrada', keys: ['4'] },
         { label: 'Estadísticas / Hábitos', keys: ['5'] },
         { label: 'Importador Universal', keys: ['6'] },
+        { label: 'Agenda / Calendario', keys: ['7'] },
         { label: 'Búsqueda / Paleta de Comandos', keys: ['/', '⌘K'] },
       ]
     },

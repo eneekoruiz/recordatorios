@@ -1,3 +1,21 @@
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type CurrencyCode = 'EUR' | 'USD' | 'GBP';
+export type AccentColor = 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
+export type DensityMode = 'comfortable' | 'compact';
+export type SnoozePreset = 'today' | 'tomorrow' | 'weekend' | 'next_week';
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
+export type SortOption = 'manual' | 'dueDate' | 'priority' | 'title' | 'price' | 'createdAt';
+export type FilterOption = 'all' | 'high_priority' | 'has_date' | 'flagged' | 'blocked';
+
+export interface ZenSession {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  durationSeconds: number;
+  completedAt: string;
+  mode: 'focus' | 'break';
+}
+
 export interface CustomCycle {
   id: string;
   user_id?: string; // Foreign key to users
@@ -24,6 +42,7 @@ export interface CustomList {
   isPinned?: boolean; // Pinned lists appear as large cards at the top of sidebar
   isFolder?: boolean; // Habilita comportamiento de carpeta organizativa (contiene listas/subcarpetas)
   updated_at?: string;
+  deleted_at?: string;
   _is_dirty?: boolean;
 }
 
@@ -61,29 +80,30 @@ export interface TaskItem {
   id: string;
   user_id: string; // Foreign key to users
   categoryId?: string; // Corresponds to List in frontend
-  type: 'task' | 'log'; 
+  type: 'task' | 'log';
   title: string;
   description?: string; // Changed from notes to match DB
 
   // Estructura Espacial (Subtareas y Orden)
   parentId?: string; // Si es null o undefined, es una tarea raíz
   order?: number; // Para ordenar libremente
-  
+
   // Dependencias Topológicas (Bloqueadores)
   blockedBy?: string[]; // Opcional: dependencias complejas
-  
+
   // Agrupación manual
   sectionId?: string; // Opcional: sección personalizada dentro de una lista
-  
+
   // Ciclo dinámico
   cycle_id?: string; // Mapped to DB
-  
+
   dueDate?: string; // ISO String
   status: 'pending' | 'in_progress' | 'completed'; // Mapped to DB
-  alerts?: AlertDef[]; 
+  completed_at?: string;
+  alerts?: AlertDef[];
   completedAlerts?: string[]; // IDs of AlertDefs that have fired
   completionHistory?: number[]; // Timestamps de cuando se ha completado en el pasado
-  
+
   // --- APPLE REMINDERS FEATURES ---
   priority?: 'none' | 'low' | 'medium' | 'high';
   flagged?: boolean;
@@ -93,14 +113,14 @@ export interface TaskItem {
   duration?: number;
 
   // --- SHOPPING & FINANCE FIELDS ---
-  isDetailed?: boolean; 
-  price?: number;       
-  quantity?: number;    
-  brand?: string;       
+  isDetailed?: boolean;
+  price?: number;
+  quantity?: number;
+  brand?: string;
 
   // --- INNOVATION FIELDS ---
   location?: { lat: number; lng: number; radius: number; address: string };
-  locationName?: string; 
+  locationName?: string;
 
   // --- SYNC-READY FIELDS ---
   created_at: string; // ISO String

@@ -11,33 +11,44 @@ interface AuthScreenProps {
 
 export function AuthScreen({ onSuccess }: AuthScreenProps) {
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState(localStorage.getItem('userEmail') || 'eneekoruiz@gmail.com');
+  const [email, setEmail] = useState(() => localStorage.getItem('userEmail') || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const setToken = useAppStore(state => state.setToken);
+  const setToken = useAppStore((state) => state.setToken);
+  const setUserEmail = useAppStore((state) => state.setUserEmail);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError('Introduce tu correo electrónico');
+      return;
+    }
+    if (!isLogin && password.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres');
+      return;
+    }
+
+    setLoading(true);
     try {
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
       const res = await fetch(API_BASE + endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email: normalizedEmail, password }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error de autenticación');
 
       setToken(data.token, data.user.id);
-      localStorage.setItem('userEmail', data.user.email || email);
+      setUserEmail(data.user.email || normalizedEmail);
       onSuccess();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error de autenticación');
     } finally {
       setLoading(false);
     }
@@ -55,16 +66,22 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
           <ShieldCheck size={30} />
         </div>
         <div>
-          <span className="auth-kicker"><Sparkles size={14} /> Sincronización privada</span>
+          <span className="auth-kicker">
+            <Sparkles size={14} /> Sincronización privada
+          </span>
           <h1>Recordatorios Élite</h1>
-          <p>
-            Tu centro de mando para ciclos, prioridades y recordatorios inteligentes.
-          </p>
+          <p>Tu centro de mando para ciclos, prioridades y recordatorios inteligentes.</p>
         </div>
         <div className="auth-proof-grid" aria-hidden="true">
-          <span><CheckCircle size={15} /> Offline first</span>
-          <span><LockKeyhole size={15} /> Sesión segura</span>
-          <span><Sparkles size={15} /> NLP instantáneo</span>
+          <span>
+            <CheckCircle size={15} /> Offline first
+          </span>
+          <span>
+            <LockKeyhole size={15} /> Sesión segura
+          </span>
+          <span>
+            <Sparkles size={15} /> NLP instantáneo
+          </span>
         </div>
       </motion.section>
 
@@ -75,10 +92,16 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
         transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.06 }}
       >
         <div className="auth-card-header">
-          <div className="auth-icon"><CheckCircle size={26} /></div>
+          <div className="auth-icon">
+            <CheckCircle size={26} />
+          </div>
           <div>
             <h2>{isLogin ? 'Bienvenido de nuevo' : 'Crear espacio privado'}</h2>
-            <p>{isLogin ? 'Entra y continúa justo donde lo dejaste.' : 'Empieza con una bóveda local sincronizable.'}</p>
+            <p>
+              {isLogin
+                ? 'Entra y continúa justo donde lo dejaste.'
+                : 'Empieza con una bóveda local sincronizable.'}
+            </p>
           </div>
         </div>
 
@@ -98,7 +121,7 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             <input
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
               placeholder="tu@email.com"
@@ -110,21 +133,25 @@ export function AuthScreen({ onSuccess }: AuthScreenProps) {
             <input
               type="password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               required
+              minLength={isLogin ? undefined : 6}
               autoComplete={isLogin ? 'current-password' : 'new-password'}
               placeholder="••••••••"
             />
           </label>
 
           <button type="submit" className="auth-submit" disabled={loading}>
-            <span>{loading ? 'Verificando...' : (isLogin ? 'Entrar' : 'Crear cuenta')}</span>
+            <span>{loading ? 'Verificando...' : isLogin ? 'Entrar' : 'Crear cuenta'}</span>
             <ArrowRight size={18} />
           </button>
         </form>
 
         <button
-          onClick={() => { setIsLogin(!isLogin); setError(''); }}
+          onClick={() => {
+            setIsLogin(!isLogin);
+            setError('');
+          }}
           type="button"
           className="auth-switch"
         >

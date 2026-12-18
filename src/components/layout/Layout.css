@@ -171,8 +171,12 @@
   /* Placeholder — see dark-mode media query below */
 }
 
+html[data-theme="dark"] .dark-dropdown-bg {
+  background: rgba(30, 30, 30, 0.75);
+}
+
 @media (prefers-color-scheme: dark) {
-  .dark-dropdown-bg {
+  html:not([data-theme="light"]) .dark-dropdown-bg {
     background: rgba(30, 30, 30, 0.75);
   }
 }
@@ -789,28 +793,50 @@
   .fab { width: 60px; height: 60px; }
 }
 
+html[data-theme="dark"] .user-profile,
+html[data-theme="dark"] .search-bar input,
+html[data-theme="dark"] .ios-list-block,
+html[data-theme="dark"] .stat-chip,
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .btn-icon,
+html[data-theme="dark"] .group-header,
+html[data-theme="dark"] .ios-task-row,
+html[data-theme="dark"] .empty-section-btn {
+  border-color: var(--border-color);
+  background-color: var(--bg-surface-glass);
+}
+html[data-theme="dark"] .ios-smart-card {
+  background: var(--bg-surface-glass);
+}
+html[data-theme="dark"] .content-header {
+  background: linear-gradient(180deg, var(--bg-base) 60%, transparent 100%);
+}
+html[data-theme="dark"] .ios-task-row { background: var(--bg-surface-glass); }
+html[data-theme="dark"] .group-header { background: var(--bg-surface-glass); }
+html[data-theme="dark"] .ios-dropdown-menu { background: #1c1c1e !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
 @media (prefers-color-scheme: dark) {
-  .user-profile,
-  .search-bar input,
-  .ios-list-block,
-  .stat-chip,
-  .icon-btn,
-  .btn-icon,
-  .group-header,
-  .ios-task-row,
-  .empty-section-btn {
+  html:not([data-theme="light"]) .user-profile,
+  html:not([data-theme="light"]) .search-bar input,
+  html:not([data-theme="light"]) .ios-list-block,
+  html:not([data-theme="light"]) .stat-chip,
+  html:not([data-theme="light"]) .icon-btn,
+  html:not([data-theme="light"]) .btn-icon,
+  html:not([data-theme="light"]) .group-header,
+  html:not([data-theme="light"]) .ios-task-row,
+  html:not([data-theme="light"]) .empty-section-btn {
     border-color: var(--border-color);
     background-color: var(--bg-surface-glass);
   }
-  .ios-smart-card {
+  html:not([data-theme="light"]) .ios-smart-card {
     background: var(--bg-surface-glass);
   }
-  .content-header {
+  html:not([data-theme="light"]) .content-header {
     background: linear-gradient(180deg, var(--bg-base) 60%, transparent 100%);
   }
-  .ios-task-row { background: var(--bg-surface-glass); }
-  .group-header { background: var(--bg-surface-glass); }
-  .ios-dropdown-menu { background: #1c1c1e !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html:not([data-theme="light"]) .ios-task-row { background: var(--bg-surface-glass); }
+  html:not([data-theme="light"]) .group-header { background: var(--bg-surface-glass); }
+  html:not([data-theme="light"]) .ios-dropdown-menu { background: #1c1c1e !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 }
 
 

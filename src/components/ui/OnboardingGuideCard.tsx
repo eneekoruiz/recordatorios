@@ -47,12 +47,11 @@ export function OnboardingGuideCard() {
       icon: <Sparkles size={16} color="var(--accent-primary)" />,
       actionLabel: 'Probar',
       onAction: () => {
-        const input = document.querySelector('input[placeholder*="Añadir rápido"]') as HTMLInputElement;
-        if (input) {
-          input.focus();
-          input.value = 'Comprar pan mañana a las 18:00 !alta';
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-        }
+        window.dispatchEvent(
+          new CustomEvent('prefill-quick-add', {
+            detail: 'Comprar pan mañana a las 18:00 !alta',
+          })
+        );
       }
     },
     {

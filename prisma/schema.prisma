@@ -26,6 +26,8 @@ model Task {
   payload     Json
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
+
+  @@index([userId, updatedAt])
 }
 
 model Cycle {
@@ -35,6 +37,8 @@ model Cycle {
   payload     Json
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
+
+  @@index([userId, updatedAt])
 }
 
 model List {
@@ -45,6 +49,8 @@ model List {
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
   sharedLinks SharedLink[]
+
+  @@index([userId, updatedAt])
 }
 
 model SharedLink {
@@ -61,4 +67,6 @@ model ListSection {
   payload     Json
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
+
+  @@index([userId, updatedAt])
 }

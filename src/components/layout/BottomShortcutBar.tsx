@@ -1,12 +1,10 @@
-import { Command, Plus, HelpCircle, Sparkles } from 'lucide-react';
-
 export function BottomShortcutBar() {
   return (
     <div
       style={{
         position: 'fixed',
-        bottom: 16,
-        right: 16,
+        bottom: 14,
+        right: 18,
         zIndex: 40,
         display: 'none',
         alignItems: 'center',

@@ -11,13 +11,14 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true
+        skipWaiting: true,
+        navigateFallbackDenylist: [/^\/api\//]
       },
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.svg', 'icons.svg'],
       manifest: {
         name: 'Recordatorios Elite',
         short_name: 'Recordatorios',
-        description: 'Productividad nivel Staff Engineer',
+        description: 'Productividad offline-first con ciclos y recordatorios inteligentes',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
