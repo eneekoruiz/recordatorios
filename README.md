@@ -56,3 +56,27 @@ El comando de build es:
 npm run build
 ```
 Vercel compilará la carpeta `dist/` para el FrontEnd y expondrá los archivos `/api` como funciones sin servidor (*Serverless Functions*). No olvides añadir las variables de entorno en el panel de Vercel.
+
+## Servidor MCP
+
+Un asistente de IA (Claude Desktop, Claude Code o cualquier cliente MCP) puede consultar y gestionar tus listas y tareas con tu cuenta. El servidor habla con la API de la app, así que los cambios respetan la autenticación y llegan al momento a tus otros dispositivos por Server-Sent Events.
+
+Herramientas: `list_lists`, `list_tasks`, `create_task`, `update_task`, `complete_task` y `delete_task`.
+
+```json
+{
+  "mcpServers": {
+    "recordatorios": {
+      "command": "node",
+      "args": ["/ruta/a/recordatorios/server/mcp/index.js"],
+      "env": {
+        "RECORDATORIOS_API_URL": "https://tu-despliegue.vercel.app",
+        "RECORDATORIOS_EMAIL": "tu@correo.com",
+        "RECORDATORIOS_PASSWORD": "tu contraseña"
+      }
+    }
+  }
+}
+```
+
+En lugar de correo y contraseña puedes usar `RECORDATORIOS_TOKEN` con un token de sesión. Pruebas: `npm test`.
