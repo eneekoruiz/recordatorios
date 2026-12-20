@@ -1,4 +1,5 @@
 import type { CustomList, TaskItem, ListSection, AlertDef } from '../models/Task';
+import { gymExercises, type WorkoutLog } from '../utils/workoutLog';
 import { extractPrice } from '../utils/priceExtractor';
 import { detectFormatAndParse } from '../utils/importerParser';
 import { readExtendedDate } from '../utils/nlp';
@@ -92,6 +93,33 @@ export interface ProposedBatch {
   discardPending?: boolean;
   /** Esta propuesta corrige la anterior y la sustituye (la anterior deja de poder añadirse). */
   supersedesPending?: boolean;
+  /** Entreno contado en lenguaje natural, listo para registrar serie a serie. */
+  workoutLog?: WorkoutLog;
+}
+
+/** Limpia el «workoutLog» que devuelve el modelo: nada de pesos negativos, series vacías inventadas
+ *  ni ejercicios sin nombre. */
+export function sanitizeWorkoutLog(raw: any): WorkoutLog | undefined {
+  if (!raw || !Array.isArray(raw.entries)) return undefined;
+  const num = (v: any) => {
+    const n = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : v;
+    return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
+  const entries = raw.entries
+    .filter((e: any) => e && typeof e.exercise === 'string' && e.exercise.trim())
+    .map((e: any) => ({
+      exercise: e.exercise.trim().slice(0, 120),
+      ...(typeof e.taskId === 'string' && e.taskId ? { taskId: e.taskId } : {}),
+      sets: (Array.isArray(e.sets) ? e.sets : []).slice(0, 20).map((st: any) => ({
+        ...(num(st?.weightKg) !== undefined ? { weightKg: num(st.weightKg) } : {}),
+        ...(num(st?.reps) ? { reps: Math.round(num(st.reps)!) } : {}),
+      })),
+      ...(typeof e.notes === 'string' && e.notes.trim() ? { notes: e.notes.trim().slice(0, 240) } : {}),
+      selected: true,
+    }));
+  if (entries.length === 0) return undefined;
+  const date = typeof raw.date === 'string' && !Number.isNaN(new Date(raw.date).getTime()) ? raw.date : undefined;
+  return { ...(date ? { date } : {}), entries };
 }
 
 export interface AIConfig {
@@ -101,7 +129,7 @@ export interface AIConfig {
 
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 /** Modelos por orden de preferencia y baja latencia (los modelos Flash responden en < 500ms). */
-const GEMINI_MODELS = ['gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
 
 /** La clave viaja en cabecera, no en la URL (las URLs acaban en logs y en historiales de proxy). */
 const geminiRequest = (model: string, apiKey: string, body: unknown, signal: AbortSignal) =>
@@ -1460,6 +1488,15 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
       })
       .join('\n');
 
+    const gymFormatted = gymExercises(tasksArr, existingLists)
+      .slice(0, 150)
+      .map(t => {
+        const sec = listSections.find(s => s.id === t.sectionId);
+        const last = (t.weightLogs || []).filter(l => l.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+        return `- [ID: "${t.id}"] "${t.title}"${sec ? ` (${sec.name})` : ''}${t.targetCount ? `, ${t.targetCount} series` : ''}${last ? `, última vez ${last.weightKg} kg${last.reps ? ` × ${last.reps}` : ''}` : ''}`;
+      })
+      .join('\n');
+
     return `Eres el Asistente IA de Recordatorios Élite (Apple Reminders & Journal companion), sumamente inteligente, analítico, meticuloso y empático.
 Tu objetivo es comprender incluso los mensajes más densos, caóticos o enrevesados del usuario, desglosando cada instrucción sin omitir ningún detalle.
 
@@ -1471,6 +1508,9 @@ ${activeTasksFormatted || '(No hay recordatorios activos)'}
 
 Recordatorios completados recientemente (lo que el usuario ha hecho):
 ${completedTasksFormatted || '(Aún no hay recordatorios completados recientemente)'}
+
+Ejercicios de gimnasio de sus rutinas (todos los días; un entreno puede mezclar ejercicios de días distintos):
+${gymFormatted || '(No tiene rutinas de gimnasio)'}
 
 REGLAS CRÍTICAS DE COMPRENSIÓN, MODIFICACIÓN Y PREGUNTAS:
 1. DISTINCIÓN ENTRE TAREAS NUEVAS vs MODIFICACIÓN / COMPLETAR / BORRAR DE TAREAS EXISTENTES:
@@ -1526,12 +1566,31 @@ REGLAS CRÍTICAS DE COMPRENSIÓN, MODIFICACIÓN Y PREGUNTAS:
    - Sé directo, educado y breve: máximo 1 o 2 oraciones en "reply".
    - Evita discursos ceremoniosos, parrafadas vacías o coletillas repetitivas. Ve directo a la acción.
 
+10. ENTRENOS DE GIMNASIO CONTADOS ("hoy he ido al gimnasio y he hecho…"):
+   - Habla como una persona: el usuario lo cuenta de corrido, con muletillas, correcciones ("con 30, o sea, 40 en total") y sin nombres exactos. Entiéndelo entero.
+   - Rellena "workoutLog" con TODOS los ejercicios en el orden en que los hizo y CADA serie por separado: {"exercise", "taskId", "sets": [{"weightKg", "reps"}], "notes"}.
+     * "taskId": el ID del ejercicio de sus rutinas que corresponde (aunque sea de otro día). Si no hay ninguno parecido, omítelo: se guardará como hecho en «Qué he hecho».
+     * Si se corrige ("20, o sea, 40 en total"), usa el valor corregido. "En total" significa el peso total cargado: apúntalo tal cual.
+     * Si no recuerda los kilos, deja las series sin "weightKg" (NO inventes pesos) y dilo en "notes".
+     * Lo que cuente de cómo se sintió (dolor, molestia, no había máquinas) va en "notes" del ejercicio.
+   - NO uses "tasks" ni "taskUpdates" para un entreno: solo "workoutLog".
+   - PREGUNTA ANTES DE APUNTAR si falta algo importante o hay dos lecturas posibles, por ejemplo:
+     * "10, 12 repeticiones" en una sola serie → "¿Fueron 10 o 12 repeticiones?" con suggestedReplies ["10", "12", "Dos series: 10 y 12"].
+     * Un ejercicio descrito vagamente que podría ser varios de su rutina → pregunta cuál, con los nombres como suggestedReplies.
+     * Un ejercicio sin número de series ni kilos → "¿Cuántas series hiciste? ¿Recuerdas los kilos?" con ["3 series, no recuerdo los kilos", "No lo apuntes"].
+     Mientras preguntas, deja "workoutLog" vacío. Cuando responda, reconstruye el entreno completo con lo que dijo antes (está en el historial) y su respuesta.
+   - En "reply", resume en una frase lo que vas a apuntar.
+
 DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
 {
   "reply": "Respuesta conversacional concisa, directa y elegante",
   "suggestedList": { "name": "NombreSiRecomiendasCrearLista", "color": "#007aff", "icon": "list" }, // opcional
   "clarificationQuestions": ["¿Pregunta de aclaración 1?"], // opcional si falta info o hay ambigüedad
   "suggestedReplies": ["Opción 1 para pulsar", "Opción 2"], // botones sugeridos para responder con un toque
+  "workoutLog": { // Solo si cuenta un entreno de gimnasio y no falta nada importante
+    "date": "ISO 8601 del día del entreno, o null si fue hoy",
+    "entries": [ { "exercise": "Sentadilla en jaca", "taskId": "ID_DEL_EJERCICIO_O_NULL", "sets": [ { "weightKg": 40, "reps": 10 } ], "notes": "opcional" } ]
+  },
   "taskUpdates": [ // Si el usuario pide editar, completar, cambiar precio o borrar tareas existentes
     {
       "taskId": "ID_EXACTO_DE_LA_TAREA_EXISTENTE",
@@ -1611,7 +1670,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
 
     for (const model of candidateModels) {
       const timeoutController = new AbortController();
-      const timeoutId = setTimeout(() => timeoutController.abort(), 9000);
+      const timeoutId = setTimeout(() => timeoutController.abort(), 15000);
       try {
         const res = await geminiRequest(model, apiKey, {
           contents,
@@ -1621,7 +1680,9 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
           generationConfig: {
             responseMimeType: 'application/json',
             temperature: 0.1,
-            maxOutputTokens: 2048
+            maxOutputTokens: 4096,
+            // Los 2.5 «piensan» antes de responder: para apuntar recordatorios basta con responder ya.
+            ...(model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {})
           }
         }, timeoutController.signal);
 
@@ -1650,6 +1711,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
           suggestedList: parsed.suggestedList,
           clarificationQuestions: parsed.clarificationQuestions,
           suggestedReplies: parsed.suggestedReplies,
+          workoutLog: sanitizeWorkoutLog(parsed.workoutLog),
           taskUpdates: (parsed.taskUpdates || []).map((u: any) => ({
             ...u,
             selected: true
@@ -1738,6 +1800,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
       suggestedList: parsed.suggestedList,
       clarificationQuestions: parsed.clarificationQuestions,
       suggestedReplies: parsed.suggestedReplies,
+      workoutLog: sanitizeWorkoutLog(parsed.workoutLog),
       taskUpdates: (parsed.taskUpdates || []).map((u: any) => ({
         ...u,
         selected: true

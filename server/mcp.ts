@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { scopedId, toClientPayload } from './syncUtils.js';
 import { getTaskPeriodicity, routineRoundsOn } from '../shared/periodicity.js';
+import { exerciseMatchScore, normalizeExerciseName, EXERCISE_MATCH_THRESHOLD } from '../shared/exerciseMatch.js';
 
 const execAsync = promisify(exec);
 
@@ -139,6 +140,40 @@ export const MCP_TOOLS = [
         markCompleted: { type: 'boolean', description: 'Si es true, marca la tarea como completada para el periodo actual' }
       },
       required: ['notes']
+    }
+  },
+  {
+    name: 'log_workout',
+    description: 'Registra un entreno de gimnasio serie a serie. Cada ejercicio se apunta en el de las rutinas del usuario que coincida (aunque sea de otro día: un entreno puede ser mezclado); si no está en ninguna rutina, se guarda como hecho en «Qué he hecho». No inventes pesos: si el usuario no los recuerda, envía las series sin weightKg. Pregunta antes de llamar si algo es ambiguo (p. ej. «10, 12 repeticiones»).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'Fecha del entreno (ISO 8601). Por defecto, hoy.' },
+        entries: {
+          type: 'array',
+          description: 'Ejercicios en el orden en que se hicieron',
+          items: {
+            type: 'object',
+            properties: {
+              exercise: { type: 'string', description: 'Nombre del ejercicio tal como lo dijo el usuario' },
+              taskId: { type: 'string', description: 'ID del ejercicio de la rutina, si se conoce (query_reminders)' },
+              sets: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    weightKg: { type: 'number', description: 'Peso total cargado en kg' },
+                    reps: { type: 'number', description: 'Repeticiones' }
+                  }
+                }
+              },
+              notes: { type: 'string', description: 'Cómo fue (dolor, molestias, máquina ocupada…)' }
+            },
+            required: ['exercise', 'sets']
+          }
+        }
+      },
+      required: ['entries']
     }
   },
   {
@@ -1597,6 +1632,108 @@ export async function handleMcpRequest(reqBody: any, prisma: any, userId: string
       });
 
       return rpcResult(id, { success: true, logEntry: updatedLogs[updatedLogs.length - 1], reminder: updatedPayload });
+    }
+
+    if (toolName === 'log_workout') {
+      const entries = Array.isArray(args.entries) ? args.entries.slice(0, 40) : [];
+      if (entries.length === 0) return rpcError(id, -32602, 'Debes enviar al menos un ejercicio');
+      const when = args.date && !Number.isNaN(new Date(args.date).getTime()) ? new Date(args.date) : new Date();
+      const whenIso = when.toISOString();
+      const weekStart = (d: Date) => {
+        const x = new Date(d);
+        x.setHours(0, 0, 0, 0);
+        x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+        return x.getTime();
+      };
+      const sameWeek = (a: any) => a != null && weekStart(new Date(a)) === weekStart(when);
+      const sameDay = (a: any) => a != null && new Date(a).toDateString() === when.toDateString();
+
+      const listRows = await prisma.list.findMany({ where: { userId, deletedAt: null } });
+      const userLists = listRows.map((r: any) => toClientPayload(userId, r));
+      const isGymListObj = (l: any) => /gimnasio|gym|entrenamiento/.test(normalizeExerciseName(`${l?.id || ''} ${l?.name || ''}`));
+      const gymListIds = new Set(userLists.filter(isGymListObj).map((l: any) => l.id));
+      ['gimnasio', 'gym', 'entrenamiento'].forEach((x) => gymListIds.add(x));
+
+      const rows = await prisma.task.findMany({ where: { userId, deletedAt: null } });
+      const all = rows.map((r: any) => ({ ...toClientPayload(userId, r), _rowId: r.id }));
+      const gym = all.filter((t: any) => gymListIds.has(t.categoryId) && !t.isRest && hasTitle(t));
+
+      const num = (v: any) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
+      const results: any[] = [];
+      const ops: any[] = [];
+
+      for (const raw of entries) {
+        const exercise = cleanString(raw?.exercise, 120);
+        if (!exercise) continue;
+        const sets = (Array.isArray(raw.sets) ? raw.sets.slice(0, 20) : []).map((st: any) => ({
+          weightKg: num(st?.weightKg) !== undefined ? Math.round(num(st.weightKg)! * 10) / 10 : undefined,
+          reps: num(st?.reps) ? Math.round(num(st.reps)!) : undefined,
+        }));
+        const notes = cleanString(raw.notes, 240);
+        const wantedId = cleanString(raw.taskId, 200);
+        let task: any = wantedId ? gym.find((t: any) => t.id === wantedId || t._rowId === wantedId) : null;
+        if (!task) {
+          let best = 0;
+          for (const t of gym) {
+            const sc = exerciseMatchScore(exercise, t.title);
+            if (sc > best) { best = sc; task = t; }
+          }
+          if (best < EXERCISE_MATCH_THRESHOLD) task = null;
+        }
+
+        if (!task) {
+          const clientId = randomUUID();
+          const logs = sets
+            .map((st: any, i: number) => ({ st, i }))
+            .filter(({ st }: any) => st.weightKg !== undefined || st.reps !== undefined)
+            .map(({ st, i }: any) => ({ set: i + 1, weightKg: st.weightKg ?? 0, ...(st.reps ? { reps: st.reps } : {}), date: whenIso }));
+          const summary = `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}${sets.some((x: any) => x.weightKg !== undefined) ? `: ${sets.map((x: any) => x.weightKg ?? '?').join(' · ')} kg` : ''}`;
+          const payload = {
+            id: clientId, user_id: userId, type: 'task',
+            title: `Gimnasio · ${exercise.charAt(0).toUpperCase()}${exercise.slice(1)}`,
+            categoryId: 'que_he_hecho', status: 'completed', completed_at: whenIso,
+            completionHistory: [when.getTime()], weightLogs: logs,
+            description: [summary, notes].filter(Boolean).join(' · '),
+            completedBy: 'ai', version: 1, created_at: whenIso, updated_at: new Date().toISOString(),
+          };
+          ops.push(prisma.task.create({ data: { id: scopedId(userId, clientId), userId, payload } }));
+          results.push({ exercise, list: 'Qué he hecho', sets: sets.length, created: true });
+          continue;
+        }
+
+        const target = Math.max(1, Number(task.targetCount) || 1);
+        const history = Array.isArray(task.completionHistory) ? [...task.completionHistory] : [];
+        const doneThisWeek = history.some(sameWeek);
+        let count = sameWeek(task.updated_at) ? Number(task.currentCount) || 0 : 0;
+        const before = count;
+        count = Math.min(target, count + Math.max(1, sets.length));
+        if (!doneThisWeek && count >= target && before < target) history.push(when.getTime());
+        const todaysSets = (task.weightLogs || []).filter((l: any) => sameDay(l.date)).map((l: any) => Number(l.set) || 0);
+        let next = todaysSets.length ? Math.max(...todaysSets) + 1 : 1;
+        const newLogs: any[] = [];
+        for (const st of sets) {
+          if (st.weightKg !== undefined || st.reps !== undefined) newLogs.push({ set: next, weightKg: st.weightKg ?? 0, ...(st.reps ? { reps: st.reps } : {}), date: whenIso });
+          next++;
+        }
+        const stamp = notes ? `${when.toLocaleDateString('es-ES')}: ${notes}` : '';
+        const prevDesc = String(task.description || '');
+        const updatedPayload = {
+          ...task,
+          currentCount: count,
+          completionHistory: history,
+          weightLogs: [...(task.weightLogs || []), ...newLogs],
+          ...(stamp && !prevDesc.includes(stamp) ? { description: prevDesc ? `${prevDesc}\n${stamp}` : stamp } : {}),
+          updated_at: new Date().toISOString(),
+          version: (task.version || 1) + 1,
+        };
+        delete updatedPayload._rowId;
+        ops.push(prisma.task.update({ where: { id: task._rowId || scopedId(userId, task.id) }, data: { payload: updatedPayload, updatedAt: new Date() } }));
+        results.push({ exercise, matched: task.title, taskId: task.id, sets: sets.length, setsThisWeek: `${count}/${target}`, created: false });
+      }
+
+      if (results.length === 0) return rpcError(id, -32602, 'Ningún ejercicio tenía nombre');
+      await prisma.$transaction(ops);
+      return rpcResult(id, { success: true, logged: results });
     }
 
     if (toolName === 'suggest_periodic_best_practices') {

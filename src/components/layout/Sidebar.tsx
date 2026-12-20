@@ -8,7 +8,6 @@ import {
   Inbox,
   Rocket,
   Search,
-  Sparkles,
   X, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAppStore, isTaskCompleted } from '../../store/useAppStore';
@@ -16,6 +15,7 @@ import { useTemporalNavigationStore } from '../../store/useTemporalNavigationSto
 import { isCompletedInCurrentPeriod } from '../../services/TaskService';
 import { SoundService } from '../../services/SoundService';
 import { HapticService } from '../../services/HapticService';
+import { HomeAskBar } from './HomeAskBar';
 import { ListConfigModal } from './ListConfigModal';
 import { CycleConfigModal } from './CycleConfigModal';
 import { ManageListsModal } from './ManageListsModal';
@@ -714,21 +714,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
       {/* 4. BARRA INFERIOR: ACCESO DIRECTO A HABLAR CON LA IA (Solo en móvil para no duplicar en escritorio) */}
       {isMobile && (
         <div className="sidebar-bottom-toolbar" style={{ justifyContent: 'center' }}>
-          <button
-            type="button"
-            className="apple-sidebar-ai-btn"
-            onClick={() => {
-              HapticService.selection();
-              window.dispatchEvent(new CustomEvent('open-ai-assistant'));
-            }}
-            title="Hablar con el Asistente IA (dictado y lenguaje natural)"
-            aria-label="Hablar con el Asistente IA"
-          >
-            <div className="ai-icon-sparkle">
-              <Sparkles size={16} strokeWidth={2.4} />
-            </div>
-            <span>Hablar con la IA</span>
-          </button>
+          <HomeAskBar />
         </div>
       )}
       

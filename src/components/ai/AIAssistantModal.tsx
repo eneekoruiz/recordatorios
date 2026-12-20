@@ -11,6 +11,9 @@ import {
 import { describeRepeat } from '../../utils/aiIntent';
 import { AIService, type ProposedBatch, type AIConfig } from '../../services/AIService';
 import { buildTasksFromBatch } from '../../utils/aiQuickAdd';
+import { applyWorkoutToStore } from '../../utils/applyWorkoutToStore';
+import { describeSets } from '../../utils/workoutLog';
+import { WorkoutLogCard } from './WorkoutLogCard';
 import { takeAssistantRequest, type AssistantRequest } from '../../utils/aiAssistantInbox';
 import { useAppStore } from '../../store/useAppStore';
 import { SoundService } from '../../services/SoundService';
@@ -69,6 +72,9 @@ function summarizeBatchForHistory(batch?: ProposedBatch): string {
     if (u.status) parts.push(`estado: ${u.status}`);
     if (u.deleted) parts.push('eliminar');
     lines.push(`- Modificación: ${parts.join(', ')}`);
+  }
+  for (const e of batch.workoutLog?.entries || []) {
+    lines.push(`- Entreno propuesto: ${e.exercise}, ${describeSets(e.sets)}${e.notes ? ` (${e.notes})` : ''}`);
   }
   return lines.join('\n');
 }
@@ -594,6 +600,32 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
           taskUpdates: m.batch.taskUpdates.map(u => ({ ...u, selected: !allSelected }))
         }
       };
+    }));
+  };
+
+  const handleToggleWorkoutEntry = (messageId: string, index: number) => {
+    setMessages(prev => prev.map(m => {
+      if (m.id !== messageId || !m.batch?.workoutLog) return m;
+      const entries = m.batch.workoutLog.entries.map((e, i) => i === index ? { ...e, selected: e.selected === false } : e);
+      return { ...m, batch: { ...m.batch, workoutLog: { ...m.batch.workoutLog, entries } } };
+    }));
+  };
+
+  const handleApplyWorkout = (messageId: string) => {
+    const msg = messages.find(m => m.id === messageId);
+    const log = msg?.batch?.workoutLog;
+    if (!log) return;
+    const results = applyWorkoutToStore(log);
+    if (results.length === 0) return;
+    SoundService.playComplete();
+    HapticService.notification('success');
+    const loose = results.filter(r => r.created).length;
+    const summary = `✅ Entreno apuntado: ${plural(results.length, 'ejercicio', 'ejercicios')}${loose ? ` (${loose} en «Qué he hecho»)` : ''}.`;
+    window.dispatchEvent(new CustomEvent('show-toast', { detail: summary.replace('✅ ', '✓ ') }));
+    setMessages(prev => prev.map(m => (m.id !== messageId || !m.batch) ? m : {
+      ...m,
+      batch: { ...m.batch, workoutLog: undefined },
+      text: `${m.text}\n\n${summary}`,
     }));
   };
 
@@ -1146,6 +1178,16 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                       </button>
                     ))}
                   </motion.div>
+                )}
+
+                {msg.batch?.workoutLog && msg.batch.workoutLog.entries.length > 0 && (
+                  <WorkoutLogCard
+                    log={msg.batch.workoutLog}
+                    tasks={tasks}
+                    lists={lists}
+                    onToggle={(i) => handleToggleWorkoutEntry(msg.id, i)}
+                    onApply={() => handleApplyWorkout(msg.id)}
+                  />
                 )}
 
                 {/* Proposed Task Updates Card (Modify / Complete / Delete / Reschedule) */}
