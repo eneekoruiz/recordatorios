@@ -15,6 +15,7 @@ import {
   Plus,
   House,
   Layers,
+  Sparkles,
   Dumbbell,
 } from 'lucide-react';
 import { DurationInfoCard } from '../../ui/DurationInfoCard';
@@ -554,20 +555,27 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                     )}
 
                     {onToggleCycleViewLayout && (
-                      <span className="cycle-layout-options" role="group" aria-label="Organización">
-                        {(['sections', 'mixed'] as const).map(layout => (
-                          <button
-                            key={layout}
-                            type="button"
-                            aria-pressed={cycleViewLayout === layout}
-                            onClick={() => {
-                              if (cycleViewLayout !== layout) onToggleCycleViewLayout(layout);
-                            }}
-                          >
-                            {layout === 'sections' ? 'Por secciones' : 'Todas seguidas'}
-                          </button>
-                        ))}
-                      </span>
+                      // Un solo botón redondo, como «Rutina completa»: al pulsarlo cambia de modo.
+                      <button
+                        type="button"
+                        data-testid="cycle-layout-toggle-btn"
+                        className={`routine-chip-btn layout-toggle-btn${cycleViewLayout === 'mixed' ? ' is-on' : ''}`}
+                        aria-pressed={cycleViewLayout === 'mixed'}
+                        aria-label={cycleViewLayout === 'mixed' ? 'Todas seguidas. Pulsa para verlas por secciones' : 'Por secciones. Pulsa para verlas todas seguidas'}
+                        title={cycleViewLayout === 'mixed' ? 'Todas seguidas, en el mejor orden. Pulsa para separarlas por secciones' : 'Por secciones. Pulsa para verlas todas seguidas en el mejor orden'}
+                        style={{ ['--chip-color' as string]: viewColor }}
+                        onClick={() => {
+                          HapticService.selection();
+                          onToggleCycleViewLayout(cycleViewLayout === 'sections' ? 'mixed' : 'sections');
+                        }}
+                      >
+                        <span className={`routine-chip${cycleViewLayout === 'mixed' ? ' is-on' : ''}`}>
+                          {cycleViewLayout === 'mixed'
+                            ? <Sparkles size={12} strokeWidth={2.4} aria-hidden="true" />
+                            : <Layers size={12} strokeWidth={2.4} aria-hidden="true" />}
+                          <span>{cycleViewLayout === 'mixed' ? 'Todas seguidas' : 'Por secciones'}</span>
+                        </span>
+                      </button>
                     )}
                     {cycleViewLayout === 'sections' && cycleRoutineMode === 'full_routine' && freqSplitChip}
                   </div>

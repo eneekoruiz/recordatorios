@@ -35,19 +35,18 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
       await monthly.click();
       const completeRoutine = page.getByRole('button', { name: /^Rutina completa/ });
       if (await completeRoutine.getAttribute('aria-pressed') === 'false') await completeRoutine.click();
-      const options = page.getByRole('group', { name: 'Organización', exact: true });
-      const sections = options.getByRole('button', { name: 'Por secciones' });
-      const mixed = options.getByRole('button', { name: 'Todas seguidas' });
-      await expect(sections).toHaveAttribute('aria-pressed', 'true');
+      // Un solo botón redondo que alterna «Por secciones» ⇄ «Todas seguidas».
+      const options = page.getByTestId('cycle-layout-toggle-btn');
+      await expect(options).toHaveAttribute('aria-pressed', 'false');
+      await expect(options).toHaveText('Por secciones');
       const frequencyHeaders = page.locator('.group-header').getByText(/^(Diarias|Semanales|Mensuales)$/);
       for (const title of ['Diarias', 'Semanales', 'Mensuales']) {
         await expect(frequencyHeaders.filter({ hasText: title }).first()).toBeVisible();
       }
-      await sections.focus();
-      await sections.press('Tab');
-      await expect(mixed).toBeFocused();
-      await mixed.press('Enter');
-      await expect(mixed).toHaveAttribute('aria-pressed', 'true');
+      await options.focus();
+      await options.press('Enter');
+      await expect(options).toHaveAttribute('aria-pressed', 'true');
+      await expect(options).toHaveText('Todas seguidas');
       await expect(frequencyHeaders).toHaveCount(0);
       await expect(page.locator('.task-item-wrapper[data-task-id^="test_layout_"]')).toHaveText([
         /Tarea de prueba month/, /Tarea de prueba week/, /Tarea de prueba day/,
@@ -61,8 +60,9 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
       await page.reload();
       await expect(monthly).toBeVisible();
       await monthly.click();
-      await expect(mixed).toHaveAttribute('aria-pressed', 'true');
-      await sections.click();
+      await expect(options).toHaveAttribute('aria-pressed', 'true');
+      await options.click();
+      await expect(options).toHaveAttribute('aria-pressed', 'false');
       await expect(frequencyHeaders.filter({ hasText: 'Mensuales' }).first()).toBeVisible();
       expect(errors).toEqual([]);
     });
