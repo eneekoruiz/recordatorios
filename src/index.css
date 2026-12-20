@@ -1139,6 +1139,7 @@ button:disabled {
 .premium-sheet,
 .list-config-modal,
 .cycle-config-modal,
+.app-form-sheet,
 .confirm-sheet,
 .shortcuts-sheet,
 .person-profile-sheet,
@@ -1165,6 +1166,7 @@ button:disabled {
 [data-theme="dark"] .premium-sheet,
 [data-theme="dark"] .list-config-modal,
 [data-theme="dark"] .cycle-config-modal,
+[data-theme="dark"] .app-form-sheet,
 [data-theme="dark"] .confirm-sheet,
 [data-theme="dark"] .shortcuts-sheet,
 [data-theme="dark"] .person-profile-sheet,
@@ -1173,6 +1175,7 @@ button:disabled {
 .dark .premium-sheet,
 .dark .list-config-modal,
 .dark .cycle-config-modal,
+.dark .app-form-sheet,
 .dark .confirm-sheet {
   border-color: rgba(255, 255, 255, 0.12) !important;
   /* background: #1c1c1e !important; */

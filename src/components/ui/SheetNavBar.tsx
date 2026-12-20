@@ -2,8 +2,9 @@ interface SheetNavBarProps {
   title: string;
   /** Sin él, la barra solo muestra la acción principal (p. ej. «Listo» en paneles informativos). */
   onCancel?: () => void;
-  onConfirm: () => void;
-  confirmLabel: string;
+  /** Sin acción principal, la barra solo muestra «Cancelar» y el título (p. ej. selectores que se aplican al tocar). */
+  onConfirm?: () => void;
+  confirmLabel?: string;
   confirmDisabled?: boolean;
   /** Color del botón principal (por defecto, el acento de la app). */
   tint?: string;
@@ -26,16 +27,18 @@ export function SheetNavBar({ title, onCancel, onConfirm, confirmLabel, confirmD
         </button>
       ) : <span aria-hidden="true" />}
       <h3 className="sheet-navbar-title" style={{ letterSpacing: '-0.02em', textWrap: 'balance' }}>{title}</h3>
-      <button
-        type="button"
-        className="sheet-navbar-btn is-primary"
-        onClick={onConfirm}
-        disabled={confirmDisabled}
-        title={confirmTitle}
-        style={tint && !confirmDisabled ? { color: tint } : undefined}
-      >
-        {confirmLabel}
-      </button>
+      {onConfirm ? (
+        <button
+          type="button"
+          className="sheet-navbar-btn is-primary"
+          onClick={onConfirm}
+          disabled={confirmDisabled}
+          title={confirmTitle}
+          style={tint && !confirmDisabled ? { color: tint } : undefined}
+        >
+          {confirmLabel}
+        </button>
+      ) : <span aria-hidden="true" />}
     </div>
   );
 }

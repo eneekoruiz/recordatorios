@@ -139,7 +139,7 @@ test.describe('Modular Lists, Gym Substitution/CustomDB & Emergency Mode E2E', (
     // 3. Create custom exercise associated with user profile & apply it
     await swapModal.getByTestId('custom-exercise-toggle-btn').click();
     await swapModal.getByTestId('custom-exercise-name-input').fill('Remo Seal en banco E2E');
-    await swapModal.getByTestId('custom-exercise-save-btn').click();
+    await swapModal.getByRole('button', { name: 'Guardar' }).click();
     await expect(swapModal).toBeHidden();
 
     await expect(remoRow).toContainText('Remo Seal en banco E2E');
@@ -181,7 +181,7 @@ test.describe('Modular Lists, Gym Substitution/CustomDB & Emergency Mode E2E', (
     const modalAfterReload = page.getByTestId('exercise-swap-modal');
     await expect(modalAfterReload).toBeVisible();
     await expect(modalAfterReload).toContainText('Remo Seal en banco E2E');
-    await modalAfterReload.getByRole('button', { name: 'Cerrar selector de sustitución' }).click();
+    await modalAfterReload.getByRole('button', { name: 'Cancelar' }).click();
 
     // Check overflow at all 3 responsive viewports (including reducedMotion emulated)
     await page.emulateMedia({ reducedMotion: 'reduce' });

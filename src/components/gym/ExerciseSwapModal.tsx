@@ -1,6 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowLeftRight, Check, Dumbbell, Plus, Search, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronRight, Dumbbell, Plus, Search } from 'lucide-react';
 import type { GymMuscleGroup, TaskItem } from '../../models/Task';
 import {
   MUSCLE_GROUP_LABELS,
@@ -10,7 +9,9 @@ import {
 import { useAppStore } from '../../store/useAppStore';
 import { syncManager, isOfflineToken } from '../../sync/syncManager';
 import { HapticService } from '../../services/HapticService';
-import { useModalFocus } from '../../hooks/useModalFocus';
+import { FormSheet } from '../ui/FormSheet';
+import { AppleSegmentedControl } from '../ui/AppleSegmentedControl';
+import { focusOnMount } from '../../utils/focusOnMount';
 
 interface ExerciseSwapModalProps {
   task: TaskItem;
@@ -39,8 +40,6 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
   const [customNotes, setCustomNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useModalFocus(dialogRef, isOpen, onClose);
 
   const sameGroupOptions = useMemo(() => {
     const options = getExercisesForMuscleGroup(resolvedMuscleGroup, customExercises, activeTitle);
@@ -79,8 +78,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
     onClose();
   };
 
-  const handleSaveCustomExercise = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveCustomExercise = () => {
     const trimmed = customName.trim();
     if (trimmed.length < 2) {
       setFormError('Escribe un nombre de al menos 2 caracteres.');
@@ -123,193 +121,149 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
     onClose();
   };
 
-  return createPortal(
-    <div className="apple-sheet-backdrop" onClick={onClose}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exercise-swap-title"
-        data-testid="exercise-swap-modal"
-        className="apple-sheet-card"
-        onClick={(e) => e.stopPropagation()}
+  const canSave = customName.trim().length >= 2;
+  const originalTitle = task.activeSubstitution?.originalTitle;
+
+  if (isCreatingCustom) {
+    return (
+      <FormSheet
+        title="Nuevo ejercicio"
+        testId="exercise-swap-modal"
+        onClose={onClose}
+        onCancel={() => { setIsCreatingCustom(false); setFormError(null); }}
+        cancelLabel="Atrás"
+        onConfirm={() => handleSaveCustomExercise()}
+        confirmLabel="Guardar"
+        confirmDisabled={!canSave}
       >
-        {/* Header */}
-        <div className="apple-sheet-header">
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="apple-sheet-badge-icon apple-sheet-badge-icon--danger" aria-hidden="true">
-                <ArrowLeftRight size={16} />
-              </span>
-              <h2 id="exercise-swap-title" className="apple-sheet-title">
-                Sustituir ejercicio
-              </h2>
-              <span
-                data-testid="swap-muscle-group-badge"
-                className="swap-pill-badge"
-              >
-                {groupLabel}
-              </span>
-            </div>
-            <p className="apple-sheet-subtitle">
-              ¿Máquina ocupada para <strong>{activeTitle}</strong>? Elige otra opción de{' '}
-              <strong>{groupLabel}</strong> o añade una propia.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Cerrar selector de sustitución"
-            className="apple-sheet-close"
-            onClick={onClose}
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        {/* Scope toggle + search */}
-        <div className="apple-search-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button
-              type="button"
-              onClick={() => setPermanent(false)}
-              className={`apple-btn ${!permanent ? 'apple-btn--tinted' : 'apple-btn--secondary'}`}
-              style={{ flex: 1, minHeight: 36, fontSize: '0.8rem', padding: '6px 10px' }}
-            >
-              Solo hoy (sesión actual)
-            </button>
-            <button
-              type="button"
-              onClick={() => setPermanent(true)}
-              className={`apple-btn ${permanent ? 'apple-btn--tinted' : 'apple-btn--secondary'}`}
-              style={{ flex: 1, minHeight: 36, fontSize: '0.8rem', padding: '6px 10px' }}
-            >
-              Cambiar en la rutina
-            </button>
-          </div>
-
-          <div style={{ position: 'relative' }}>
-            <Search
-              size={15}
-              style={{ position: 'absolute', insetInlineStart: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', pointerEvents: 'none' }}
+        <form onSubmit={(e) => { e.preventDefault(); handleSaveCustomExercise(); }}>
+          <p className="form-group-label">{groupLabel}</p>
+          <div className="form-group">
+            <input
+              type="text"
+              data-testid="custom-exercise-name-input"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder="Nombre"
+              aria-label="Nombre del ejercicio"
+              required
+              className="form-input"
+              ref={focusOnMount}
             />
             <input
               type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Buscar alternativa de ${groupLabel}...`}
-              aria-label={`Buscar alternativa de ${groupLabel}`}
-              className="apple-field-input apple-field-input--search"
+              value={customEquipment}
+              onChange={(e) => setCustomEquipment(e.target.value)}
+              placeholder="Material (opcional)"
+              aria-label="Material"
+              className="form-input"
+            />
+            <input
+              type="text"
+              value={customNotes}
+              onChange={(e) => setCustomNotes(e.target.value)}
+              placeholder="Nota (opcional)"
+              aria-label="Nota"
+              className="form-input"
             />
           </div>
-        </div>
+          <p className="form-group-footer" role={formError ? 'alert' : undefined} style={formError ? { color: 'var(--accent-red)' } : undefined}>
+            {formError ?? `Se guarda en tu perfil y sustituye ahora a «${activeTitle}».`}
+          </p>
+          <button type="submit" data-testid="custom-exercise-save-btn" hidden disabled={!canSave} />
+        </form>
+      </FormSheet>
+    );
+  }
 
-        {/* Alternatives list */}
-        <div className="apple-sheet-body">
-          {sameGroupOptions.length === 0 ? (
-            <div style={{ padding: '18px 12px', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              No hay coincidencias en {groupLabel}. Añádelo abajo para guardarlo en tu perfil.
-            </div>
-          ) : (
-            sameGroupOptions.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                data-testid="swap-option-btn"
-                data-muscle-group={opt.muscleGroup}
-                onClick={() => handleSelectOption(opt.name, opt.isCustom ? opt.id : undefined)}
-                className="swap-option-btn"
-              >
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <Dumbbell size={14} color={opt.isCustom ? 'var(--accent-indigo, #5856d6)' : 'var(--accent-blue)'} />
-                    <span style={{ fontWeight: 650, fontSize: '0.9rem' }}>{opt.name}</span>
-                    {opt.isCustom && (
-                      <span className="swap-pill-badge swap-pill-badge--custom">
-                        Tu perfil
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: 3 }}>
-                    {opt.equipment} · {opt.note}
-                  </div>
-                </div>
-                <span style={{ fontSize: '0.78rem', fontWeight: 650, color: 'var(--accent-blue)', whiteSpace: 'nowrap' }}>
-                  Usar
-                </span>
-              </button>
-            ))
-          )}
-        </div>
-
-        {/* Add custom exercise section */}
-        <div className="apple-sheet-footer">
-          {!isCreatingCustom ? (
-            <button
-              type="button"
-              data-testid="custom-exercise-toggle-btn"
-              onClick={() => setIsCreatingCustom(true)}
-              className="apple-btn apple-btn--tinted apple-btn--full"
-            >
-              <Plus size={16} />
-              <span>¿No está en la lista? Añadir ejercicio de {groupLabel}</span>
-            </button>
-          ) : (
-            <form onSubmit={handleSaveCustomExercise} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Dumbbell size={14} color="var(--accent-blue)" />
-                  Nuevo ejercicio para tu perfil ({groupLabel})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsCreatingCustom(false)}
-                  className="apple-btn apple-btn--ghost"
-                  style={{ minHeight: 28, padding: '4px 8px', fontSize: '0.78rem' }}
-                >
-                  Cancelar
-                </button>
-              </div>
-              <input
-                type="text"
-                data-testid="custom-exercise-name-input"
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Nombre (ej. Remo Seal en banco)"
-                required
-                className="apple-field-input"
-              />
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  type="text"
-                  value={customEquipment}
-                  onChange={(e) => setCustomEquipment(e.target.value)}
-                  placeholder="Material (opcional)"
-                  className="apple-field-input apple-field-input--sm"
-                />
-                <input
-                  type="text"
-                  value={customNotes}
-                  onChange={(e) => setCustomNotes(e.target.value)}
-                  placeholder="Nota breve (opcional)"
-                  className="apple-field-input apple-field-input--sm"
-                />
-              </div>
-              {formError && (
-                <div style={{ fontSize: '0.76rem', color: 'var(--accent-red)', fontWeight: 600 }}>{formError}</div>
+  return (
+    <FormSheet title="Cambiar ejercicio" testId="exercise-swap-modal" onClose={onClose}>
+      <div>
+        <p className="form-group-label">Ahora</p>
+        <div className="form-group">
+          <div className="form-row" style={{ cursor: 'default' }}>
+            <span className="form-row-icon" style={{ background: 'var(--accent-red, #ff3b30)' }} aria-hidden="true">
+              <Dumbbell size={16} />
+            </span>
+            <span className="form-row-text">
+              <span className="form-row-title">{activeTitle}</span>
+              {originalTitle && originalTitle !== activeTitle && (
+                <span className="form-row-sub">En lugar de {originalTitle}</span>
               )}
-              <button
-                type="submit"
-                data-testid="custom-exercise-save-btn"
-                className="apple-btn apple-btn--primary apple-btn--full"
-              >
-                <Check size={16} />
-                <span>Guardar en mi perfil y usar ahora</span>
-              </button>
-            </form>
-          )}
+            </span>
+            <span data-testid="swap-muscle-group-badge" className="form-tag">{groupLabel}</span>
+          </div>
         </div>
       </div>
-    </div>,
-    document.body
+
+      <div className="form-segment">
+        <AppleSegmentedControl<'today' | 'routine'>
+          ariaLabel="Alcance del cambio"
+          fullWidth
+          options={[
+            { value: 'today', label: 'Solo hoy' },
+            { value: 'routine', label: 'En la rutina' },
+          ]}
+          value={permanent ? 'routine' : 'today'}
+          onChange={(v) => setPermanent(v === 'routine')}
+        />
+        <p className="form-group-footer">
+          {permanent ? 'Cambia el ejercicio en la rutina para las próximas sesiones.' : 'Solo para esta sesión; la rutina no cambia.'}
+        </p>
+      </div>
+
+      <div>
+        <div className="form-group form-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Buscar en ${groupLabel}`}
+            aria-label={`Buscar alternativa de ${groupLabel}`}
+            className="form-input"
+          />
+        </div>
+      </div>
+
+      <div>
+        <p className="form-group-label">Alternativas</p>
+        <div className="form-group">
+          {sameGroupOptions.length === 0 && (
+            <div className="form-row" style={{ cursor: 'default', color: 'var(--text-secondary)' }}>
+              Nada coincide en {groupLabel}.
+            </div>
+          )}
+          {sameGroupOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid="swap-option-btn"
+              data-muscle-group={opt.muscleGroup}
+              onClick={() => handleSelectOption(opt.name, opt.isCustom ? opt.id : undefined)}
+              className="form-row"
+            >
+              <span className="form-row-text">
+                <span className="form-row-title">{opt.name}</span>
+                {(opt.equipment || opt.note) && (
+                  <span className="form-row-sub">{[opt.equipment, opt.note].filter(Boolean).join(' · ')}</span>
+                )}
+              </span>
+              {opt.isCustom && <span className="form-tag" style={{ ['--tag-color' as string]: 'var(--accent-indigo, #5856d6)' }}>Tuyo</span>}
+              <ChevronRight size={17} className="form-row-chevron" aria-hidden="true" />
+            </button>
+          ))}
+          <button
+            type="button"
+            data-testid="custom-exercise-toggle-btn"
+            onClick={() => setIsCreatingCustom(true)}
+            className="form-row is-action"
+          >
+            <span className="form-row-icon" aria-hidden="true"><Plus size={18} /></span>
+            <span className="form-row-text"><span className="form-row-title">Añadir otro ejercicio</span></span>
+          </button>
+        </div>
+      </div>
+    </FormSheet>
   );
 };

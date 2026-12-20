@@ -2215,26 +2215,9 @@ export const TaskCard = React.memo(function TaskCard({
                 }}
                 aria-label={`Sustituir ejercicio «${task.activeSubstitution?.substitutedTitle || task.title}»`}
                 title="¿Máquina ocupada? Sustituir ejercicio del mismo grupo muscular"
-                style={{
-                  minWidth: 32,
-                  height: 32,
-                  padding: '0 7px',
-                  borderRadius: 999,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 4,
-                  background: 'rgba(255, 59, 48, 0.1)',
-                  border: '1px solid rgba(255, 59, 48, 0.24)',
-                  cursor: 'pointer',
-                  color: '#ff3b30',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  flexShrink: 0,
-                  WebkitTapHighlightColor: 'transparent',
-                }}
+                className="row-icon-btn"
               >
-                <ArrowLeftRight size={13} strokeWidth={2.3} />
+                <ArrowLeftRight size={16} strokeWidth={2.1} aria-hidden="true" />
                 {!isMobile && <span>Cambiar</span>}
               </button>
             )}
