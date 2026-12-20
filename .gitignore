@@ -53,3 +53,32 @@ tmp/
 .vercel
 test-results/  
 playwright-report/ 
+
+# Datos personales / exportaciones locales (nunca al repositorio público)
+extracted_data*.txt
+*.csv
+exports/
+scripts/local/
+
+# Scripts sueltos de mantenimiento/migración puntual (uso local, no forman parte de la app)
+# — guárdalos en scripts/local/ si hace falta conservarlos.
+/*.mjs
+/*.cjs
+/*.bat
+/*.bundle
+/task_audit_dump.md
+*.zip
+.env*
+
+# Modelos, cachés y artefactos generados
+*.joblib
+*.pth
+*.pt
+*.bin
+*.weights
+__pycache__/
+.pytest_cache/
+.next/
+scratch/
+test-results-regression/
+.aider.tags.cache.json

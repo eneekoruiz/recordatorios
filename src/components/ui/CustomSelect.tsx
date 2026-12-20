@@ -6,9 +6,12 @@ import { ChevronDown, Check } from 'lucide-react';
 interface Option {
   value: string;
   label: string;
+  color?: string;
 }
 
 interface CustomSelectProps {
+  'aria-label'?: string;
+  id?: string;
   value: string;
   onChange: (val: string) => void;
   options: Option[];
@@ -16,7 +19,7 @@ interface CustomSelectProps {
   className?: string;
 }
 
-export function CustomSelect({ value, onChange, options, placeholder = 'Seleccionar…', className = '' }: CustomSelectProps) {
+export function CustomSelect({ id, value, onChange, options, placeholder = 'Seleccionar…', className = '', 'aria-label': ariaLabel }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState({ x: 0, y: 0, width: 0, openUp: false });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -40,17 +43,22 @@ export function CustomSelect({ value, onChange, options, placeholder = 'Seleccio
   useEffect(() => {
     if (!isOpen) return;
     const close = () => setIsOpen(false);
-    
+
     let scrollStartY = window.scrollY;
-    
+
     const handleScroll = () => {
       if (Math.abs(window.scrollY - scrollStartY) > 30) {
         close();
       }
     };
-    
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        close();
+        buttonRef.current?.focus();
+      }
       else if (event.key === 'ArrowDown') {
         event.preventDefault();
         setHighlightedIndex(prev => (prev + 1) % options.length);
@@ -65,14 +73,14 @@ export function CustomSelect({ value, onChange, options, placeholder = 'Seleccio
         close();
       }
     };
-    
+
     window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', close);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', close);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen, highlightedIndex, options, onChange]);
 
@@ -80,13 +88,20 @@ export function CustomSelect({ value, onChange, options, placeholder = 'Seleccio
     <>
       <button
         ref={buttonRef}
+        id={id}
         type="button"
         onClick={handleToggle}
         className={`custom-select-trigger ${className}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
+        aria-label={ariaLabel}
       >
-        <span>{selectedOption?.label || placeholder}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, textAlign: 'left' }}>
+          {selectedOption?.color && (
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: selectedOption.color, flexShrink: 0 }} />
+          )}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedOption?.label || placeholder}</span>
+        </span>
         <ChevronDown size={15} aria-hidden="true" className={isOpen ? 'is-open' : ''} />
       </button>
 
@@ -130,9 +145,14 @@ export function CustomSelect({ value, onChange, options, placeholder = 'Seleccio
                         setIsOpen(false);
                       }}
                       onMouseEnter={() => setHighlightedIndex(idx)}
-                      style={{ background: highlighted ? 'var(--bg-hover)' : 'transparent' }}
+                      style={{ background: highlighted ? 'var(--bg-hover)' : 'transparent', minHeight: 44, textWrap: 'pretty' }}
                     >
-                      <span>{option.label}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        {option.color && (
+                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: option.color, flexShrink: 0 }} />
+                        )}
+                        <span>{option.label}</span>
+                      </span>
                       {selected && <Check size={16} className="check-icon" aria-hidden="true" />}
                     </button>
                   );

@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { smartSortTasks } from '../../utils/smartSort';
 import { motion, AnimatePresence } from 'framer-motion';
 import './Layout.css';
 
@@ -7,7 +9,9 @@ import './Layout.css';
  * Pensado para ser renderizado en un iframe, WebView de Capacitor o Chrome OS widget.
  */
 export function WidgetDashboard() {
-  const smartTasks = useAppStore(state => state.getSmartSortTasks());
+  const tasks = useAppStore(state => state.tasks);
+  const cycles = useAppStore(state => state.cycles);
+  const smartTasks = useMemo(() => smartSortTasks(tasks, cycles), [tasks, cycles]);
   const toggleTask = useAppStore(state => state.toggleTask);
 
   // Filtramos tareas para el widget
@@ -15,12 +19,12 @@ export function WidgetDashboard() {
 
   return (
     <div style={{ padding: '16px', background: 'transparent', width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: '#0a84ff' }}>Up Next</h3>
-      
+      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: '#0a84ff' }}>A continuación</h3>
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <AnimatePresence>
           {topTasks.map(task => (
-            <motion.div 
+            <motion.div
               key={task.id}
               layout
               initial={{ opacity: 0, x: -20 }}
@@ -28,20 +32,17 @@ export function WidgetDashboard() {
               exit={{ opacity: 0, scale: 0.9, height: 0 }}
               style={{ background: 'var(--card-bg)', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid var(--border-color)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
             >
-              <div 
-                className="checkbox" 
+              <button
                 onClick={() => {
                   if (navigator.vibrate) navigator.vibrate([30]);
                   toggleTask(task.id);
                 }}
-                style={{ width: '20px', height: '20px', minWidth: '20px', cursor: 'pointer' }}
+                style={{ width: '20px', height: '20px', minWidth: '20px', cursor: 'pointer' }} type="button" aria-label={`Completar ${task.title}`} className="checkbox widget-check"
               />
               <div style={{ flex: 1, overflow: 'hidden' }}>
                 <div style={{ fontSize: '0.9rem', fontWeight: 500, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{task.title}</div>
                 {(task.alerts?.length || 0) > 0 && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
-                    {task.alerts?.map((a) => a.time || `-${a.offsetMinutes ?? 0}m`).join(', ')}
-                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{task.alerts?.join(', ')}</div>
                 )}
               </div>
             </motion.div>

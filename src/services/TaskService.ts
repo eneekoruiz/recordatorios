@@ -1,44 +1,388 @@
-import type { CustomCycle, CustomList, TaskItem, ZenSession } from '../models/Task';
-import { getISOWeekKey, getLocalDateKey, isSameLocalDay, isSystemPreferenceList, toValidDate } from '../utils/dateUtils';
+import type { TaskItem, CustomCycle, ListSection, CustomList } from '../models/Task';
+import { getEffectiveCycleId } from '../utils/sectionRoutine';
 
 /**
- * Determina si una tarea recurrente ya fue completada dentro de su periodo actual
- * o si una tarea única ya está completada.
+ * Retorna el inicio de la semana actual (lunes a las 00:00:00 local).
  */
-export function isCompletedInCurrentPeriod(task: Partial<TaskItem>, cycles: CustomCycle[]): boolean {
-  const isDone =
-    task.status === 'completed' ||
-    Boolean(task.completed_at) ||
-    Boolean((task as { completed?: boolean }).completed);
+export function getStartOfWeek(date: Date = new Date(), startDay: number = 1): Date {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = (day - startDay + 7) % 7;
+  d.setDate(d.getDate() - diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
 
-  if (isDone && !task.cycle_id) return true;
-  if (task.cycle_id && isDone && task.completionHistory && task.completionHistory.length === 0) {
-    return false;
+/** Retorna el límite exclusivo de la semana local, respetando cambios de horario. */
+export function getStartOfNextWeek(date: Date = new Date(), startDay: number = 1): Date {
+  const next = getStartOfWeek(date, startDay);
+  next.setDate(next.getDate() + 7);
+  return next;
+}
+
+/**
+ * Comprueba si una tarea recurrente fue creada estrictamente después del período indicado por referenceDate.
+ * Aísla históricamente tareas mensuales, semanales o anuales para que no se exijan en ciclos previos a su creación.
+ */
+export function isTaskCreatedAfterPeriod(
+  task: Partial<TaskItem>,
+  cycleId?: string | null,
+  referenceDate: Date = new Date(),
+  cycles?: CustomCycle[]
+): boolean {
+  const createdAtStr = task.created_at || (task as any).createdAt;
+  if (!createdAtStr) return false;
+  const created = new Date(createdAtStr);
+  if (Number.isNaN(created.getTime())) return false;
+
+  const eff = cycleId || 'cycle_day';
+
+  if (eff === 'cycle_day' || eff === 'day') {
+    const endOfDay = new Date(referenceDate);
+    endOfDay.setHours(23, 59, 59, 999);
+    return created.getTime() > endOfDay.getTime();
   }
-  if (!task.cycle_id || !task.completionHistory || task.completionHistory.length === 0) return false;
 
-  const cycle = cycles.find((c) => c.id === task.cycle_id && !c.deleted_at);
-  if (!cycle) return false;
+  if (eff === 'cycle_week' || eff === 'week') {
+    const nextWeek = getStartOfNextWeek(referenceDate);
+    return created.getTime() >= nextWeek.getTime();
+  }
 
-  const lastCompletion = task.completionHistory[task.completionHistory.length - 1];
-  const now = new Date();
-  const lastDate = new Date(lastCompletion);
-  if (Number.isNaN(lastDate.getTime())) return false;
+  if (eff === 'cycle_month' || eff === 'month') {
+    const endOfMonth = new Date(referenceDate.getFullYear(), referenceDate.getMonth() + 1, 1, 0, 0, 0, 0);
+    return created.getTime() >= endOfMonth.getTime();
+  }
 
-  switch (cycle.daysValue) {
-    case 1:
-      return isSameLocalDay(lastDate, now);
-    case 7:
-      return getISOWeekKey(lastDate) === getISOWeekKey(now);
-    case 30:
-      return lastDate.getMonth() === now.getMonth() && lastDate.getFullYear() === now.getFullYear();
-    case 365:
-      return lastDate.getFullYear() === now.getFullYear();
-    default: {
-      const cycleMs = cycle.daysValue * 24 * 60 * 60 * 1000;
-      return Date.now() - lastCompletion < cycleMs;
+  if (eff === 'cycle_year' || eff === 'year') {
+    const endOfYear = new Date(referenceDate.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+    return created.getTime() >= endOfYear.getTime();
+  }
+
+  const cycleObj = cycles?.find(c => c.id === eff);
+  if (cycleObj?.daysValue) {
+    const endOfPeriod = new Date(referenceDate);
+    endOfPeriod.setDate(endOfPeriod.getDate() + cycleObj.daysValue);
+    return created.getTime() >= endOfPeriod.getTime();
+  }
+
+  return false;
+}
+
+/**
+ * Servicio puro para determinar si una tarea recurrente
+ * ya fue completada dentro de su periodo actual (hoy, esta semana, etc.).
+ *
+ * Aplica principios de Clean Code, Guard Clauses y tipado estricto.
+ */
+/**
+ * Comprueba si un historial de fechas contiene una entrada en el período de referencia.
+ */
+export function matchesPeriod(
+  history: (number | string)[] | undefined,
+  effCycleId: string,
+  ref: Date,
+  cycles: CustomCycle[] = []
+): boolean {
+  if (!history || history.length === 0) return false;
+
+  if (effCycleId === 'cycle_day' || effCycleId === 'day') {
+    const refStr = ref.toDateString();
+    return history.some(ts => new Date(ts).toDateString() === refStr);
+  }
+
+  if (effCycleId === 'cycle_week' || effCycleId === 'week') {
+    const startOfWeek = getStartOfWeek(ref);
+    const startOfNextWeek = getStartOfNextWeek(ref);
+    return history.some(ts => {
+      const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+      return time >= startOfWeek.getTime() && time < startOfNextWeek.getTime();
+    });
+  }
+
+  if (effCycleId === 'cycle_month' || effCycleId === 'month') {
+    const refMonth = ref.getMonth();
+    const refYear = ref.getFullYear();
+    return history.some(ts => {
+      const d = new Date(ts);
+      return d.getMonth() === refMonth && d.getFullYear() === refYear;
+    });
+  }
+
+  if (effCycleId === 'cycle_year' || effCycleId === 'year') {
+    const refYear = ref.getFullYear();
+    return history.some(ts => new Date(ts).getFullYear() === refYear);
+  }
+
+  const cycle = cycles.find((c) => c.id === effCycleId);
+  if (cycle) {
+    return checkCyclePeriodMatch(cycle.daysValue, ref, history);
+  }
+
+  const refStr = ref.toDateString();
+  return history.some(ts => new Date(ts).toDateString() === refStr);
+}
+
+/**
+ * Comprueba si una tarea periódica ha sido omitida en su período actual.
+ */
+export function findPeriodIndexInHistory(
+  hist: (number | string)[] | undefined,
+  cycleId: string | null | undefined,
+  ref: Date,
+  cycles: CustomCycle[] = []
+): number {
+  if (!hist || hist.length === 0) return -1;
+  if (cycleId === 'cycle_day' || cycleId === 'day') {
+    const refStr = ref.toDateString();
+    return hist.findIndex(ts => new Date(ts).toDateString() === refStr);
+  }
+  if (cycleId === 'cycle_week' || cycleId === 'week') {
+    const startOfWeek = getStartOfWeek(ref);
+    const startOfNextWeek = getStartOfNextWeek(ref);
+    return hist.findIndex(ts => {
+      const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+      return time >= startOfWeek.getTime() && time < startOfNextWeek.getTime();
+    });
+  }
+  if (cycleId === 'cycle_month' || cycleId === 'month') {
+    const refMonth = ref.getMonth();
+    const refYear = ref.getFullYear();
+    return hist.findIndex(ts => {
+      const d = new Date(ts);
+      return d.getMonth() === refMonth && d.getFullYear() === refYear;
+    });
+  }
+  if (cycleId === 'cycle_year' || cycleId === 'year') {
+    const refYear = ref.getFullYear();
+    return hist.findIndex(ts => new Date(ts).getFullYear() === refYear);
+  }
+
+  const cycle = cycles.find(c => c.id === cycleId);
+  if (cycle?.daysValue) {
+    const refStart = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate()).getTime();
+    return hist.findIndex(ts => {
+      const d = new Date(ts);
+      const compStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const daysDiff = Math.round((refStart - compStart) / (24 * 60 * 60 * 1000));
+      return daysDiff >= 0 && daysDiff < cycle.daysValue;
+    });
+  }
+
+  return hist.findIndex(ts => new Date(ts).toDateString() === ref.toDateString());
+}
+
+function parseCycleParams(
+  cyclesOrDate?: CustomCycle[] | Date,
+  sections?: ListSection[],
+  lists?: CustomList[],
+  referenceDate: Date = new Date()
+) {
+  if (cyclesOrDate instanceof Date) {
+    return {
+      cycles: [] as CustomCycle[],
+      sections,
+      lists,
+      refDate: cyclesOrDate,
+    };
+  }
+  return {
+    cycles: (cyclesOrDate as CustomCycle[]) || [],
+    sections,
+    lists,
+    refDate: referenceDate,
+  };
+}
+
+export function isSkippedInCurrentPeriod(
+  task: Partial<TaskItem>,
+  cycles?: CustomCycle[] | Date,
+  sections?: ListSection[],
+  lists?: CustomList[],
+  referenceDate: Date = new Date()
+): boolean {
+  if (task._isRolledOver) return false;
+  const { cycles: cyclesList, sections: sec, lists: lst, refDate: ref } = parseCycleParams(cycles, sections, lists, referenceDate);
+  const effCycleId = getEffectiveCycleId(task, sec, lst);
+  if (!effCycleId) return false;
+  return matchesPeriod(task.skipHistory, effCycleId, ref, cyclesList);
+}
+
+export function isTaskActuallyCompletedInCurrentPeriod(
+  task: Partial<TaskItem>, 
+  cycles?: CustomCycle[] | Date,
+  sections?: ListSection[],
+  lists?: CustomList[],
+  referenceDate: Date = new Date(),
+  sessionDates?: Set<string> | string[]
+): boolean {
+  if (task._isRolledOver) return false;
+
+  const { cycles: cyclesList, sections: sec, lists: lst, refDate: ref } = parseCycleParams(cycles, sections, lists, referenceDate);
+  // Solo verifica finalización efectiva en el historial o estado puntual
+  // (Las omitidas se tratan aparte en isCompletedInCurrentPeriod)
+
+
+  // Deducir ciclo efectivo (explícito o por sección Diarias/Semanales, título [D], etc.)
+  const effCycleId = getEffectiveCycleId(task, sec, lst);
+
+  // Si no es una tarea de ciclo (es puntual) y tiene status completed
+  const isDone = task.status === 'completed' || !!(task as any).completed_at || !!(task as any).completed;
+  if (!effCycleId) {
+    if (task.targetCount && task.targetCount > 1 && (task.currentCount || 0) < task.targetCount) return false;
+    return isDone;
+  }
+
+  // Creation-Awareness: Si la tarea periódica fue creada tras el ciclo de referencia, no se exige
+  if (effCycleId && isTaskCreatedAfterPeriod(task, effCycleId, ref, cyclesList)) {
+    return true;
+  }
+
+  if (sessionDates && task.completionHistory?.length) {
+    const dates = sessionDates instanceof Set ? sessionDates : new Set(sessionDates);
+    if (dates.size && effCycleId === 'cycle_day') {
+      const startOfWeek = getStartOfWeek(ref).getTime();
+      const startOfNextWeek = getStartOfNextWeek(ref).getTime();
+      const match = task.completionHistory.some(ts => {
+        const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+        if (time < startOfWeek || time >= startOfNextWeek) return false;
+        return dates.has(new Date(ts).toDateString());
+      });
+      if (match) return true;
     }
   }
+
+  // Si es periódica pero no tiene historial de finalizaciones, está pendiente para el periodo actual
+  if (!task.completionHistory || task.completionHistory.length === 0) {
+    return false;
+  }
+
+
+
+  // 1. Ciclo diario: completada si alguna finalización ocurrió en el día de referencia
+  if (effCycleId === 'cycle_day') {
+    const refStr = ref.toDateString();
+    return task.completionHistory.some(ts => new Date(ts).toDateString() === refStr);
+  }
+
+  // 2. Ciclo semanal: completada si alguna finalización ocurrió durante la semana de referencia
+  if (effCycleId === 'cycle_week') {
+    const startOfWeek = getStartOfWeek(ref);
+    const startOfNextWeek = getStartOfNextWeek(ref);
+    return task.completionHistory.some(ts => {
+      const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+      return time >= startOfWeek.getTime() && time < startOfNextWeek.getTime();
+    });
+  }
+
+  // 3. Ciclo mensual: completada si ocurrió en el mismo mes y año de referencia
+  if (effCycleId === 'cycle_month') {
+    const refMonth = ref.getMonth();
+    const refYear = ref.getFullYear();
+    return task.completionHistory.some(ts => {
+      const d = new Date(ts);
+      return d.getMonth() === refMonth && d.getFullYear() === refYear;
+    });
+  }
+
+  // 4. Ciclo anual: completada si ocurrió en el mismo año de referencia
+  if (effCycleId === 'cycle_year') {
+    const refYear = ref.getFullYear();
+    return task.completionHistory.some(ts => new Date(ts).getFullYear() === refYear);
+  }
+
+  // 5. Ciclo personalizado por daysValue
+  const cycle = cyclesList.find((c) => c.id === effCycleId);
+  if (cycle) {
+    return checkCyclePeriodMatch(cycle.daysValue, ref, task.completionHistory);
+  }
+
+  const refStr = ref.toDateString();
+  return task.completionHistory.some(ts => new Date(ts).toDateString() === refStr);
+}
+
+export function isCompletedInCurrentPeriod(
+  task: Partial<TaskItem>,
+  cycles?: CustomCycle[] | Date,
+  sections?: ListSection[],
+  lists?: CustomList[],
+  referenceDate: Date = new Date(),
+  sessionDates?: Set<string> | string[]
+): boolean {
+  const { cycles: cyclesList, sections: sec, lists: lst, refDate: ref } = parseCycleParams(cycles, sections, lists, referenceDate);
+  if (isSkippedInCurrentPeriod(task, cyclesList, sec, lst, ref)) {
+    return true;
+  }
+  return isTaskActuallyCompletedInCurrentPeriod(task, cyclesList, sec, lst, ref, sessionDates);
+}
+
+/**
+ * Obtiene los días (toDateString) en que se completaron tareas de un ciclo padre (ej. 'cycle_week')
+ * durante el período de referencia. En «Rutina completa» las tareas de frecuencias más cortas
+ * (como las diarias) no se marcan como pendientes si ya se hicieron el día de la sesión de rutina.
+ */
+export function getRoutineSessionDates(
+  parentCycleId: string,
+  tasks: TaskItem[] | Record<string, TaskItem>,
+  referenceDate: Date,
+  cycles: CustomCycle[],
+  listSections?: ListSection[],
+  lists?: CustomList[]
+): Set<string> {
+  const sessionDates = new Set<string>();
+  const taskList = Array.isArray(tasks) ? tasks : Object.values(tasks);
+  for (const task of taskList) {
+    if (task.deleted_at || !task.completionHistory || task.completionHistory.length === 0) continue;
+    const eff = getEffectiveCycleId(task, listSections, lists) || task.cycle_id;
+    if (eff === parentCycleId) {
+      for (const ts of task.completionHistory) {
+        if (matchesPeriod([ts], parentCycleId, referenceDate, cycles)) {
+          sessionDates.add(new Date(ts).toDateString());
+        }
+      }
+    }
+  }
+  return sessionDates;
+}
+
+/**
+ * Función auxiliar pura para reducir complejidad cognitivo-ciclomática
+ */
+function checkCyclePeriodMatch(daysValue: number, ref: Date, completionHistory: (number | string)[]): boolean {
+  if (daysValue === 1) {
+    const refStr = ref.toDateString();
+    return completionHistory.some(ts => new Date(ts).toDateString() === refStr);
+  }
+
+  if (daysValue === 7) {
+    const startOfWeek = getStartOfWeek(ref);
+    const startOfNextWeek = getStartOfNextWeek(ref);
+    return completionHistory.some(ts => {
+      const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+      return time >= startOfWeek.getTime() && time < startOfNextWeek.getTime();
+    });
+  }
+
+  if (daysValue === 30) {
+    const refMonth = ref.getMonth();
+    const refYear = ref.getFullYear();
+    return completionHistory.some(ts => {
+      const d = new Date(ts);
+      return d.getMonth() === refMonth && d.getFullYear() === refYear;
+    });
+  }
+
+  if (daysValue === 365) {
+    const refYear = ref.getFullYear();
+    return completionHistory.some(ts => new Date(ts).getFullYear() === refYear);
+  }
+
+  const refStart = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate()).getTime();
+  return completionHistory.some(ts => {
+    const d = new Date(ts);
+    const compStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const daysDiff = Math.round((refStart - compStart) / (24 * 60 * 60 * 1000));
+    return daysDiff >= 0 && daysDiff < daysValue;
+  });
 }
 
 /**
@@ -67,276 +411,247 @@ export function wouldCreateDependencyCycle(
   return dfs(blockedByTaskId);
 }
 
-export interface DayActivityPoint {
-  dateKey: string;
+export interface ExpirationStatus {
+  status: 'expired' | 'imminent' | 'warning' | 'safe';
+  daysRemaining: number;
   label: string;
+  badgeColor: string;
+  badgeBg: string;
+}
+
+/**
+ * Calcula el estado de caducidad y días restantes de una tarjeta o suscripción
+ */
+export function calculateExpirationStatus(dueDateStr?: string): ExpirationStatus | null {
+  if (!dueDateStr) return null;
+
+  const due = new Date(dueDateStr);
+  if (isNaN(due.getTime())) return null;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const dueDay = new Date(due);
+  dueDay.setHours(0, 0, 0, 0);
+
+  const diffMs = dueDay.getTime() - today.getTime();
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    const absDays = Math.abs(diffDays);
+    return {
+      status: 'expired',
+      daysRemaining: diffDays,
+      label: absDays === 1 ? 'Caducó ayer' : `Caducó hace ${absDays} días`,
+      badgeColor: '#ff3b30',
+      badgeBg: 'rgba(255, 59, 48, 0.14)'
+    };
+  } else if (diffDays === 0) {
+    return {
+      status: 'imminent',
+      daysRemaining: 0,
+      label: 'Caduca hoy',
+      badgeColor: '#ff3b30',
+      badgeBg: 'rgba(255, 59, 48, 0.16)'
+    };
+  } else if (diffDays === 1) {
+    return {
+      status: 'imminent',
+      daysRemaining: 1,
+      label: 'Caduca mañana',
+      badgeColor: '#ff9500',
+      badgeBg: 'rgba(255, 149, 0, 0.16)'
+    };
+  } else if (diffDays <= 3) {
+    return {
+      status: 'imminent',
+      daysRemaining: diffDays,
+      label: `Caduca en ${diffDays} días`,
+      badgeColor: '#ff9500',
+      badgeBg: 'rgba(255, 149, 0, 0.16)'
+    };
+  } else if (diffDays <= 30) {
+    return {
+      status: 'warning',
+      daysRemaining: diffDays,
+      label: `${diffDays} días restantes`,
+      badgeColor: '#e08600',
+      badgeBg: 'rgba(255, 149, 0, 0.1)'
+    };
+  } else {
+    const months = Math.floor(diffDays / 30);
+    const label = months >= 2 ? `En ${months} meses` : `En ${diffDays} días`;
+    return {
+      status: 'safe',
+      daysRemaining: diffDays,
+      label,
+      badgeColor: '#34c759',
+      badgeBg: 'rgba(52, 199, 89, 0.12)'
+    };
+  }
+}
+
+/**
+ * Extrae personas mencionadas en el texto mediante @Nombre
+ */
+export function extractPeopleFromText(text: string): string[] {
+  if (!text) return [];
+  const matches = text.match(/@([a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9_]+)/g);
+  if (!matches) return [];
+  return Array.from(new Set(matches.map(m => m.slice(1).trim()).filter(Boolean)));
+}
+
+/**
+ * Genera alertas preventivas recomendadas según el tipo de caducidad
+ */
+export function getAnticipationAlerts(type: 'card' | 'subscription' | 'other'): Array<{ id: string; type: 'before'; offsetMinutes: number; label: string }> {
+  const now = Date.now();
+  if (type === 'card') {
+    return [
+      { id: `alert_card_30d_${now}`, type: 'before', offsetMinutes: 30 * 24 * 60, label: '1 mes antes' },
+      { id: `alert_card_15d_${now}`, type: 'before', offsetMinutes: 15 * 24 * 60, label: '15 días antes' }
+    ];
+  } else if (type === 'subscription') {
+    return [
+      { id: `alert_sub_3d_${now}`, type: 'before', offsetMinutes: 3 * 24 * 60, label: '3 días antes' },
+      { id: `alert_sub_1d_${now}`, type: 'before', offsetMinutes: 1 * 24 * 60, label: '1 día antes' }
+    ];
+  }
+  return [
+    { id: `alert_gen_1d_${now}`, type: 'before', offsetMinutes: 1 * 24 * 60, label: '1 día antes' }
+  ];
+}
+
+/**
+ * Calcula el gasto recurrente total en suscripciones (mensual y anual)
+ */
+export function calculateSubscriptionCosts(tasks: TaskItem[]): {
+  monthlyTotal: number;
+  yearlyTotal: number;
+  formattedMonthly: string;
+  formattedYearly: string;
   count: number;
-  isToday: boolean;
-}
+} {
+  let monthlyTotal = 0;
+  let count = 0;
 
-export interface HeatmapPoint {
-  dateKey: string;
-  label: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4;
-}
+  for (const t of tasks) {
+    if (t.deleted_at || t.status === 'completed') continue;
+    const isSub = t.expirationType === 'subscription' || t.sectionId === 'sec_suscripciones';
+    if (!isSub) continue;
 
-export interface ListBreakdownPoint {
-  id: string;
-  name: string;
-  color: string;
-  total: number;
-  completed: number;
-  pending: number;
-  rate: number;
-}
+    const price = typeof t.price === 'number' && !isNaN(t.price) ? t.price : 0;
+    if (price > 0) {
+      count++;
+      if (t.subscriptionPeriod === 'yearly') {
+        monthlyTotal += price / 12;
+      } else {
+        monthlyTotal += price;
+      }
+    }
+  }
 
-export interface AnalyticsMetrics {
-  currentStreak: number;
-  bestStreak: number;
-  completionRate: number;
-  totalCompleted: number;
-  totalPending: number;
-  totalHistoricalCompletions: number;
-  completedThisWeek: number;
-  last7Days: DayActivityPoint[];
-  heatmap84Days: HeatmapPoint[];
-  listBreakdown: ListBreakdownPoint[];
-  totalZenMinutes: number;
-  zenSessionCount: number;
-  financialSummary: {
-    pendingCost: number;
-    completedCost: number;
-    totalCost: number;
+  const yearlyTotal = monthlyTotal * 12;
+  return {
+    monthlyTotal: Math.round(monthlyTotal * 100) / 100,
+    yearlyTotal: Math.round(yearlyTotal * 100) / 100,
+    formattedMonthly: (Math.round(monthlyTotal * 100) / 100).toFixed(2).replace('.', ',') + ' €',
+    formattedYearly: (Math.round(yearlyTotal * 100) / 100).toFixed(2).replace('.', ',') + ' €',
+    count
   };
 }
 
-const WEEKDAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+export interface PersonRelationshipStats {
+  person: string;
+  count: number;
+  latestTask: TaskItem | null;
+  earliestTask: TaskItem | null;
+  daysSinceLast: number | null;
+  lastPlanText: string;
+  allPersonTasks: TaskItem[];
+}
 
-export function computeAnalyticsMetrics(
-  tasks: TaskItem[],
-  cycles: CustomCycle[],
-  lists: CustomList[],
-  zenSessions: ZenSession[] = [],
-  referenceDate?: Date
-): AnalyticsMetrics {
-  const now = referenceDate ? new Date(referenceDate.getTime()) : new Date();
-  const activeTasks = tasks.filter((t) => !t.deleted_at);
-
-  const isCurrentlyCompleted = (t: TaskItem): boolean =>
-    t.status === 'completed' || Boolean(t.completed_at) || isCompletedInCurrentPeriod(t, cycles);
-
-  const completedTasks = activeTasks.filter(isCurrentlyCompleted);
-  const pendingTasks = activeTasks.filter((t) => !isCurrentlyCompleted(t));
-  const totalTasks = completedTasks.length + pendingTasks.length;
-  const completionRate = totalTasks === 0 ? 0 : Math.round((completedTasks.length / totalTasks) * 100);
-
-  // Build real completion counts by local calendar day
-  const completionsByDay = new Map<string, number>();
-  let totalHistoricalCompletions = 0;
-
-  const addCompletionTimestamp = (ts: number | string | undefined) => {
-    if (!ts) return;
-    const key = getLocalDateKey(ts);
-    if (!key) return;
-    completionsByDay.set(key, (completionsByDay.get(key) || 0) + 1);
-    totalHistoricalCompletions += 1;
-  };
-
-  for (const t of activeTasks) {
-    if (Array.isArray(t.completionHistory) && t.completionHistory.length > 0) {
-      for (const ts of t.completionHistory) {
-        addCompletionTimestamp(ts);
-      }
-    } else if (t.status === 'completed' || t.completed_at) {
-      addCompletionTimestamp(t.completed_at || t.updated_at);
-    }
-  }
-
-  // Real current streak (starting from today, or yesterday if today has 0 completions yet)
-  const todayNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
-  const todayKey = getLocalDateKey(todayNoon);
-  const yesterdayNoon = new Date(todayNoon.getTime());
-  yesterdayNoon.setDate(yesterdayNoon.getDate() - 1);
-  const yesterdayKey = getLocalDateKey(yesterdayNoon);
-
-  let currentStreak = 0;
-  let cursor: Date | null = null;
-  if ((completionsByDay.get(todayKey) || 0) > 0) {
-    cursor = new Date(todayNoon.getTime());
-  } else if ((completionsByDay.get(yesterdayKey) || 0) > 0) {
-    cursor = new Date(yesterdayNoon.getTime());
-  }
-
-  if (cursor) {
-    for (let i = 0; i < 3650; i++) {
-      const key = getLocalDateKey(cursor);
-      if ((completionsByDay.get(key) || 0) > 0) {
-        currentStreak += 1;
-        cursor.setDate(cursor.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-  }
-
-  // Real best streak across all active days
-  const sortedActiveDays = Array.from(completionsByDay.entries())
-    .filter(([, count]) => count > 0)
-    .map(([key]) => key)
-    .sort();
-
-  let bestStreak = 0;
-  let running = 0;
-  let prevTime: number | null = null;
-
-  for (const key of sortedActiveDays) {
-    const [y, m, d] = key.split('-').map(Number);
-    const dayTime = new Date(y, m - 1, d, 12, 0, 0, 0).getTime();
-    if (prevTime !== null && Math.round((dayTime - prevTime) / 86400000) === 1) {
-      running += 1;
-    } else {
-      running = 1;
-    }
-    if (running > bestStreak) bestStreak = running;
-    prevTime = dayTime;
-  }
-
-  // Current ISO week completions
-  const currentWeekKey = getISOWeekKey(now);
-  let completedThisWeek = 0;
-  for (const [key, count] of completionsByDay.entries()) {
-    const [y, m, d] = key.split('-').map(Number);
-    const parsed = toValidDate(new Date(y, m - 1, d, 12, 0, 0, 0));
-    if (parsed && getISOWeekKey(parsed) === currentWeekKey) {
-      completedThisWeek += count;
-    }
-  }
-
-  // Last 7 days ending today
-  const last7Days: DayActivityPoint[] = [];
-  for (let offset = 6; offset >= 0; offset--) {
-    const d = new Date(todayNoon.getTime());
-    d.setDate(d.getDate() - offset);
-    const dateKey = getLocalDateKey(d);
-    last7Days.push({
-      dateKey,
-      label: offset === 0 ? 'Hoy' : WEEKDAY_LABELS[d.getDay()],
-      count: completionsByDay.get(dateKey) || 0,
-      isToday: offset === 0,
-    });
-  }
-
-  // 84-day (12-week) habit heatmap ending today
-  const raw84: { dateKey: string; label: string; count: number }[] = [];
-  let maxDayCount = 0;
-  for (let offset = 83; offset >= 0; offset--) {
-    const d = new Date(todayNoon.getTime());
-    d.setDate(d.getDate() - offset);
-    const dateKey = getLocalDateKey(d);
-    const count = completionsByDay.get(dateKey) || 0;
-    if (count > maxDayCount) maxDayCount = count;
-    raw84.push({
-      dateKey,
-      label: d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
-      count,
-    });
-  }
-
-  const heatmap84Days: HeatmapPoint[] = raw84.map((pt) => {
-    let level: 0 | 1 | 2 | 3 | 4 = 0;
-    if (pt.count > 0) {
-      if (maxDayCount <= 4) {
-        level = Math.min(4, pt.count) as 1 | 2 | 3 | 4;
-      } else {
-        const ratio = pt.count / maxDayCount;
-        level = ratio >= 0.75 ? 4 : ratio >= 0.5 ? 3 : ratio >= 0.25 ? 2 : 1;
-      }
-    }
-    return { ...pt, level };
-  });
-
-  // List breakdown
-  const visibleLists = lists.filter((l) => !l.deleted_at && !isSystemPreferenceList(l.id) && !l.isFolder);
-  const validListIds = new Set(visibleLists.map((l) => l.id));
-  const listCounts = new Map<string, { completed: number; pending: number }>();
-
-  for (const t of activeTasks) {
-    const rawCat = t.categoryId || (t as { category_id?: string }).category_id;
-    const catId = rawCat && validListIds.has(rawCat) ? rawCat : 'inbox';
-    const current = listCounts.get(catId) || { completed: 0, pending: 0 };
-    if (isCurrentlyCompleted(t)) current.completed += 1;
-    else current.pending += 1;
-    listCounts.set(catId, current);
-  }
-
-  const listBreakdown: ListBreakdownPoint[] = [];
-  const inboxStat = listCounts.get('inbox');
-  if (inboxStat && inboxStat.completed + inboxStat.pending > 0) {
-    const total = inboxStat.completed + inboxStat.pending;
-    listBreakdown.push({
-      id: 'inbox',
-      name: 'Bandeja de entrada',
-      color: '#0A84FF',
-      total,
-      completed: inboxStat.completed,
-      pending: inboxStat.pending,
-      rate: Math.round((inboxStat.completed / total) * 100),
-    });
-  }
-
-  for (const list of visibleLists) {
-    const stat = listCounts.get(list.id);
-    if (!stat) continue;
-    const total = stat.completed + stat.pending;
-    if (total === 0) continue;
-    listBreakdown.push({
-      id: list.id,
-      name: list.name,
-      color: list.color || '#0A84FF',
-      total,
-      completed: stat.completed,
-      pending: stat.pending,
-      rate: Math.round((stat.completed / total) * 100),
-    });
-  }
-
-  listBreakdown.sort((a, b) => b.total - a.total);
-
-  // Zen focus summary
-  const focusSessions = zenSessions.filter((s) => s.mode === 'focus');
-  const totalZenMinutes = Math.round(
-    focusSessions.reduce((acc, s) => acc + (s.durationSeconds || 0), 0) / 60
+/**
+ * Calcula estadísticas de relación y última vez juntos con una persona
+ */
+export function getPersonRelationshipStats(personName: string, allTasks: TaskItem[]): PersonRelationshipStats {
+  const normName = (personName || '').trim().toLowerCase();
+  const personTasks = allTasks.filter(t => 
+    !t.deleted_at && 
+    t.people && 
+    t.people.some(p => (p || '').trim().toLowerCase() === normName)
   );
 
-  // Financial summary
-  let pendingCost = 0;
-  let completedCost = 0;
-  for (const t of activeTasks) {
-    if (t.isDetailed && typeof t.price === 'number' && Number.isFinite(t.price)) {
-      const subtotal = t.price * (t.quantity || 1);
-      if (isCurrentlyCompleted(t)) completedCost += subtotal;
-      else pendingCost += subtotal;
+  // Ordenar por fecha de más reciente a más antigua
+  personTasks.sort((a, b) => {
+    const timeA = new Date(a.dueDate || a.created_at).getTime();
+    const timeB = new Date(b.dueDate || b.created_at).getTime();
+    return timeB - timeA;
+  });
+
+  const latestTask = personTasks[0] || null;
+  const earliestTask = personTasks[personTasks.length - 1] || null;
+
+  let daysSinceLast: number | null = null;
+  let lastPlanText = 'Sin registros previos';
+
+  if (latestTask) {
+    const latestDate = new Date(latestTask.dueDate || latestTask.created_at);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    latestDate.setHours(0, 0, 0, 0);
+
+    const diffMs = today.getTime() - latestDate.getTime();
+    daysSinceLast = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+    if (daysSinceLast === 0) {
+      lastPlanText = '¡Hoy!';
+    } else if (daysSinceLast === 1) {
+      lastPlanText = 'Ayer';
+    } else if (daysSinceLast > 1) {
+      if (daysSinceLast < 30) {
+        lastPlanText = `Hace ${daysSinceLast} días`;
+      } else {
+        const months = Math.floor(daysSinceLast / 30);
+        lastPlanText = months === 1 ? 'Hace 1 mes' : `Hace ${months} meses`;
+      }
+    } else {
+      lastPlanText = 'Plan futuro';
     }
   }
 
   return {
-    currentStreak,
-    bestStreak,
-    completionRate,
-    totalCompleted: completedTasks.length,
-    totalPending: pendingTasks.length,
-    totalHistoricalCompletions,
-    completedThisWeek,
-    last7Days,
-    heatmap84Days,
-    listBreakdown: listBreakdown.slice(0, 6),
-    totalZenMinutes,
-    zenSessionCount: focusSessions.length,
-    financialSummary: {
-      pendingCost,
-      completedCost,
-      totalCost: pendingCost + completedCost,
-    },
+    person: personName,
+    count: personTasks.length,
+    latestTask,
+    earliestTask,
+    daysSinceLast,
+    lastPlanText,
+    allPersonTasks: personTasks
   };
 }
+
+/**
+ * Detecta recuerdos de "Un día como hoy" (Flashbacks / Efemérides)
+ */
+export function findFlashbackMemories(tasks: TaskItem[], refDate: Date = new Date()): TaskItem[] {
+  const refMonth = refDate.getMonth();
+  const refDay = refDate.getDate();
+  const refYear = refDate.getFullYear();
+
+  return tasks.filter(t => {
+    if (t.deleted_at) return false;
+    const isMemory = t.categoryId === 'que_he_hecho' || (t.people && t.people.length > 0);
+    if (!isMemory) return false;
+
+    const d = new Date(t.dueDate || t.created_at);
+    if (isNaN(d.getTime())) return false;
+
+    // Coincidencia exacta de mes y día en un año anterior
+    const isSameDayMonth = d.getMonth() === refMonth && d.getDate() === refDay;
+    const isPastYear = d.getFullYear() < refYear;
+
+    return isSameDayMonth && isPastYear;
+  });
+}
+

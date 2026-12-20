@@ -1,6 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
-  engineType = "library"
+  provider      = "prisma-client-js"
+  engineType    = "library"
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -12,11 +13,16 @@ model User {
   id           String        @id @default(uuid())
   email        String        @unique
   password     String
+  preferences  Json?
   tasks        Task[]
   cycles       Cycle[]
   lists        List[]
   listSections ListSection[]
-  createdAt    DateTime      @default(now())
+  pushSubscriptions PushSubscription[]
+  channelLinks      ChannelLink[]
+  customExercises   CustomExercise[]
+  backupSnapshots   UserBackupSnapshot[]
+  createdAt         DateTime      @default(now())
 }
 
 model Task {
@@ -28,6 +34,7 @@ model Task {
   deletedAt   DateTime?
 
   @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
 }
 
 model Cycle {
@@ -39,6 +46,7 @@ model Cycle {
   deletedAt   DateTime?
 
   @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
 }
 
 model List {
@@ -51,6 +59,7 @@ model List {
   sharedLinks SharedLink[]
 
   @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
 }
 
 model SharedLink {
@@ -58,6 +67,8 @@ model SharedLink {
   listId    String
   list      List     @relation(fields: [listId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([listId])
 }
 
 model ListSection {
@@ -69,4 +80,105 @@ model ListSection {
   deletedAt   DateTime?
 
   @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
+}
+
+// Suscripciones Web Push (avisos con la app cerrada), una por navegador/dispositivo.
+model PushSubscription {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint      String   @unique
+  keys          Json
+  timeZone      String   @default("Europe/Madrid")
+  digestHour    Int      @default(9)
+  weeklyDay     Int      @default(6)
+  lastCheckedAt DateTime @default(now())
+  sentLog       Json?
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Contadores de los límites de peticiones (login, registro, recuperación…). Compartidos entre
+// instancias serverless; las filas caducadas se purgan de forma oportunista.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+// Lease distribuido para evitar que dos instancias serverless envíen el mismo cron.
+model CronLease {
+  key       String   @id
+  owner     String
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model ChannelLink {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel String
+  subjectHash String?
+  challengeHash String? @unique
+  challengeExpiresAt DateTime?
+  sessionVersion Int
+  events ChannelEvent[]
+  @@unique([userId, channel])
+  @@unique([channel, subjectHash])
+}
+
+model ChannelEvent {
+  key String @id
+  linkId String
+  link ChannelLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  payloadHash String
+  status Int?
+  result Json?
+  createdAt DateTime @default(now())
+  @@index([linkId])
+}
+
+model CustomExercise {
+  id             String    @id
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  muscleGroup    String
+  isCompound     Boolean   @default(false)
+  equipment      String?
+  notes          String?
+  defaultSets    Int?
+  defaultRestSec Int?
+  payload        Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  @@index([userId, muscleGroup])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
+}
+
+// Copias de seguridad automáticas por usuario (diarias, pre-borrado masivo, manuales y pre-restauración).
+model UserBackupSnapshot {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason       String
+  summary      String?
+  contentHash  String
+  taskCount    Int
+  listCount    Int
+  sectionCount Int
+  payload      Json
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, reason, createdAt])
 }

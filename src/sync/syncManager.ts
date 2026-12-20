@@ -1,474 +1,856 @@
 import { useAppStore } from '../store/useAppStore';
-import type { CustomCycle, CustomList, ListSection, TaskItem } from '../models/Task';
+import type { CustomList, CustomCycle, CustomExercise, ListSection, TaskItem } from '../models/Task';
+import {
+  mergeServerTasks,
+  mergeServerCollection,
+  clearDirtyIfUnchanged,
+  reconcileTasks,
+  normalizeServerTask,
+  serverWins,
+  chunk,
+} from './merge';
+import { isValidWeekday, writeStoredWeeklyDay } from '../utils/routineDay';
+import { DEFAULT_SMART_LIST_VISIBILITY } from '../constants/smartLists';
+import { writeStoredDisplayName, writeStoredActiveMode } from '../utils/userIdentity';
 
-const isDev = import.meta.env.DEV;
-const API_BASE = isDev ? (import.meta.env.VITE_API_URL || 'http://localhost:3001') : '';
-const PULL_URL = `${API_BASE}/api/sync/pull`;
-const PUSH_URL = `${API_BASE}/api/sync/push`;
-const LIVE_URL = `${API_BASE}/api/sync/live`;
-const SYNC_INTERVAL_MS = 30 * 1000;
-const MAX_SSE_RETRIES = 4;
+// En producción se usan URLs relativas (mismo dominio). En desarrollo, el backend corre en :3001
+// del mismo host para que los móviles de la red local también puedan conectarse.
+const getApiBase = () => {
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  if (!import.meta.env.DEV) return '';
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    return `http://${window.location.hostname}:3001`;
+  }
+  return 'http://localhost:3001';
+};
+export const apiUrl = (path: string) => `${getApiBase()}${path}`;
 
-class AuthExpiredError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'AuthExpiredError';
+// Serverless deployments cannot keep SSE sessions; visible tabs reconcile within five seconds.
+const SYNC_INTERVAL_MS = 5 * 1000;
+const PUSH_CHUNK_SIZE = 50;
+const SETTINGS_LIST_PREFIX = 'user_preferences_';
+const isSettings = (l: any) => typeof l?.id === 'string' && l.id.startsWith(SETTINGS_LIST_PREFIX);
+
+export const isOfflineToken = (token: string | null | undefined) =>
+  !token || token.startsWith('local_offline') || token.startsWith('offline_');
+
+class AuthExpiredError extends Error {}
+class StaleSyncError extends Error {}
+export class IncompletePayloadError extends Error {}
+export class SuddenDataDropError extends Error {}
+
+export function validatePullPayload(data: unknown, isFullPull: boolean): void {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new IncompletePayloadError('La respuesta del servidor no tiene un formato válido.');
+  }
+  const d = data as Record<string, unknown>;
+  for (const key of ['tasks', 'cycles', 'lists', 'listSections'] as const) {
+    if (d[key] !== undefined && !Array.isArray(d[key])) {
+      throw new IncompletePayloadError(`La colección «${key}» del servidor llegó dañada.`);
+    }
+  }
+  for (const key of ['activeTaskIds', 'activeListIds', 'activeSectionIds'] as const) {
+    if (d[key] !== undefined) {
+      if (!Array.isArray(d[key]) || (d[key] as unknown[]).some((id) => typeof id !== 'string')) {
+        throw new IncompletePayloadError(`La lista de identificadores activos «${key}» es inválida.`);
+      }
+    }
+  }
+
+  // Consistency check against snapshot counts when the server includes snapshot metadata
+  const snapshot = d.snapshot as {
+    isFull?: boolean;
+    counts?: { tasks?: number; lists?: number; listSections?: number };
+    listTaskCounts?: Record<string, number>;
+  } | undefined;
+  if (snapshot && typeof snapshot === 'object' && snapshot.counts) {
+    const { counts } = snapshot;
+    if (typeof counts.lists === 'number' && Array.isArray(d.activeListIds) && d.activeListIds.length !== counts.lists) {
+      throw new IncompletePayloadError('El número de listas recibidas no coincide con el esperado.');
+    }
+    if (typeof counts.tasks === 'number' && Array.isArray(d.activeTaskIds) && d.activeTaskIds.length !== counts.tasks) {
+      throw new IncompletePayloadError('El número de recordatorios recibidos no coincide con el esperado.');
+    }
+    if (typeof counts.listSections === 'number' && Array.isArray(d.activeSectionIds) && d.activeSectionIds.length !== counts.listSections) {
+      throw new IncompletePayloadError('El número de secciones recibidas no coincide con el esperado.');
+    }
+    if (isFullPull && snapshot.isFull) {
+      if (typeof counts.lists === 'number' && counts.lists > 0 && (!Array.isArray(d.lists) || d.lists.length < counts.lists)) {
+        throw new IncompletePayloadError('El servidor indicó listas activas pero devolvió una respuesta incompleta.');
+      }
+      if (typeof counts.tasks === 'number' && counts.tasks > 0) {
+        const activeIncoming = Array.isArray(d.tasks) ? d.tasks.filter((t: any) => t && !t.deleted_at).length : 0;
+        if (activeIncoming < counts.tasks) {
+          throw new IncompletePayloadError('El servidor indicó recordatorios activos pero devolvió una respuesta incompleta.');
+        }
+      }
+      if (snapshot.listTaskCounts && typeof snapshot.listTaskCounts === 'object' && !Array.isArray(snapshot.listTaskCounts) && Array.isArray(d.tasks)) {
+        const incomingByList = new Map<string, number>();
+        for (const t of d.tasks as any[]) {
+          if (!t || t.deleted_at) continue;
+          const cat = typeof t.categoryId === 'string' && t.categoryId
+            ? t.categoryId
+            : (typeof t.category_id === 'string' && t.category_id ? t.category_id : null);
+          if (cat) incomingByList.set(cat, (incomingByList.get(cat) || 0) + 1);
+        }
+        for (const [listId, expectedCount] of Object.entries(snapshot.listTaskCounts)) {
+          if (typeof expectedCount === 'number' && expectedCount > 0 && (incomingByList.get(listId) || 0) < expectedCount) {
+            throw new IncompletePayloadError(`El servidor indicó ${expectedCount} recordatorios en «${listId}», pero devolvió una respuesta incompleta.`);
+          }
+        }
+      }
+    }
+  }
+
+  // Detect contradictory payload: activeListIds empty while non-deleted lists exist, or vice versa
+  if (Array.isArray(d.lists) && d.lists.some((l: any) => l && !l.deleted_at && !String(l.id || '').startsWith(SETTINGS_LIST_PREFIX))) {
+    if (Array.isArray(d.activeListIds) && d.activeListIds.length === 0) {
+      throw new IncompletePayloadError('Respuesta contradictoria del servidor: listas sin identificadores activos.');
+    }
+  }
+  if (Array.isArray(d.tasks) && d.tasks.some((t: any) => t && !t.deleted_at)) {
+    if (Array.isArray(d.activeTaskIds) && d.activeTaskIds.length === 0) {
+      throw new IncompletePayloadError('Respuesta contradictoria del servidor: recordatorios sin identificadores activos.');
+    }
   }
 }
+
+export interface SuddenDataDropResult {
+  scope: 'lists' | 'tasks' | 'list_tasks' | 'sections';
+  listId?: string;
+  listName?: string;
+  localCount: number;
+  serverCount: number;
+  droppedCount: number;
+  reason: string;
+}
+
+export function detectSuddenDataDrop(params: {
+  localTasks: Record<string, TaskItem> | TaskItem[];
+  localLists: CustomList[];
+  localSections: ListSection[];
+  tombstoneTaskIds?: Set<string>;
+  tombstoneListIds?: Set<string>;
+  activeTaskIds?: string[];
+  activeListIds?: string[];
+  activeSectionIds?: string[];
+}): SuddenDataDropResult | null {
+  const {
+    localTasks,
+    localLists,
+    localSections,
+    tombstoneTaskIds,
+    tombstoneListIds,
+    activeTaskIds,
+    activeListIds,
+    activeSectionIds,
+  } = params;
+
+  const isEpochSeed = (updatedAt?: string) =>
+    typeof updatedAt === 'string' && updatedAt.startsWith('1970-01-01');
+
+  const cleanLocalLists = (localLists || []).filter(
+    (l) => l && !l._is_dirty && !l.deleted_at && !isSettings(l) && l.id !== 'primeros_pasos' && !isEpochSeed(l.updated_at)
+  );
+  if (Array.isArray(activeListIds) && cleanLocalLists.length >= 3) {
+    const activeSet = new Set<string>(activeListIds);
+    const surviving = cleanLocalLists.filter((l) => activeSet.has(l.id));
+    const unexplainedDrops = cleanLocalLists.filter((l) => !activeSet.has(l.id) && !tombstoneListIds?.has(l.id));
+    if (surviving.length <= Math.floor(cleanLocalLists.length * 0.5) && unexplainedDrops.length >= 2) {
+      return {
+        scope: 'lists',
+        localCount: cleanLocalLists.length,
+        serverCount: surviving.length,
+        droppedCount: unexplainedDrops.length,
+        reason: `El servidor solo devolvió ${surviving.length} de tus ${cleanLocalLists.length} listas guardadas (se conservan a salvo en este dispositivo).`,
+      };
+    }
+  }
+
+  const rawTasks = Array.isArray(localTasks) ? localTasks : Object.values(localTasks || {});
+  const cleanLocalTasks = rawTasks.filter(
+    (t) => t && !t._is_dirty && !t.deleted_at && t.categoryId !== 'primeros_pasos' && !isEpochSeed(t.updated_at)
+  );
+  if (Array.isArray(activeTaskIds)) {
+    const activeTaskSet = new Set<string>(activeTaskIds);
+    if (cleanLocalTasks.length >= 10) {
+      const survivingTasks = cleanLocalTasks.filter((t) => activeTaskSet.has(t.id));
+      const unexplainedTaskDrops = cleanLocalTasks.filter((t) => !activeTaskSet.has(t.id) && !tombstoneTaskIds?.has(t.id));
+      if (survivingTasks.length <= Math.floor(cleanLocalTasks.length * 0.5) && unexplainedTaskDrops.length >= 5) {
+        return {
+          scope: 'tasks',
+          localCount: cleanLocalTasks.length,
+          serverCount: survivingTasks.length,
+          droppedCount: unexplainedTaskDrops.length,
+          reason: `El servidor solo devolvió ${survivingTasks.length} de tus ${cleanLocalTasks.length} recordatorios locales (se bloqueó el borrado de ${unexplainedTaskDrops.length}).`,
+        };
+      }
+    }
+
+    const byList = new Map<string, TaskItem[]>();
+    for (const t of cleanLocalTasks) {
+      const cat = t.categoryId || (t as any).category_id;
+      if (!cat) continue;
+      if (!byList.has(cat)) byList.set(cat, []);
+      byList.get(cat)!.push(t);
+    }
+    const listNameById = new Map((localLists || []).map((l) => [l.id, l.name]));
+    for (const [listId, listTasks] of byList.entries()) {
+      if (listTasks.length < 6) continue;
+      const surviving = listTasks.filter((t) => activeTaskSet.has(t.id));
+      const dropped = listTasks.filter((t) => !activeTaskSet.has(t.id) && !tombstoneTaskIds?.has(t.id));
+      if (surviving.length <= Math.floor(listTasks.length * 0.3) && dropped.length >= 5) {
+        const listName = listNameById.get(listId) || listId;
+        return {
+          scope: 'list_tasks',
+          listId,
+          listName,
+          localCount: listTasks.length,
+          serverCount: surviving.length,
+          droppedCount: dropped.length,
+          reason: `La lista «${listName}» bajaría de ${listTasks.length} a ${surviving.length} recordatorios en el servidor (conservamos tus ${listTasks.length} recordatorios locales a salvo).`,
+        };
+      }
+    }
+  }
+
+  const cleanLocalSections = (localSections || []).filter(
+    (s) => s && !s._is_dirty && !s.deleted_at && !isEpochSeed(s.updated_at)
+  );
+  if (Array.isArray(activeSectionIds) && cleanLocalSections.length >= 8) {
+    const activeSecSet = new Set<string>(activeSectionIds);
+    const survivingSecs = cleanLocalSections.filter((s) => activeSecSet.has(s.id));
+    const droppedSecs = cleanLocalSections.filter((s) => !activeSecSet.has(s.id));
+    if (survivingSecs.length <= Math.floor(cleanLocalSections.length * 0.5) && droppedSecs.length >= 4) {
+      return {
+        scope: 'sections',
+        localCount: cleanLocalSections.length,
+        serverCount: survivingSecs.length,
+        droppedCount: droppedSecs.length,
+        reason: `El servidor solo devolvió ${survivingSecs.length} de tus ${cleanLocalSections.length} secciones locales.`,
+      };
+    }
+  }
+
+  return null;
+}
+
+type Syncable = { id: string; updated_at?: string; version?: number; _is_dirty?: boolean };
+type SessionContext = { userId: string | null; generation: number };
 
 class SyncManager {
   private syncInterval: ReturnType<typeof setInterval> | null = null;
   private isSyncing = false;
-  private isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  private pendingResync = false;
+  private isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
   private eventSource: EventSource | null = null;
+  private eventSourceGeneration: number | null = null;
+  private realtimeUnsupported = false;
+  private realtimeFailures = 0;
+  private connectingRealtime = false;
   private debounceTimeout: ReturnType<typeof setTimeout> | null = null;
-  private sseReconnectTimeout: ReturnType<typeof setTimeout> | null = null;
-  private sseRetries = 0;
+
+  private handleOnline = () => {
+    this.isOnline = true;
+    this.syncNow();
+  };
+
+  private handleOffline = () => {
+    this.isOnline = false;
+    useAppStore.getState().setSyncStatus('offline');
+  };
+
+  private handleVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') {
+      if (this.hasPendingChanges()) this.syncNow();
+    } else if (document.visibilityState === 'visible') {
+      this.syncNow();
+    }
+  };
+
+  private handlePageHide = () => {
+    if (this.hasPendingChanges()) this.syncNow();
+  };
 
   constructor() {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        this.isOnline = true;
-        this.sseRetries = 0;
-        useAppStore.getState().setSyncState({ syncStatus: 'idle', syncError: null });
-        this.syncNow();
-      });
-      window.addEventListener('offline', () => {
-        this.isOnline = false;
-        useAppStore.getState().setSyncState({ syncStatus: 'offline' });
-      });
+    if (typeof window === 'undefined') return;
+    window.addEventListener('online', this.handleOnline);
+    window.addEventListener('offline', this.handleOffline);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+      window.addEventListener('pagehide', this.handlePageHide);
     }
   }
 
   triggerDebouncedSync() {
-    if (this.debounceTimeout) {
-      clearTimeout(this.debounceTimeout);
-    }
-    this.debounceTimeout = setTimeout(() => {
-      this.syncNow();
-    }, 1000);
+    if (this.debounceTimeout) clearTimeout(this.debounceTimeout);
+    this.debounceTimeout = setTimeout(() => this.syncNow(), 400);
   }
 
   start() {
     if (this.syncInterval) return;
-    if (!this.isOnline) {
-      useAppStore.getState().setSyncState({ syncStatus: 'offline' });
-    }
-    this.syncInterval = setInterval(() => this.syncNow(), SYNC_INTERVAL_MS);
-    this.syncNow();
+    this.syncInterval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') this.syncNow();
+    }, SYNC_INTERVAL_MS);
+    this.syncNow(true); // reconciliación completa al abrir la app
   }
 
   stop() {
-    if (this.syncInterval) {
-      clearInterval(this.syncInterval);
-      this.syncInterval = null;
+    if (this.syncInterval) clearInterval(this.syncInterval);
+    this.syncInterval = null;
+    this.eventSource?.close();
+    this.eventSource = null;
+    this.eventSourceGeneration = null;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline);
+      window.removeEventListener('offline', this.handleOffline);
+      window.removeEventListener('pagehide', this.handlePageHide);
     }
-    if (this.debounceTimeout) {
-      clearTimeout(this.debounceTimeout);
-      this.debounceTimeout = null;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
-    if (this.sseReconnectTimeout) {
-      clearTimeout(this.sseReconnectTimeout);
-      this.sseReconnectTimeout = null;
-    }
-    if (this.eventSource) {
-      this.eventSource.close();
-      this.eventSource = null;
-    }
-    this.sseRetries = 0;
   }
 
-  private setupRealtime(token: string) {
-    if (this.sseRetries >= MAX_SSE_RETRIES) return;
-    if (this.eventSource) {
-      this.eventSource.close();
-      this.eventSource = null;
-    }
-
-    const url = `${LIVE_URL}?token=${encodeURIComponent(token)}`;
-    const source = new EventSource(url);
-    this.eventSource = source;
-
-    source.onopen = () => {
-      this.sseRetries = 0;
-    };
-
-    source.onmessage = (event) => {
-      if (event.data === 'check_sync') {
-        this.pull(token).catch((err) => console.error('Silent pull failed:', err));
-      }
-    };
-
-    source.onerror = () => {
-      source.close();
-      if (this.eventSource === source) {
-        this.eventSource = null;
-      }
-      this.sseRetries += 1;
-      if (this.sseRetries >= MAX_SSE_RETRIES) return;
-
-      const delay = 5000 * Math.pow(2, this.sseRetries - 1);
-      if (this.sseReconnectTimeout) clearTimeout(this.sseReconnectTimeout);
-      this.sseReconnectTimeout = setTimeout(() => {
-        const currentToken = useAppStore.getState().token;
-        if (currentToken && this.isOnline) {
-          this.setupRealtime(currentToken);
-        }
-      }, delay);
-    };
+  /** Gestiona la respuesta común: renovación de token y sesión caducada. */
+  private isCurrentSession(context: SessionContext) {
+    const current = useAppStore.getState();
+    return current.userId === context.userId && current.sessionGeneration === context.generation;
   }
 
-  async syncNow() {
-    if (this.isSyncing) return;
-    if (!this.isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-      this.isOnline = false;
-      useAppStore.getState().setSyncState({ syncStatus: 'offline' });
+  private handleAuth(response: Response, context: SessionContext, requestToken: string) {
+    if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
+    const refreshed = response.headers.get('X-Refreshed-Token');
+    if (refreshed) {
+      const current = useAppStore.getState();
+      // No dejamos que una respuesta anterior sustituya un token ya renovado.
+      if (current.token === requestToken) current.setToken(refreshed, context.userId);
+    }
+    if (response.status === 401 || response.status === 403) {
+      const current = useAppStore.getState();
+      if (!this.isCurrentSession(context) || current.token !== requestToken) {
+        throw new StaleSyncError('Respuesta para un token anterior');
+      }
+      current.expireSession();
+      throw new AuthExpiredError('Sesión caducada');
+    }
+  }
+
+  private async setupRealtime(token: string, context: SessionContext) {
+    if (this.realtimeUnsupported || isOfflineToken(token) || typeof EventSource === 'undefined' || this.connectingRealtime) return;
+    this.eventSource?.close();
+    this.connectingRealtime = true;
+
+    // El token de sesión nunca va en la URL: se canjea por un ticket de 60 s de un solo uso.
+    let ticket = '';
+    try {
+      const res = await fetch(apiUrl('/api/sync/live-ticket'), { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      this.handleAuth(res, context, token);
+      if (res.ok) ticket = (await res.json())?.ticket || '';
+    } catch {
+      /* sin red o sesión caducada: se reintenta más abajo */
+    } finally {
+      this.connectingRealtime = false;
+    }
+    if (!this.isCurrentSession(context)) return;
+    if (!ticket) {
+      this.realtimeFailures += 1;
+      if (this.realtimeFailures >= 2) this.realtimeUnsupported = true;
       return;
     }
 
-    const { token, setSyncState } = useAppStore.getState();
-    if (!token) return;
+    const source = new EventSource(`${apiUrl('/api/sync/live')}?ticket=${encodeURIComponent(ticket)}`);
+    this.eventSource = source;
+    this.eventSourceGeneration = context.generation;
+    let opened = false;
 
-    if (!this.eventSource && this.sseRetries < MAX_SSE_RETRIES) {
-      this.setupRealtime(token);
-    }
-
-    this.isSyncing = true;
-    setSyncState({ syncStatus: 'syncing', syncError: null });
-
-    try {
-      await this.push(token);
-      await this.pull(token);
-      setSyncState({ syncStatus: 'synced', lastSyncedAt: Date.now(), syncError: null });
-    } catch (error: unknown) {
-      if (error instanceof AuthExpiredError) {
-        this.stop();
-        setSyncState({ syncStatus: 'error', syncError: 'Sesión expirada' });
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('show-toast', {
-              detail: 'Sesión expirada. Vuelve a iniciar sesión para sincronizar.',
-            })
-          );
+    source.onopen = () => {
+      opened = true;
+      this.realtimeFailures = 0;
+    };
+    source.onmessage = (event) => {
+      if (this.isCurrentSession(context) && event.data === 'check_sync') this.syncNow();
+    };
+    source.onerror = () => {
+      source.close();
+      if (this.eventSource === source) this.eventSource = null;
+      if (this.eventSourceGeneration === context.generation) this.eventSourceGeneration = null;
+      if (!this.isCurrentSession(context)) return;
+      // Un 204 (servidor sin tiempo real, p. ej. Vercel) cierra sin llegar a abrir: dejamos de insistir.
+      if (!opened) this.realtimeFailures += 1;
+      if (this.realtimeFailures >= 2) {
+        this.realtimeUnsupported = true;
+        return;
+      }
+      setTimeout(() => {
+        const current = useAppStore.getState().token;
+        if (current && this.isOnline && !isOfflineToken(current) && !this.eventSource && this.isCurrentSession(context)) {
+          this.setupRealtime(current, context);
         }
-      } else {
-        console.error('Sync failed:', error);
-        const message = error instanceof Error ? error.message : 'Error de sincronización';
-        setSyncState({ syncStatus: 'error', syncError: message });
+      }, 5000);
+    };
+  }
+
+  async acceptServerSnapshot() {
+    const initial = useAppStore.getState();
+    const { token } = initial;
+    if (!token || isOfflineToken(token) || !this.isOnline || this.isSyncing) return;
+    const context = { userId: initial.userId, generation: initial.sessionGeneration };
+    this.isSyncing = true;
+    useAppStore.getState().setSyncStatus('syncing');
+    try {
+      await this.pull(token, context, true, true);
+      if (!this.isCurrentSession(context)) return;
+      useAppStore.setState({
+        syncStatus: 'synced',
+        lastSyncedAt: Date.now(),
+        initialSyncState: 'ready',
+        syncFatalError: null,
+      });
+    } catch (error) {
+      if (this.isCurrentSession(context)) {
+        useAppStore.getState().setSyncStatus('error');
+        useAppStore.getState().setInitialSyncState('error');
+        useAppStore.getState().setSyncFatalError({
+          kind: error instanceof IncompletePayloadError ? 'incomplete_payload' : 'initial_pull_failed',
+          message: 'No se pudo aceptar la copia del servidor.',
+          detail: error instanceof Error ? error.message : undefined,
+        });
       }
     } finally {
       this.isSyncing = false;
     }
   }
 
-  private async push(token: string) {
-    const state = useAppStore.getState();
-    const tasks = Object.values(state.tasks).filter((t) => t._is_dirty);
-    const cycles = state.cycles.filter((c) => c._is_dirty);
-    const lists = state.lists.filter((l) => l._is_dirty);
-    const listSections = (state.listSections || []).filter((s) => s._is_dirty);
-
-    if (tasks.length === 0 && cycles.length === 0 && lists.length === 0 && listSections.length === 0) {
+  async syncNow(forceFullPull = false) {
+    const initial = useAppStore.getState();
+    const { token } = initial;
+    if (!token || isOfflineToken(token)) {
+      useAppStore.setState({
+        syncStatus: 'idle',
+        initialSyncState: 'ready',
+        syncFatalError: null,
+      });
+      return;
+    }
+    if (!this.isOnline) {
+      useAppStore.getState().setSyncStatus('offline');
+      if (initial.initialSyncState !== 'ready' && initial.lists.length === 0 && Object.keys(initial.tasks).length === 0) {
+        useAppStore.getState().setInitialSyncState('error');
+        useAppStore.getState().setSyncFatalError({
+          kind: 'initial_pull_failed',
+          message: 'Sin conexión para recuperar tus recordatorios desde el servidor.',
+        });
+      }
+      return;
+    }
+    if (this.isSyncing) {
+      // Llegan cambios mientras sincronizamos: repetir al terminar.
+      this.pendingResync = true;
       return;
     }
 
-    // Snapshot versions/timestamps before async fetch so concurrent user edits aren't unmarked
-    const taskSnapshot = new Map(tasks.map((t) => [t.id, { updated_at: t.updated_at, version: t.version }]));
-    const cycleSnapshot = new Map(cycles.map((c) => [c.id, { updated_at: c.updated_at, version: c.version }]));
-    const listSnapshot = new Map(lists.map((l) => [l.id, { updated_at: l.updated_at }]));
-    const sectionSnapshot = new Map(listSections.map((s) => [s.id, { updated_at: s.updated_at }]));
-
-    const response = await fetch(PUSH_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({ tasks, cycles, lists, listSections }),
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      throw new AuthExpiredError('Sesión expirada');
+    const context = { userId: initial.userId, generation: initial.sessionGeneration };
+    if (this.eventSource && this.eventSourceGeneration !== context.generation) {
+      this.eventSource.close();
+      this.eventSource = null;
+      this.eventSourceGeneration = null;
     }
-    if (!response.ok) {
-      throw new Error(`Error al subir cambios (${response.status})`);
+    if (!this.eventSource) this.setupRealtime(token, context);
+
+    this.isSyncing = true;
+    const isInitialBootstrap = initial.initialSyncState !== 'ready';
+    if (isInitialBootstrap) {
+      useAppStore.getState().setInitialSyncState('loading');
     }
-
-    // Clear _is_dirty in a single state update without modifying updated_at
-    const latest = useAppStore.getState();
-    const nextTasks = { ...latest.tasks };
-    let tasksUpdated = false;
-    for (const [id, snap] of taskSnapshot.entries()) {
-      const curr = nextTasks[id];
-      if (curr && curr.updated_at === snap.updated_at && curr.version === snap.version && curr._is_dirty) {
-        nextTasks[id] = { ...curr, _is_dirty: false };
-        tasksUpdated = true;
+    useAppStore.getState().setSyncStatus('syncing');
+    try {
+      const hasLocalData = initial.lists.length > 0 && Object.keys(initial.tasks).length > 0;
+      if (isInitialBootstrap && !hasLocalData) {
+        // Pull first on clean/new device so no local defaults overwrite cloud state
+        await this.pull(useAppStore.getState().token || token, context, true);
+        if (!this.isCurrentSession(context)) return;
+        await this.push(useAppStore.getState().token || token, context);
+      } else {
+        await this.push(token, context);
+        if (!this.isCurrentSession(context)) return;
+        await this.pull(useAppStore.getState().token || token, context, forceFullPull || isInitialBootstrap);
       }
-    }
-
-    let cyclesUpdated = false;
-    const nextCycles = latest.cycles.map((c) => {
-      const snap = cycleSnapshot.get(c.id);
-      if (snap && c.updated_at === snap.updated_at && c.version === snap.version && c._is_dirty) {
-        cyclesUpdated = true;
-        return { ...c, _is_dirty: false };
-      }
-      return c;
-    });
-
-    let listsUpdated = false;
-    const nextLists = latest.lists.map((l) => {
-      const snap = listSnapshot.get(l.id);
-      if (snap && l.updated_at === snap.updated_at && l._is_dirty) {
-        listsUpdated = true;
-        return { ...l, _is_dirty: false };
-      }
-      return l;
-    });
-
-    let sectionsUpdated = false;
-    const nextSections = (latest.listSections || []).map((s) => {
-      const snap = sectionSnapshot.get(s.id);
-      if (snap && s.updated_at === snap.updated_at && s._is_dirty) {
-        sectionsUpdated = true;
-        return { ...s, _is_dirty: false };
-      }
-      return s;
-    });
-
-    if (tasksUpdated || cyclesUpdated || listsUpdated || sectionsUpdated) {
+      if (!this.isCurrentSession(context)) return;
       useAppStore.setState({
-        ...(tasksUpdated ? { tasks: nextTasks } : {}),
-        ...(cyclesUpdated ? { cycles: nextCycles } : {}),
-        ...(listsUpdated ? { lists: nextLists } : {}),
-        ...(sectionsUpdated ? { listSections: nextSections } : {}),
+        syncStatus: 'synced',
+        lastSyncedAt: Date.now(),
+        initialSyncState: 'ready',
+        syncFatalError: null,
+      });
+    } catch (error) {
+      if (!(error instanceof AuthExpiredError) && !(error instanceof StaleSyncError)) console.error('Sync failed:', error);
+      if (this.isCurrentSession(context)) {
+        const current = useAppStore.getState();
+        current.setSyncStatus('error');
+      const isIntegrityError = error instanceof IncompletePayloadError || error instanceof SuddenDataDropError;
+      const hasIncompleteLocalData =
+        current.lists.filter((l) => !l.deleted_at).length === 0 ||
+        Object.values(current.tasks).filter((t) => t && !t.deleted_at).length === 0;
+      if (isIntegrityError || (isInitialBootstrap && hasIncompleteLocalData)) {
+          current.setInitialSyncState('error');
+          current.setSyncFatalError({
+            kind: error instanceof SuddenDataDropError
+              ? 'sudden_data_drop'
+              : error instanceof IncompletePayloadError
+                ? 'incomplete_payload'
+                : 'initial_pull_failed',
+            message: error instanceof IncompletePayloadError || error instanceof SuddenDataDropError
+              ? 'El servidor devolvió datos incompletos y hemos bloqueado la carga para evitar que desaparezcan tus listas.'
+              : 'Ha habido un problema al recuperar tus recordatorios desde el servidor.',
+            detail: error instanceof Error ? error.message : undefined,
+          });
+        }
+      }
+    } finally {
+      this.isSyncing = false;
+      if (this.pendingResync) {
+        this.pendingResync = false;
+        const current = useAppStore.getState();
+        // The request that set pendingResync may belong to a different account.
+        // Always schedule from current state so the next sync captures its context.
+        if (this.isOnline && current.token && !isOfflineToken(current.token)) this.triggerDebouncedSync();
+      }
+    }
+  }
+
+  /** ¿Quedan cambios locales sin subir? */
+  hasPendingChanges() {
+    const s = useAppStore.getState();
+    return (
+      !!s._preferences_dirty ||
+      s.tombstones.lists.length > 0 ||
+      s.tombstones.cycles.length > 0 ||
+      (s.tombstones.tasks || []).length > 0 ||
+      s.lists.some((l) => l._is_dirty) ||
+      s.cycles.some((c) => c._is_dirty) ||
+      (s.listSections || []).some((x) => x._is_dirty) ||
+      Object.values(s.tasks).some((t) => t._is_dirty)
+    );
+  }
+
+  private async push(token: string, context: SessionContext) {
+    if (!this.isCurrentSession(context)) throw new StaleSyncError('Sesión cambiada antes del envío');
+    const state = useAppStore.getState();
+    const tasks = Object.values(state.tasks).filter((t) => t._is_dirty);
+    const cycles = state.cycles.filter((c) => c._is_dirty);
+    const lists = state.lists.filter((l) => l._is_dirty && !l.id.startsWith(SETTINGS_LIST_PREFIX));
+    const listSections = (state.listSections || []).filter((s) => s._is_dirty);
+    const customExercises = (state.customExercises || []).filter((ex) => ex._is_dirty);
+    const tombstones = state.tombstones || { lists: [], cycles: [], tasks: [] };
+    const hasDirtyPrefs = !!state._preferences_dirty;
+
+    const allTasks = [...tasks, ...(tombstones.tasks || [])];
+    const allLists = [...lists, ...tombstones.lists];
+    const allCycles = [...cycles, ...tombstones.cycles];
+    if (!allTasks.length && !allCycles.length && !allLists.length && !listSections.length && !customExercises.length && !hasDirtyPrefs) return;
+
+    const preferencesUpdatedAt = state.preferences_updated_at || new Date().toISOString();
+    const preferences = hasDirtyPrefs
+      ? {
+          smartListVisibility: state.smartListVisibility,
+          pinnedSmartLists: state.pinnedSmartLists,
+          cycleVisibility: state.cycleVisibility,
+          hideOnboarding: safeLocalStorageGet('hide_onboarding_guide') === 'true',
+          weeklyTasksDay: state.weeklyTasksDay,
+          displayName: state.displayName,
+          activeMode: state.activeMode || { mode: 'normal' },
+          aiConfig: state.aiConfig,
+          updated_at: preferencesUpdatedAt,
+        }
+      : undefined;
+    const serializedPreferences = preferences ? JSON.stringify(preferences) : undefined;
+
+    // Listas, ciclos y secciones viajan en la primera petición; las tareas, en lotes.
+    // Cada lote confirmado limpia sus propios _is_dirty de inmediato para evitar estados parciales si falla un lote posterior.
+    const taskChunks = allTasks.length ? chunk(allTasks, PUSH_CHUNK_SIZE) : [[]];
+    const clearArray = <T extends Syncable>(arr: T[], sent: T[]): T[] => {
+      if (!sent.length) return arr;
+      const sentById = new Map(sent.map((s) => [s.id, s]));
+      return arr.map((item) => {
+        const s = sentById.get(item.id);
+        return (s && clearDirtyIfUnchanged(item, s)) || item;
+      });
+    };
+    const removeAcknowledged = <T extends { id: string }>(currentItems: T[], sentItems: T[]) => {
+      const sentById = new Map(sentItems.map((item) => [item.id, JSON.stringify(item)]));
+      return currentItems.filter((item) => sentById.get(item.id) !== JSON.stringify(item));
+    };
+
+    for (let i = 0; i < taskChunks.length; i++) {
+      const first = i === 0;
+      const chunkTasks = taskChunks[i];
+      const body = first
+        ? { tasks: chunkTasks, cycles: allCycles, lists: allLists, listSections, customExercises, preferences }
+        : { tasks: chunkTasks };
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let response: Response;
+      try {
+        response = await fetch(apiUrl('/api/sync/push'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+      this.handleAuth(response, context, token);
+      if (!response.ok) throw new Error(`Push failed (${response.status})`);
+      const data = await response.json().catch(() => ({}));
+      if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
+
+      const chunkStaleTasks: any[] = data?.stale?.tasks || [];
+      const staleLists: any[] = first ? (data?.stale?.lists || []) : [];
+      const staleCycles: any[] = first ? (data?.stale?.cycles || []) : [];
+      const staleSections: any[] = first ? (data?.stale?.listSections || []) : [];
+      const staleCustomExercises: any[] = first ? (data?.stale?.customExercises || []) : [];
+      const chunkTaskIds = new Set(chunkTasks.map((t: any) => t.id));
+      const sentActiveInChunk = tasks.filter((t) => chunkTaskIds.has(t.id));
+      const sentTombstonesInChunk = (tombstones.tasks || []).filter((t: any) => chunkTaskIds.has(t.id));
+
+      useAppStore.setState((current) => {
+        if (!this.isCurrentSession(context)) return {};
+        const nextTasks = { ...current.tasks };
+        for (const sent of sentActiveInChunk) {
+          const cleared = clearDirtyIfUnchanged(current.tasks[sent.id], sent);
+          if (cleared) nextTasks[sent.id] = cleared;
+        }
+        for (const raw of chunkStaleTasks) {
+          const local = nextTasks[raw.id];
+          if (!local || !local._is_dirty || serverWins(raw, local)) nextTasks[raw.id] = normalizeServerTask(raw);
+        }
+
+        const nextLists = first ? mergeServerCollection(clearArray(current.lists, lists), staleLists).items : current.lists;
+        const nextCycles = first ? mergeServerCollection(clearArray(current.cycles, cycles), staleCycles).items : current.cycles;
+        const nextSections = first ? mergeServerCollection(clearArray(current.listSections || [], listSections), staleSections).items : current.listSections;
+        const nextCustomExercises = first
+          ? mergeServerCollection<CustomExercise>(clearArray(current.customExercises || [], customExercises), staleCustomExercises).items
+          : current.customExercises;
+
+        const currentPreferences = first && hasDirtyPrefs
+          ? {
+              smartListVisibility: current.smartListVisibility,
+              pinnedSmartLists: current.pinnedSmartLists,
+              cycleVisibility: current.cycleVisibility,
+              hideOnboarding: safeLocalStorageGet('hide_onboarding_guide') === 'true',
+              weeklyTasksDay: current.weeklyTasksDay,
+              displayName: current.displayName,
+              activeMode: current.activeMode || { mode: 'normal' },
+              aiConfig: current.aiConfig,
+              updated_at: current.preferences_updated_at || preferencesUpdatedAt,
+            }
+          : undefined;
+        const preferencesUnchanged = first && !!preferences && !!current._preferences_dirty &&
+          JSON.stringify(currentPreferences) === serializedPreferences;
+
+        return {
+          tasks: nextTasks,
+          ...(first ? { lists: nextLists, cycles: nextCycles, listSections: nextSections, customExercises: nextCustomExercises } : {}),
+          tombstones: {
+            lists: first ? removeAcknowledged(current.tombstones.lists, tombstones.lists) : current.tombstones.lists,
+            cycles: first ? removeAcknowledged(current.tombstones.cycles, tombstones.cycles) : current.tombstones.cycles,
+            tasks: removeAcknowledged(current.tombstones.tasks || [], sentTombstonesInChunk),
+          },
+          ...(preferencesUnchanged ? { _preferences_dirty: false } : {}),
+        };
       });
     }
   }
 
-  private async pull(token: string) {
-    const initialState = useAppStore.getState();
-    const resolvedUserId = initialState.userId || token.slice(-16);
-    const tokenKey = 'sync_token_' + resolvedUserId;
-    if (localStorage.getItem('sync_token_null')) {
-      localStorage.removeItem('sync_token_null');
+  private async pull(token: string, context: SessionContext, forceFullPull = false, skipSuddenDropGuard = false) {
+    if (!this.isCurrentSession(context)) throw new StaleSyncError('Sesión cambiada antes de la descarga');
+    const state = useAppStore.getState();
+    const tokenKey = `sync_token_${state.userId || token.slice(-16)}`;
+    const isLocalEmpty = Object.keys(state.tasks).length === 0 || state.lists.length === 0;
+    const effectiveFullPull = forceFullPull || isLocalEmpty;
+    const lastToken = effectiveFullPull ? '0' : safeLocalStorageGet(tokenKey) || '0';
+
+    const url = new URL(apiUrl('/api/sync/pull'), window.location.origin);
+    url.searchParams.set('lastToken', lastToken);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let response: Response;
+    try {
+      response = await fetch(url.toString(), { 
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
     }
-    const isLocalEmpty = Object.keys(initialState.tasks).length === 0;
-    const lastToken = isLocalEmpty ? '0' : localStorage.getItem(tokenKey) || '0';
+    this.handleAuth(response, context, token);
+    if (!response.ok) throw new Error(`Pull failed (${response.status})`);
+    const data = await response.json();
+    if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
 
-    const url = new URL(PULL_URL, window.location.origin);
-    url.searchParams.append('lastToken', lastToken);
+    validatePullPayload(data, lastToken === '0');
 
-    const response = await fetch(url.toString(), {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+    // Guardia anti-pérdida súbita (global en listas, global en tareas, por lista individual y secciones):
+    // si un pull incremental o incluso un full pull reduciría bruscamente datos limpios locales sin tombstone,
+    // reintentar primero con full pull (`lastToken=0`) y bloquear antes de tocar el store si persiste.
+    if (!skipSuddenDropGuard) {
+      const tombstoneTaskIds = new Set<string>((state.tombstones?.tasks || []).map((t: any) => t.id));
+      const tombstoneListIds = new Set<string>((state.tombstones?.lists || []).map((l: any) => l.id));
+      const drop = detectSuddenDataDrop({
+        localTasks: state.tasks,
+        localLists: state.lists,
+        localSections: state.listSections || [],
+        tombstoneTaskIds,
+        tombstoneListIds,
+        activeTaskIds: data.activeTaskIds,
+        activeListIds: data.activeListIds,
+        activeSectionIds: data.activeSectionIds,
+      });
+      if (drop) {
+        if (!forceFullPull && lastToken !== '0') {
+          await this.pull(token, context, true, false);
+          return;
+        }
+        throw new SuddenDataDropError(drop.reason);
+      }
+    }
+
+    useAppStore.setState((current) => {
+      if (!this.isCurrentSession(context)) return {};
+      const update: Record<string, unknown> = {};
+
+      // Tareas
+      let tasks = current.tasks;
+      const tombstoneIds = new Set<string>((current.tombstones?.tasks || []).map((t: any) => t.id));
+      if (Array.isArray(data.tasks) && data.tasks.length) tasks = mergeServerTasks(tasks, data.tasks, tombstoneIds).tasks;
+      if (Array.isArray(data.activeTaskIds)) {
+        const incomingIds = new Set<string>((data.tasks || []).map((t: any) => t.id));
+        tasks = reconcileTasks(tasks, data.activeTaskIds, incomingIds).tasks;
+      }
+      if (tasks !== current.tasks) update.tasks = tasks;
+
+      // Listas (los antiguos registros de ajustes "user_preferences_*" se ignoran)
+      let lists = current.lists;
+      if (Array.isArray(data.lists) && data.lists.length) {
+        lists = mergeServerCollection<CustomList>(lists, data.lists, { skip: isSettings }).items;
+      }
+      if (Array.isArray(data.activeListIds)) {
+        const active = new Set<string>(data.activeListIds);
+        const filtered = lists.filter((l) => l._is_dirty || active.has(l.id) || isSettings(l));
+        if (filtered.length !== lists.length) lists = filtered;
+      }
+      if (lists !== current.lists) update.lists = lists;
+
+      // Ciclos
+      if (Array.isArray(data.cycles) && data.cycles.length) {
+        const merged = mergeServerCollection<CustomCycle>(current.cycles, data.cycles);
+        if (merged.changed) update.cycles = [...merged.items].sort((a, b) => a.daysValue - b.daysValue);
+      }
+
+      // Secciones
+      const currentSections = current.listSections || [];
+      let sections = currentSections;
+      if (Array.isArray(data.listSections) && data.listSections.length) {
+        sections = mergeServerCollection<ListSection>(sections, data.listSections).items;
+      }
+      if (Array.isArray(data.activeSectionIds)) {
+        const active = new Set<string>(data.activeSectionIds);
+        const filtered = sections.filter((s) => s._is_dirty || active.has(s.id));
+        if (filtered.length !== sections.length) sections = filtered;
+      }
+      if (sections !== currentSections) update.listSections = sections;
+
+      // Ejercicios personalizados de gimnasio asociados al usuario
+      const currentExercises = current.customExercises || [];
+      let nextCustomExercises = currentExercises;
+      if (Array.isArray(data.customExercises) && data.customExercises.length) {
+        nextCustomExercises = mergeServerCollection<CustomExercise>(nextCustomExercises, data.customExercises).items;
+      }
+      if (Array.isArray(data.activeCustomExerciseIds)) {
+        const activeEx = new Set<string>(data.activeCustomExerciseIds);
+        const filteredEx = nextCustomExercises.filter((ex) => ex._is_dirty || activeEx.has(ex.id));
+        if (filteredEx.length !== nextCustomExercises.length) nextCustomExercises = filteredEx;
+      }
+      if (nextCustomExercises !== currentExercises) update.customExercises = nextCustomExercises;
+
+      // Preferencias (columna User.preferences); LWW frente a cambios locales
+      const prefs = data.preferences;
+      if (prefs && typeof prefs === 'object') {
+        const localUpdatedAt = current.preferences_updated_at ? new Date(current.preferences_updated_at).getTime() : 0;
+        const serverUpdatedAt = prefs.updated_at ? new Date(prefs.updated_at).getTime() : 0;
+        const shouldApply = !current._preferences_dirty || (serverUpdatedAt >= localUpdatedAt);
+
+        if (shouldApply) {
+          if (prefs.smartListVisibility && typeof prefs.smartListVisibility === 'object') {
+            update.smartListVisibility = { ...DEFAULT_SMART_LIST_VISIBILITY, ...prefs.smartListVisibility };
+          }
+          if (Array.isArray(prefs.pinnedSmartLists)) update.pinnedSmartLists = prefs.pinnedSmartLists;
+          if (prefs.cycleVisibility && typeof prefs.cycleVisibility === 'object') {
+            update.cycleVisibility = { ...prefs.cycleVisibility };
+          }
+          if (prefs.hideOnboarding) safeLocalStorageSet('hide_onboarding_guide', 'true');
+          if (typeof prefs.displayName === 'string') {
+            update.displayName = prefs.displayName.trim().slice(0, 60);
+            writeStoredDisplayName(update.displayName as string);
+          }
+          if (isValidWeekday(prefs.weeklyTasksDay)) {
+            update.weeklyTasksDay = prefs.weeklyTasksDay;
+            writeStoredWeeklyDay(prefs.weeklyTasksDay);
+          }
+          if (prefs.activeMode && typeof prefs.activeMode === 'object' && prefs.activeMode.mode) {
+            update.activeMode = prefs.activeMode;
+            writeStoredActiveMode(prefs.activeMode);
+          }
+          if (prefs.aiConfig && typeof prefs.aiConfig === 'object') {
+            update.aiConfig = prefs.aiConfig;
+          }
+          if (serverUpdatedAt >= localUpdatedAt) {
+            update._preferences_dirty = false;
+            update.preferences_updated_at = prefs.updated_at;
+          }
+        }
+      }
+
+      return update;
     });
 
-    if (response.status === 401 || response.status === 403) {
-      throw new AuthExpiredError('Sesión expirada');
-    }
-    if (!response.ok) {
-      throw new Error(`Error al obtener cambios (${response.status})`);
-    }
+    if (data.serverTime) safeLocalStorageSet(tokenKey, String(data.serverTime));
+  }
+}
 
-    const data = await response.json();
-    const latest = useAppStore.getState();
-
-    // Merge Tasks (LWW by version then updated_at)
-    const nextTasks = { ...latest.tasks };
-    let tasksChanged = false;
-    if (Array.isArray(data.tasks)) {
-      for (const rawTask of data.tasks) {
-        if (!rawTask?.id) continue;
-        const serverTask: TaskItem = {
-          ...rawTask,
-          categoryId: rawTask.categoryId || rawTask.category_id || undefined,
-        };
-        const localTask = nextTasks[serverTask.id];
-        const serverTime = new Date(serverTask.updated_at || 0).getTime();
-        const localTime = localTask ? new Date(localTask.updated_at || 0).getTime() : 0;
-
-        if (
-          !localTask ||
-          (serverTask.version || 0) > (localTask.version || 0) ||
-          ((serverTask.version || 0) === (localTask.version || 0) && serverTime > localTime)
-        ) {
-          nextTasks[serverTask.id] = { ...serverTask, _is_dirty: false };
-          tasksChanged = true;
-        }
-      }
-    }
-
-    // Merge Lists & synced system preference records
-    let nextSmartVisibility = latest.smartListVisibility;
-    let smartChanged = false;
-    let nextCycleVisibility = latest.cycleVisibility;
-    let cycleVisChanged = false;
-    let nextTheme = latest.theme;
-    let themeChanged = false;
-    let nextCurrency = latest.currency;
-    let currencyChanged = false;
-    let nextAccentColor = latest.accentColor;
-    let accentChanged = false;
-    let nextDensity = latest.density;
-    let densityChanged = false;
-
-    const listMap = new Map<string, CustomList>(latest.lists.map((l) => [l.id, l]));
-    let listsChanged = false;
-
-    if (Array.isArray(data.lists)) {
-      for (const serverList of data.lists as CustomList[]) {
-        if (!serverList?.id) continue;
-
-        if (serverList.id === 'user_preferences_smart_lists') {
-          try {
-            if (serverList.icon) {
-              nextSmartVisibility = JSON.parse(serverList.icon);
-              smartChanged = true;
-            }
-          } catch (e) {
-            console.error('Failed to parse smart list visibility:', e);
-          }
-          listMap.set(serverList.id, { ...serverList, _is_dirty: false });
-          listsChanged = true;
-          continue;
-        }
-
-        if (serverList.id === 'user_preferences_cycle_visibility') {
-          try {
-            if (serverList.icon) {
-              nextCycleVisibility = JSON.parse(serverList.icon);
-              cycleVisChanged = true;
-            }
-          } catch (e) {
-            console.error('Failed to parse cycle visibility:', e);
-          }
-          listMap.set(serverList.id, { ...serverList, _is_dirty: false });
-          listsChanged = true;
-          continue;
-        }
-
-        if (serverList.id === 'user_preferences_app_settings') {
-          try {
-            if (serverList.icon) {
-              const parsed = JSON.parse(serverList.icon);
-              if (parsed.theme) {
-                nextTheme = parsed.theme;
-                themeChanged = true;
-              }
-              if (parsed.currency) {
-                nextCurrency = parsed.currency;
-                currencyChanged = true;
-              }
-              if (parsed.accentColor) {
-                nextAccentColor = parsed.accentColor;
-                accentChanged = true;
-              }
-              if (parsed.density) {
-                nextDensity = parsed.density;
-                densityChanged = true;
-              }
-            }
-          } catch (e) {
-            console.error('Failed to parse app settings:', e);
-          }
-          listMap.set(serverList.id, { ...serverList, _is_dirty: false });
-          listsChanged = true;
-          continue;
-        }
-
-        const localList = listMap.get(serverList.id);
-        const serverTime = new Date(serverList.updated_at || 0).getTime();
-        const localTime = localList?.updated_at ? new Date(localList.updated_at).getTime() : 0;
-
-        if (!localList || !localList.updated_at || serverTime > localTime) {
-          listMap.set(serverList.id, { ...serverList, _is_dirty: false });
-          listsChanged = true;
-        }
-      }
-    }
-
-    // Merge Cycles (preserve tombstones via deleted_at)
-    const cycleMap = new Map<string, CustomCycle>(latest.cycles.map((c) => [c.id, c]));
-    let cyclesChanged = false;
-    if (Array.isArray(data.cycles)) {
-      for (const serverCycle of data.cycles as CustomCycle[]) {
-        if (!serverCycle?.id) continue;
-        const localCycle = cycleMap.get(serverCycle.id);
-        const serverTime = new Date(serverCycle.updated_at || 0).getTime();
-        const localTime = localCycle?.updated_at ? new Date(localCycle.updated_at).getTime() : 0;
-
-        if (!localCycle || !localCycle.updated_at || serverTime > localTime) {
-          cycleMap.set(serverCycle.id, { ...serverCycle, _is_dirty: false });
-          cyclesChanged = true;
-        }
-      }
-    }
-
-    // Merge ListSections
-    const sectionMap = new Map<string, ListSection>(
-      (latest.listSections || []).map((s) => [s.id, s])
-    );
-    let sectionsChanged = false;
-    if (Array.isArray(data.listSections)) {
-      for (const serverSection of data.listSections as ListSection[]) {
-        if (!serverSection?.id) continue;
-        const localSection = sectionMap.get(serverSection.id);
-        const serverTime = new Date(serverSection.updated_at || 0).getTime();
-        const localTime = localSection?.updated_at ? new Date(localSection.updated_at).getTime() : 0;
-
-        if (!localSection || !localSection.updated_at || serverTime > localTime) {
-          sectionMap.set(serverSection.id, { ...serverSection, _is_dirty: false });
-          sectionsChanged = true;
-        }
-      }
-    }
-
-    if (
-      tasksChanged ||
-      listsChanged ||
-      cyclesChanged ||
-      sectionsChanged ||
-      smartChanged ||
-      cycleVisChanged ||
-      themeChanged ||
-      currencyChanged ||
-      accentChanged ||
-      densityChanged
-    ) {
-      useAppStore.setState({
-        ...(tasksChanged ? { tasks: nextTasks } : {}),
-        ...(listsChanged ? { lists: Array.from(listMap.values()) } : {}),
-        ...(cyclesChanged
-          ? { cycles: Array.from(cycleMap.values()).sort((a, b) => a.daysValue - b.daysValue) }
-          : {}),
-        ...(sectionsChanged ? { listSections: Array.from(sectionMap.values()) } : {}),
-        ...(smartChanged ? { smartListVisibility: nextSmartVisibility } : {}),
-        ...(cycleVisChanged ? { cycleVisibility: nextCycleVisibility } : {}),
-        ...(themeChanged ? { theme: nextTheme } : {}),
-        ...(currencyChanged ? { currency: nextCurrency } : {}),
-        ...(accentChanged ? { accentColor: nextAccentColor } : {}),
-        ...(densityChanged ? { density: nextDensity } : {}),
-      });
-    }
-
-    if (data.serverTime) {
-      const resolvedUserIdForSave = useAppStore.getState().userId || token.slice(-16);
-      localStorage.setItem('sync_token_' + resolvedUserIdForSave, data.serverTime.toString());
-    }
+function safeLocalStorageGet(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function safeLocalStorageSet(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* almacenamiento no disponible */
   }
 }
 
 export const syncManager = new SyncManager();
 
-useAppStore.subscribe((state) => {
-  const hasDirtyTasks = Object.values(state.tasks).some((t) => t._is_dirty);
-  const hasDirtyCycles = state.cycles.some((c) => c._is_dirty);
-  const hasDirtyLists = state.lists.some((l) => l._is_dirty);
-  const hasDirtySections = (state.listSections || []).some((s) => s._is_dirty);
-
-  if (hasDirtyTasks || hasDirtyCycles || hasDirtyLists || hasDirtySections) {
-    syncManager.triggerDebouncedSync();
+// Sincroniza automáticamente cuando alguna colección o preferencia cambia y contiene cambios pendientes.
+useAppStore.subscribe((state, prev) => {
+  if (
+    state.tasks === prev.tasks &&
+    state.lists === prev.lists &&
+    state.cycles === prev.cycles &&
+    state.listSections === prev.listSections &&
+    state.tombstones === prev.tombstones &&
+    state._preferences_dirty === prev._preferences_dirty &&
+    state.smartListVisibility === prev.smartListVisibility &&
+    state.pinnedSmartLists === prev.pinnedSmartLists &&
+    state.cycleVisibility === prev.cycleVisibility
+  ) {
+    return;
   }
+  if (syncManager.hasPendingChanges()) syncManager.triggerDebouncedSync();
 });
+

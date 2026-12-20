@@ -1,0 +1,842 @@
+/* ============================================================================================
+   Claridad — capa final del sistema visual (2026-10-13).
+   Dirección: «Primero la lista: una fila, una línea, una acción» (docs/design-arena/2026-10-13).
+   Reglas: el contenido es sólido y legible; el cristal queda para la navegación y lo que flota;
+   las zonas táctiles de 44 px se consiguen sin inflar el layout; transiciones con propiedades concretas.
+   ============================================================================================ */
+:root {
+  /* Escala tipográfica (equivalentes web de los estilos de texto del sistema). */
+  --type-large-title: 2.125rem;  /* 34 */
+  --type-title2: 1.375rem;       /* 22 */
+  --type-title3: 1.25rem;        /* 20 */
+  --type-headline: 1.0625rem;    /* 17 semibold */
+  --type-body: 1.0625rem;        /* 17 */
+  --type-subhead: 0.9375rem;     /* 15 */
+  --type-footnote: 0.8125rem;    /* 13 */
+  --type-caption: 0.75rem;       /* 12 */
+  --task-title-size: var(--type-body);
+  --task-title-lh: 1.4375rem;    /* 23 */
+  /* Etiquetas en tres niveles con contraste AA sobre fondo claro. */
+  --label-1: #1c1c1e;
+  --label-2: #5e5e64;
+  --label-3: #6e6e74;
+  --separator-hair: rgba(60, 60, 67, 0.18);
+  /* Relleno de controles pequeños (tertiarySystemFill). */
+  --fill-tertiary: rgba(118, 118, 128, 0.12);
+  --radius-row: 10px;
+  --radius-card: 14px;
+}
+[data-theme="dark"], html.dark, body.dark {
+  --label-1: #f2f2f7;
+  --label-2: #aeaeb2;
+  --label-3: #98989e;
+  --separator-hair: rgba(235, 235, 245, 0.16);
+  --fill-tertiary: rgba(118, 118, 128, 0.24);
+}
+
+/* Cifras que cambian: anchura fija para que nada baile. */
+.task-meta-num, .section-total-count, .apple-large-counter, .count, .tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------- Fila de tarea ---------- */
+.task-row .task-title { display: inline-block; }
+.task-row-content { cursor: text; }
+
+/* Una línea secundaria: datos separados por «·», en gris; color solo con significado (vencida, hoy). */
+.task-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0;
+  row-gap: 2px;
+  margin-top: 1px;
+  font-size: var(--type-footnote);
+  line-height: 1.125rem;
+  color: var(--label-2);
+  cursor: pointer;
+  min-width: 0;
+}
+.task-meta-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.task-meta-item > svg { flex-shrink: 0; color: var(--label-3); }
+.task-meta-item + .task-meta-item::before {
+  content: "·";
+  margin: 0 6px;
+  color: var(--label-3);
+}
+.task-meta-item.is-overdue, .task-meta-item.is-overdue > svg { color: var(--accent-red-text, #d70015); font-weight: 600; }
+.task-meta-item.is-today, .task-meta-item.is-today > svg { color: var(--accent-blue, #0068d6); }
+.task-meta-list { font-weight: 600; }
+.task-meta-aside { color: var(--label-3); }
+.task-meta-glyph > svg { color: var(--label-3); }
+.task-meta-link { color: var(--accent-primary); }
+.task-meta-link > svg { color: currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .task-meta-item[data-meta-field]:hover > span:not(.sr-only) { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+}
+
+/* Botones de la derecha: 32 px visibles, 44 px táctiles sin solaparse (separación de 12 px). */
+.task-subtasks-btn { position: relative; border-radius: 16px; }
+.task-subtasks-btn::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+.task-subtasks-btn:hover { color: var(--label-1) !important; }
+.task-info-btn:focus-visible, .task-row:focus-within .task-info-btn { opacity: 1 !important; }
+
+/* Notas: una línea en la fila; el texto completo vive en el editor. */
+.task-row .task-note-preview:not(:empty) {
+  display: -webkit-box !important;
+  font-size: var(--type-footnote) !important;
+  color: var(--label-2) !important;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Cabecera de sección (section-head): nombre en negrita, número y duración en gris ---------- */
+.category-group, .section-container { margin-bottom: 0 !important; }
+.group-header .section-head-count { color: var(--label-2); font-weight: 500; }
+.section-head-meta { color: var(--label-2); font-size: var(--type-footnote); }
+/* La línea de periodo/duración no reserva 28 px: su botón ya crece a 44 px con márgenes negativos. */
+.section-head-sub { min-height: 20px; }
+.section-head-sub .routine-chip { height: 26px; font-size: var(--type-footnote); }
+
+/* ---------- Cabecera de página ---------- */
+.content-header .page-context-row { gap: 0 16px; align-items: center; }
+.content-header .list-duration-meta { margin-top: 0 !important; font-size: var(--type-subhead) !important; color: var(--label-2) !important; }
+.content-header .apple-list-duration-chip {
+  position: relative;
+  height: 28px !important;
+  padding: 0 6px 0 2px !important;
+  font-size: var(--type-subhead) !important;
+  color: var(--label-2) !important;
+}
+.content-header .apple-list-duration-chip::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+.content-header .apple-large-counter { font-weight: 600; }
+.content-header .compact-scope-row { flex: 0 1 auto !important; min-width: 0 !important; gap: 8px !important; }
+.content-header .compact-scope-row .routine-include-text { font-size: var(--type-subhead); color: var(--label-2); }
+
+.cycle-status-text-btn:hover { background: color-mix(in srgb, var(--label-1) 6%, transparent) !important; }
+
+/* ---------- Barra superior: botones redondos de cristal, una acción principal ---------- */
+.glass-header .apple-nav-action-btn {
+  width: 36px !important;
+  height: 36px !important;
+  background: var(--glass-fill) !important;
+  border: 1px solid var(--glass-stroke) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.glass-header .apple-nav-start-btn { min-height: 36px; }
+.glass-header .apple-nav-start-btn,
+.glass-header .apple-nav-start-btn:is(*) {
+  width: auto !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  gap: 6px !important;
+  font-size: var(--type-subhead) !important;
+  font-weight: 600 !important;
+}
+.content-header .page-context-metadata { flex: 0 1 auto; }
+.content-header .page-context-metadata .list-duration-meta { width: auto !important; }
+.content-header .page-context-row { flex-wrap: wrap; align-items: center; }
+.cycle-routine-status-strip { padding-bottom: 0 !important; }
+.content-header .compact-scope-row { width: auto !important; justify-content: flex-start !important; margin-left: auto; }
+
+/* ---------- Menús: filas de 44 px, grupos separados, lo destructivo al final ---------- */
+.ios-dropdown-item { min-height: 44px; }
+.section-move-btn { min-height: 44px; height: 44px !important; }
+.content-header .page-date { font-size: var(--type-subhead); color: var(--label-2); line-height: 28px; }
+.content-header .page-date::first-letter { text-transform: uppercase; }
+
+/* Vista de frecuencia: «Rutina completa» comparte línea con el recuento, así el navegador cabe solo. */
+.cycle-strip-meta { flex-wrap: wrap; min-height: 32px; gap: 6px; }
+.cycle-strip-toggle { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
+.cycle-strip-toggle .routine-chip { margin: 0; }
+
+/* Periodo hecho: «✓ Octubre hecho» en verde; de cuándo son las tareas que se ven, en gris. */
+.section-head-period .section-head-next { color: var(--label-2); }
+.section-head-note {
+  flex-basis: 100%;
+  font-size: var(--type-footnote);
+  font-weight: 400;
+  color: var(--label-2);
+}
+
+/* Duración junto al nombre de la sección (cuando es lo único que había en la segunda línea). */
+.section-head-main .section-head-inline {
+  flex: 0 0 auto;
+  font-size: var(--type-subhead);
+  font-weight: 400;
+  color: var(--label-2);
+}
+
+/* ---------- Barra lateral ---------- */
+/* Una tarjeta sin número (Calendario) que queda sola en su fila no necesita la altura de las demás:
+   icono y nombre en una línea. */
+.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) .icon-circle { width: 30px; height: 30px; }
+.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) .icon-circle svg { width: 16px; height: 16px; }
+.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) h3 { margin-top: 0 !important; align-self: center; }
+@media (hover: hover) {
+  .ios-smart-card:hover { transform: none; filter: none; box-shadow: none !important; background-color: color-mix(in srgb, var(--label-1, #000) 3%, var(--bg-elevated)); }
+}
+/* La racha conserva su color (es un logro) pero con el peso del resto de datos. */
+.task-meta-streak { color: #c2410c; }
+:root[data-theme="dark"] .task-meta-streak { color: #ff9f5a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .task-meta-streak { color: #ff9f5a; } }
+
+/* ▶ de una sección en las vistas de frecuencia: círculo tintado con el color de la lista (el mismo
+   gesto que «Para retomar»), 28 px visibles y 44 px táctiles. */
+.group-header .section-head-start {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 0 0 1px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--start-color) 14%, transparent);
+  color: var(--start-color);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.group-header .section-head-start::before { content: ""; position: absolute; inset: -8px; }
+.group-header .section-head-start:active { transform: scale(0.94); }
+.group-header .section-head-start:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .group-header .section-head-start:hover { background: color-mix(in srgb, var(--start-color) 22%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .group-header .section-head-start { transition: none; } }
+
+/* ---------- Estadísticas ---------- */
+.stats-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stats-header-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--bg-hover, rgba(120, 120, 128, 0.12));
+  color: var(--accent-primary);
+  font: inherit;
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.stats-header-btn::before { content: ""; position: absolute; inset: -4px 0; }
+.stats-header-btn:active { transform: scale(0.97); }
+.stats-header-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .stats-header-btn { transition: none; } }
+@media (max-width: 560px) {
+  .stats-page .stat-card { padding: 12px 14px; }
+  .stats-page .stat-card-value { font-size: 1.6rem; }
+  .stats-page .stat-card-hint { font-size: var(--type-caption, 0.75rem); }
+}
+
+/* ---------- Asistente ---------- */
+/* Respuestas rápidas: texto en tono de acción sobre un relleno suave, sin borde ni flecha. */
+.ai-quick-reply {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  color: var(--accent-primary);
+  font: inherit;
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.ai-quick-reply:active { transform: scale(0.97); }
+.ai-quick-reply:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ai-quick-reply:hover { background: color-mix(in srgb, var(--accent-primary) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ai-quick-reply { transition: none; } }
+[data-theme="dark"] .ai-quick-reply { color: #6cb0ff; }
+
+/* ---------- Contador de hábitos («0/10») ----------
+   Una cápsula gris y discreta, del tamaño del texto de la fila; verde cuando se completa. Antes era un
+   bloque azul que con el dedo crecía hasta 50 px de alto y pesaba más que el propio título. */
+.habit-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--fill-tertiary, rgba(120, 120, 128, 0.12));
+  color: var(--label-2);
+  font-size: var(--type-footnote);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.habit-counter.is-done {
+  background: rgba(52, 199, 89, 0.16);
+  color: #248a3d;
+}
+[data-theme="dark"] .habit-counter.is-done,
+html.dark .habit-counter.is-done { color: #30d158; }
+.habit-counter-minus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill-tertiary, rgba(120, 120, 128, 0.12));
+  color: var(--label-2);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Datos que se tocan para ver su desglose (duración de la lista o de la sección, «1 de 19 hechas»):
+   texto normal, sin subrayado punteado (parecía un enlace roto o una abreviatura). Con ratón se
+   oscurecen al pasar por encima; con teclado, el anillo de foco. */
+@media (hover: hover) and (pointer: fine) {
+  .section-head-duration.is-button:hover,
+  .cycle-strip-status:not(.is-done):hover,
+  .page-context-row button.apple-list-duration-chip:hover { color: var(--label-1) !important; }
+}
+
+/* ---------- Separador entre secciones principales ----------
+   Una línea fina encima de cada sección de primer nivel (no en la primera ni en las subsecciones), alineada
+   con el texto como los separadores de las filas. Va en el contenedor y no en la cabecera: al quedarse la
+   cabecera fija arriba, la línea se va con el scroll y no se duplica con la de la barra superior. */
+.section-container[data-divider-above]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--separator-hair);
+  pointer-events: none;
+  /* Por encima del fondo de la cabecera (z-index 30) y por debajo de la barra de añadir (42). */
+  z-index: 31;
+}
+/* En pantallas de alta densidad, medio punto: la línea de pelo de iOS. */
+@media (min-resolution: 2dppx) {
+  .section-container[data-divider-above]::before { height: 0.5px; }
+}
+
+/* Cabecera de página: la fecha de «Hoy», la duración y el total en el mismo gris y el mismo peso. Antes la
+   duración iba en semibold y el precio en negro y negrita, más fuertes que la propia fecha. */
+.content-header .page-context-row .list-duration-meta,
+.content-header .page-context-row .apple-list-duration-chip,
+.content-header .page-context-row .apple-list-duration-chip span { font-weight: 400 !important; }
+
+/* Enlace de una tarea: una cápsula pequeña con el sitio, en el color de los enlaces. */
+.task-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 28px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--fill-tertiary);
+  color: var(--accent-primary);
+  font-size: var(--type-subhead);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.task-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-link svg { flex-shrink: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .task-link:hover { text-decoration: underline; }
+}
+
+.content-header .page-context-row:has(.page-date) { column-gap: 6px; align-items: baseline; }
+
+/* ---------- Materiales ----------
+   El cristal (desenfoque) queda para la navegación y lo que flota sobre el contenido: barra lateral,
+   cabecera, barra de añadir y botones flotantes. Tarjetas, listas, menús, buscador y hojas son
+   superficies sólidas: con desenfoque y 78 % de opacidad el texto de detrás se cuela y cuesta leer. */
+.ios-smart-card, .ios-list-block, .ios-dropdown-menu, .spotlight-panel, .drawer-header,
+.sheet-navbar, .ios-bottom-sheet, .stat-card, .duration-info-card, .routine-diagnostic-modal {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.ios-dropdown-menu, .spotlight-panel, .drawer-header, .sheet-navbar, .ios-bottom-sheet {
+  background-color: var(--bg-elevated, #fff) !important;
+}
+
+/* Separadores de los menús: línea de pelo visible en claro y oscuro, como las de las listas. */
+.ios-dropdown-menu .ios-dropdown-divider {
+  display: block;
+  height: 0.5px;
+  min-height: 0.5px;
+  flex: 0 0 0.5px;
+  margin: 6px 12px;
+  background: var(--separator-hair) !important;
+}
+@media (max-resolution: 1.5dppx) {
+  .ios-dropdown-menu .ios-dropdown-divider { height: 1px; min-height: 1px; flex-basis: 1px; }
+}
+
+/* ---------- Tareas en segundo plano (visibles en toda la app) ---------- */
+.background-timers {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px);
+  z-index: 41;
+  margin: 0 auto;
+  max-width: 560px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  padding: 2px 4px 2px 14px;
+}
+.background-timer { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.background-timer + .background-timer { border-top: 0.5px solid var(--separator-hair); }
+.background-timer-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-1); font-size: var(--type-subhead); }
+.background-timer-time { color: var(--label-2); font-size: var(--type-footnote); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.background-timer-done { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--accent-primary); font: inherit; font-size: var(--type-subhead); font-weight: 600; cursor: pointer; }
+
+/* Programa por días: qué día toca hoy. El de hoy en el color del sistema; los demás, en gris. */
+.section-head-training {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--type-footnote, 0.8125rem);
+  font-weight: 600;
+  color: var(--label-2);
+}
+.section-head-training.is-today { color: #0066cc; }
+[data-theme="dark"] .section-head-training.is-today,
+html.dark .section-head-training.is-today { color: #409cff; }
+.section-head-training.is-done_today { color: #1c7c34; }
+[data-theme="dark"] .section-head-training.is-done_today,
+html.dark .section-head-training.is-done_today { color: #30d158; }
+
+/* Fila levantada (arrastre o menú de mantener pulsado): toma el fondo elevado de su tarjeta. La fila
+   lleva el fondo de la lista (negro puro en oscuro) y, dentro de la copia gris que flota, se veía
+   como una placa negra. */
+:where([data-theme="dark"], html.dark) .task-row.selected-card { background: #1c1c1e !important; }
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="light"])) .task-row.selected-card { background: #1c1c1e !important; }
+}
+/* En la copia que flota manda el fondo de la copia (va después y es más específica). */
+html .drag-ghost .task-row.task-row { background: transparent !important; }
+
+/* ── Gimnasio: entreno de hoy en dos líneas ── */
+.gym-hub {
+  --gym-orange: #ff9500;
+  --gym-orange-text: #c93400;
+  --gym-green: #30d158;
+  --gym-green-text: #1c7c34;
+  margin: 2px 16px 10px;
+  padding: 8px 12px 8px 14px;
+  border-radius: 14px;
+  background: #f2f2f7;
+}
+:where([data-theme="dark"], html.dark) .gym-hub { background: #1c1c1e; --gym-orange-text: #ff9f0a; --gym-green-text: #30d158; }
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="light"])) .gym-hub { background: #1c1c1e; --gym-orange-text: #ff9f0a; --gym-green-text: #30d158; }
+}
+.gym-hub-head {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px;
+  border: none; background: transparent; padding: 0; cursor: pointer; text-align: left; color: inherit; font: inherit;
+}
+.gym-hub-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1; }
+.gym-hub-eyebrow {
+  display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+  font-size: var(--type-subheadline, 0.9375rem); font-weight: 700; color: var(--gym-orange-text);
+}
+.gym-hub-eyebrow.is-done { color: var(--gym-green-text); }
+.gym-hub-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--type-subheadline, 0.9375rem); font-weight: 600; color: var(--label-1);
+}
+.gym-hub-focus { font-weight: 500; color: var(--label-2); }
+.gym-hub-chevron { flex-shrink: 0; color: var(--label-2); transition: transform 0.2s ease; }
+.gym-hub-chevron.is-open { transform: rotate(180deg); }
+.gym-hub-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.gym-hub-meta {
+  min-width: 0; font-size: var(--type-footnote, 0.8125rem); color: var(--label-2);
+  font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gym-hub-reset {
+  display: block; min-height: 32px; border: none; background: transparent; padding: 0; cursor: pointer;
+  font-size: var(--type-footnote, 0.8125rem); color: var(--accent-primary, #007aff);
+}
+.gym-hub-days { display: flex; gap: 6px; flex-shrink: 0; }
+.gym-hub-day {
+  position: relative; width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--fill-tertiary, rgba(118, 118, 128, 0.12)); color: var(--label-2);
+  font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+/* Área táctil de 44 pt de alto; de ancho llega hasta la mitad del hueco para no pisar al vecino. */
+.gym-hub .gym-hub-day.hit-44::before { width: 34px; height: 44px; }
+.gym-hub-day:active { transform: scale(0.92); }
+.gym-hub-day.is-done { background: var(--gym-green); color: #000; }
+.gym-hub-day.is-today { box-shadow: inset 0 0 0 2px var(--gym-orange); color: var(--label-1); cursor: default; }
+.gym-hub-day:focus-visible { outline: 2px solid var(--accent-primary, #007aff); outline-offset: 2px; }
+.gym-hub-preview { margin-top: 6px; padding-top: 6px; border-top: 0.5px solid var(--separator-hair, rgba(60, 60, 67, 0.18)); }
+@media (prefers-reduced-motion: reduce) { .gym-hub-day, .gym-hub-chevron { transition: none; } }
+
+/* Fila de descanso entre ejercicios: una línea discreta con su cronómetro. */
+.rest-row { --rest-accent: #c93400; display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; color: var(--label-2); }
+.rest-row-icon { color: var(--rest-accent); flex-shrink: 0; }
+.rest-row-title { flex: 1; min-width: 0; font-size: var(--type-subheadline, 0.9375rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rest-row-duration {
+  position: relative; border: none; background: transparent; cursor: pointer; padding: 0 4px;
+  font-size: var(--type-subheadline, 0.9375rem); font-weight: 500; color: var(--label-2); font-variant-numeric: tabular-nums;
+}
+.rest-row-clock { font-size: 1rem; font-weight: 600; color: var(--label-1); font-variant-numeric: tabular-nums; }
+.rest-row-toggle {
+  width: 44px; height: 36px; flex-shrink: 0; border: none; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--rest-accent);
+}
+:where([data-theme="dark"], html.dark) .rest-row { --rest-accent: #ff9f0a; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .rest-row { --rest-accent: #ff9f0a; } }
+.rest-row.is-finished .rest-row-title, .rest-row.is-finished .rest-row-icon { color: var(--gym-green-text, #1c7c34); }
+:where([data-theme="dark"], html.dark) .rest-row.is-finished .rest-row-title { color: #30d158; }
+
+/* Selector directo de descanso entre ejercicios y series */
+.rest-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.rest-picker-card {
+  width: 100%;
+  max-width: 340px;
+  background: var(--bg-elevated, #1c1c1e);
+  color: var(--label-1);
+  border-radius: 22px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: pickerPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes pickerPop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.rest-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rest-picker-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--label-1);
+}
+.rest-picker-close {
+  background: transparent;
+  border: none;
+  color: var(--label-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.rest-picker-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-secondary, rgba(120, 120, 128, 0.16));
+  border-radius: 12px;
+  padding: 6px 8px;
+}
+.rest-picker-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: var(--bg-elevated, #2c2c2e);
+  color: var(--label-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.rest-picker-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.rest-picker-current-val {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--rest-accent, #ff9f0a);
+  font-variant-numeric: tabular-nums;
+}
+.rest-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.rest-picker-chip {
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--bg-secondary, rgba(120, 120, 128, 0.16));
+  color: var(--label-1);
+  border-radius: 10px;
+  padding: 8px 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.rest-picker-chip:hover {
+  background: var(--bg-hover, rgba(120, 120, 128, 0.25));
+}
+.rest-picker-chip.is-active {
+  background: var(--rest-accent, #ff9f0a);
+  color: #000;
+  border-color: transparent;
+  font-weight: 700;
+}
+.rest-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+.rest-picker-done-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: none;
+  background: var(--accent-primary, #007aff);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Desglose serie a serie en ejercicios de gimnasio */
+.gym-series-breakdown {
+  margin-top: 10px;
+  margin-left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+}
+.gym-series-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg-secondary, rgba(120, 120, 128, 0.08));
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+.gym-series-row:hover {
+  background: var(--bg-hover, rgba(120, 120, 128, 0.16));
+}
+.gym-series-row.is-done {
+  opacity: 0.65;
+}
+.gym-series-row.is-current {
+  box-shadow: inset 0 0 0 1px var(--rest-accent, #ff9f0a);
+}
+.gym-series-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-subtle, rgba(255, 255, 255, 0.3));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  transition: all 0.15s ease;
+}
+.gym-series-check.is-done {
+  background: var(--gym-green, #30d158);
+  border-color: var(--gym-green, #30d158);
+}
+.gym-series-info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+}
+.gym-series-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--label-1);
+}
+.gym-series-row.is-done .gym-series-title {
+  text-decoration: line-through;
+  color: var(--label-2);
+}
+.gym-series-meta {
+  font-size: 0.8125rem;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+.gym-series-rest-container {
+  padding-left: 6px;
+  margin: 2px 0;
+}
+
+/* Tarjeta destacada de registro de peso / repeticiones durante el descanso */
+.gym-set-log-card {
+  margin: 6px 0 8px 6px;
+  background: var(--bg-elevated, #242426);
+  border: 1px solid var(--rest-accent, #ff9f0a);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gym-set-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.gym-set-log-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--label-1);
+}
+.gym-set-log-skip {
+  background: none;
+  border: none;
+  color: var(--label-3, rgba(255, 255, 255, 0.4));
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.gym-set-log-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gym-set-log-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--label-2);
+}
+.gym-set-log-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gym-set-adjust-btn {
+  background: var(--bg-secondary, rgba(120, 120, 128, 0.16));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  color: var(--label-1);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gym-set-adjust-btn:active {
+  transform: scale(0.95);
+}
+.gym-set-val-badge {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.12));
+  color: var(--rest-accent, #ff9f0a);
+  font-weight: 700;
+  font-size: 0.875rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  min-width: 54px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gym-set-log-confirm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 10px;
+  background: var(--rest-accent, #ff9f0a);
+  color: #000;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 159, 10, 0.25);
+}
+
+.cycle-strip-row { flex-wrap: wrap; }
+.cycle-strip-toggle { min-width: 0; flex-shrink: 1; }
+.cycle-layout-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+.cycle-layout-options button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.cycle-layout-options button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  font-weight: 650;
+}
+.cycle-layout-options button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}

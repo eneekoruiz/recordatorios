@@ -1,19 +1,28 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, X } from 'lucide-react';
 import { usePromptStore } from '../../store/usePromptStore';
+import { useRef as useSheetRef } from "react";
+import { useModalFocus } from "../../hooks/useModalFocus";
 
 export function PromptModal() {
   const { isOpen, title, placeholder, closePrompt } = usePromptStore();
+    const focusSheetRef = useSheetRef<HTMLDivElement>(null);
+    useModalFocus(focusSheetRef, isOpen, () => closePrompt(null));
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Cada vez que se abre, el campo empieza vacío.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setInputValue('');
+  }
+
   useEffect(() => {
     if (!isOpen) return;
-    setInputValue('');
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 100);
+    const timer = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closePrompt(null);
     };
@@ -33,26 +42,25 @@ export function PromptModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div className="premium-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+        <motion.div className="premium-overlay alert-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           exit={{ opacity: 0 }} onClick={() => closePrompt(null)}>
-          <motion.section className="premium-sheet prompt-sheet" role="dialog" aria-modal="true"
-            aria-labelledby="prompt-title" initial={{ opacity: 0, y: 36, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.97 }}
+          <motion.section className="app-alert" role="dialog" aria-modal="true"
+            aria-labelledby="prompt-title" initial={{ opacity: 0, scale: 1.08 }}
+            animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            onClick={(event) => event.stopPropagation()}>
-            <div className="premium-sheet-icon accent" aria-hidden="true"><Sparkles size={22} /></div>
-            <button className="premium-sheet-close" onClick={() => closePrompt(null)} aria-label="Cerrar"><X size={18} /></button>
-            <div className="premium-sheet-copy">
-              <span className="premium-eyebrow">Acción rápida</span>
-              <h2 id="prompt-title">{title}</h2>
-            </div>
+            onClick={(event) => event.stopPropagation()} ref={focusSheetRef}
+          >
             <form onSubmit={handleSubmit}>
-              <input ref={inputRef} className="premium-input" value={inputValue}
-                onChange={(event) => setInputValue(event.target.value)}
-                placeholder={placeholder || 'Escribe aquí…'} aria-label={title} />
-              <div className="premium-sheet-actions">
-                <button type="button" className="premium-button secondary" onClick={() => closePrompt(null)}>Cancelar</button>
-                <button type="submit" className="premium-button accent" disabled={!inputValue.trim()}>Aceptar</button>
+              <div className="app-alert-copy">
+                <h2 id="prompt-title">{title}</h2>
+                <input ref={inputRef} className="app-alert-input" value={inputValue}
+                  onChange={(event) => setInputValue(event.target.value)}
+                  placeholder={placeholder || 'Escribe aquí…'} aria-label={title}
+                />
+              </div>
+              <div className="app-alert-actions">
+                <button type="button" onClick={() => closePrompt(null)}>Cancelar</button>
+                <button type="submit" className="is-preferred" disabled={!inputValue.trim()}>Aceptar</button>
               </div>
             </form>
           </motion.section>

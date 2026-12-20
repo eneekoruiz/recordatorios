@@ -1,46 +1,66 @@
-# Arquitectura (Modo Dios) 🧠
+# Arquitectura
 
-Este documento desglosa la ingeniería detrás de *Recordatorios Pro*, explicando cómo logramos un rendimiento $O(1)$, consultas matriciales sin cuello de botella y un sistema de notificaciones resiliente.
+## Visión general
 
-## 1. El Estado Global: Hash Maps sobre Arrays
-Normalmente, las apps de tareas usan `TaskItem[]`. Esto provoca que buscar, actualizar o eliminar una tarea tenga una complejidad $O(N)$.
-En nuestra arquitectura, el _store_ de Zustand (`useAppStore.ts`) utiliza un diccionario indexado (`Record<string, TaskItem>`). 
-*   **Ventaja:** Cuando un usuario desliza (*swipe*) para completar la tarea `t-8492`, el acceso a memoria es $O(1)$. La actualización es instantánea, sin importar si hay miles de tareas.
-
-## 2. Consultas Matriciales y Rutinas en Cascada
-Para evitar duplicar datos en la base de datos para tareas recurrentes, introdujimos el concepto de `frequencyLevel` (Nivel 1: Diario, Nivel 2: Semanal).
-*   **Lógica de Renderizado:** Cuando el usuario entra en "Mi Semana" (Nivel 2), el selector derivado en Zustand pide: `todas las tareas donde frequencyLevel <= 2`. 
-*   **Virtualización:** Una vez filtradas y agrupadas por categoría, se "aplanan" (*flatten*) en un array 1D (`header, task, header...`) que alimenta a `@tanstack/react-virtual`. El DOM solo inyecta los ~10 nodos visibles, permitiendo 60fps de scroll infinito.
-
-## 3. Algoritmo SmartSort (Priorización de Contexto)
-El clásico `ORDER BY date` es ineficiente cognitivamente. Implementamos una heurística de urgencia (`_score`):
-1.  **Detección de Proximidad:** Si la alarma más cercana de una tarea suena en `< 2 horas`, suma +50 puntos.
-2.  **Desgaste del Día:** Si son más de las 18:00 PM y es una rutina "Diaria", suma +30 puntos.
-3.  El motor agrupa y ordena las dos tareas con mayor puntuación en la sección "Up Next".
-
-## 4. Manifiestos Nativos y Store Readiness (ASO)
-Para empaquetar en iOS/Android mediante Capacitor, este proyecto está blindado a nivel permisos.
-
-### A. AndroidManifest.xml
-Si migras a Capacitor, requerirás inyectar estos permisos para el `NotificationService`:
-```xml
-<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-<!-- Justificación ASO: Se requiere alarma exacta para que las píldoras (medicinas) notifiquen al milisegundo. -->
+```
+Dispositivo (PWA)                                   Servidor (Express · Vercel)
+┌──────────────────────────────┐   push / pull    ┌──────────────────────────────┐
+│ React + Zustand              │ ───────────────▶ │ /api/sync/push  (LWW + dueño) │
+│ persistido en IndexedDB      │ ◀─────────────── │ /api/sync/pull  (incremental) │
+│ syncManager (cola _is_dirty) │                  │ PostgreSQL vía Prisma         │
+└──────────────────────────────┘                  └──────────────────────────────┘
 ```
 
-### B. Info.plist (iOS)
-Apple rechaza apps por permisos no justificados. Se inyecta en el plist:
-```xml
-<key>UIBackgroundModes</key>
-<array>
-  <string>fetch</string>
-  <string>processing</string>
-</array>
-<key>NSUserNotificationAlertStyle</key>
-<string>alert</string>
-<!-- Justificación de Revisión: La app actúa como agenda clínica y personal, requiriendo alertas activas. -->
-```
+## Estado local
 
-## 5. Resiliencia de Datos
-Toda la operación local está flanqueada por el middleware `persist` de Zustand. Cada mutación en la memoria $O(1)$ se serializa en milisegundos. En caso de cierre forzoso (Zero Crashes), el estado de recuperación es del 100%.
+- `useAppStore` guarda tareas en un diccionario `Record<id, TaskItem>` (acceso O(1)) y listas, ciclos y secciones en arrays. Todo se persiste en IndexedDB con el middleware `persist` de Zustand (clave `reminders-storage`, versión con migraciones).
+- Cada mutación marca el registro con `_is_dirty: true` e incrementa `version`/`updated_at` (`TaskRepository`).
+- Los borrados de tareas y secciones son *soft delete* (`deleted_at`). Las listas y ciclos borrados salen de la interfaz al instante y quedan como `tombstones` hasta que el servidor confirma el borrado; así no «resucitan» en la siguiente sincronización. Borrar una lista manda sus tareas a la papelera (recuperables 30 días) y admite deshacer.
+
+## Sincronización
+
+1. **Push:** se envían los registros sucios (tareas en lotes de 400). Al terminar, solo se limpia el flag de los que no cambiaron mientras la petición estaba en vuelo, para no perder ediciones concurrentes.
+2. **Pull:** devuelve lo modificado desde el último `serverTime` (con 5 s de margen frente a relojes desincronizados) y la lista de IDs activos para reconciliar borrados.
+3. **Conflictos:** Last-Write-Wins por `version` y, a igualdad, por `updated_at`, tanto en el cliente como en el servidor. Si el servidor tiene una versión más nueva, rechaza la entrante y la devuelve en `stale` para que el cliente la adopte.
+4. **Disparadores:** cambios locales (debounce de 1 s), cada 30 s con la pestaña visible, al recuperar la conexión o el foco, y eventos SSE cuando el servidor es persistente (en Vercel el canal responde 204 y el cliente se queda con el sondeo).
+
+### Aislamiento entre cuentas
+
+Los IDs los genera el cliente y algunos son fijos (`compras`, `caducidades`, `cycle_day`…). En base de datos la clave primaria es `${userId}:${clientId}`, de modo que dos cuentas nunca comparten fila; hacia el cliente siempre se devuelve el ID original. Las filas antiguas con ID sin prefijo se siguen leyendo y actualizando si pertenecen al usuario.
+
+## Autenticación
+
+- Contraseñas con bcrypt (mínimo 8 caracteres) y migración transparente de contraseñas heredadas.
+- JWT HS256 con caducidad de 30 días y renovación deslizante (cabecera `X-Refreshed-Token`). `JWT_SECRET` es obligatorio en producción.
+- Cada token lleva una huella del hash de la contraseña (`pv`): al cambiarla o restablecerla, el resto de sesiones deja de valer y la actual recibe un token nuevo.
+- Recuperación de contraseña con enlace firmado de 30 minutos y un solo uso (firmado con el hash actual de la contraseña), enviado por email mediante Resend.
+- Límite de intentos por IP y por email en login y recuperación (en memoria, *best-effort* en serverless).
+- Si la sesión caduca, la app pide volver a entrar pero conserva los cambios locales; si entra otra cuenta en el mismo dispositivo, se limpian los datos de la anterior.
+
+## Avisos y calendario
+
+- `shared/periodicity.js` es la única definición de «qué frecuencia tiene un recordatorio» (prefijo del título, `cycle_id`, lista o sección y su sección padre) y de qué rondas tocan cada día: las semanales en el día elegido, la mensual el primero de esos días del mes y la anual, el de enero. La usan la app (TypeScript, tipos en `periodicity.d.ts`) y el servidor.
+- `server/notifications.js` decide qué avisos mandar a cada suscripción (función pura, probada en `tests/unit/notifications.test.js`): un resumen al día a la hora elegida y las alertas con hora, agrupadas. Lo ya hecho en su periodo no cuenta, con las fechas en la zona horaria del usuario.
+- `/api/cron/notify` (Vercel Cron a diario y GitHub Actions cada 10 min, protegido con `CRON_SECRET`) carga tareas, listas, secciones y el día semanal sincronizado en `User.preferences.weeklyTasksDay`.
+- Tareas en segundo plano (lavadora, horno…): el dispositivo registra su hora de fin en `POST /api/push/timers` (guardada en `PushSubscription.sentLog.timers`) y `/api/cron/notify` manda el aviso al terminar, con una precisión igual a la cadencia del cron (10 min con GitHub Actions). Sin avisos activados, el propio dispositivo avisa en cuanto la app vuelve a ejecutarse.
+- `src/utils/calendar.ts` calcula el calendario (recordatorios con fecha, renovaciones previstas y rondas pendientes) sin React; la vista es `src/components/views/CalendarView.tsx`.
+
+## Entrenamiento y motor de patrones
+
+- Módulo opcional «Entrenamiento» (oculto por defecto en la barra lateral; también en Spotlight y en el menú de usuario). Datos propios en `useTrainingStore` (`training-storage`), **solo en el dispositivo**: no se sincronizan con el servidor y se vacían únicamente si entra otra cuenta real.
+- Modelo en `src/models/Training.ts`; biblioteca de ejercicios con alternativas en `src/data/exerciseLibrary.ts`; plantillas (PPL, torso/pierna, cuerpo completo, 5 días) en `src/data/routineTemplates.ts`.
+- `src/utils/sessionMachine.ts` es un reductor puro de la sesión en directo (`READY → IN_SET → RESTING → EXERCISE_TRANSITION → COMPLETED`). El descanso se guarda como instante absoluto (`restEndsAt`), así que sobrevive a recargas y a la app en segundo plano; la sesión sin terminar se retoma desde la vista.
+- `src/utils/strength.ts`: 1RM (Epley), tonelaje, récords, sugerencia de carga por RIR, volumen semanal por músculo, fatiga y descarga. Todo puro y probado en `tests/unit/training.test.ts`.
+- `src/utils/patternEngine.ts` convierte eventos (`rest_extended`, `rest_skipped`, `task_postponed`, `time_delta`…) en propuestas con umbrales explícitos (`PATTERN_RULES`): mínimo de observaciones, de días y de consistencia. Nada cambia sin un toque del usuario en `InsightCard` (Aceptar / Más tarde / Ahora no); lo rechazado no vuelve durante 30 días.
+- Las pausas guiadas entre tareas son opcionales por lista (`CustomList.guidedBreaks`, `breakSeconds`, ajuste en la configuración de la lista) y las usa `ListSequenceMode`.
+
+## Interfaz
+
+- Componentes por dominio en `src/components`. La capa `src/styles/polish.css` se carga al final y unifica tipografía (Inter/SF), paleta clara y oscura estilo iOS, barra lateral y columna de lectura.
+- `confirmDialog()` / `notify()` sustituyen a `window.confirm/alert` con diálogos accesibles propios.
+- Iconos de lista centralizados en `src/constants/icons.ts` (acepta nombres heredados).
+
+## Calidad
+
+- `tests/unit` (Vitest): API completa contra un Prisma en memoria (`tests/support/memoryPrisma.js`), lógica de fusión, NLP, avisos y calendario.
+- `tests/*.spec.ts` (Playwright): flujos de interfaz. En CI corren contra un PostgreSQL efímero, nunca contra producción.

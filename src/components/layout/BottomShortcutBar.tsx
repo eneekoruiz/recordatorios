@@ -1,86 +1,36 @@
+import { Keyboard } from 'lucide-react';
+import { motion } from 'framer-motion';
+
 export function BottomShortcutBar() {
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 14,
-        right: 18,
-        zIndex: 40,
-        display: 'none',
-        alignItems: 'center',
-        gap: 6,
-        background: 'var(--bg-surface-glass)',
-        backdropFilter: 'blur(20px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 999,
-        padding: '5px 12px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-        fontSize: '0.75rem',
-        color: 'var(--text-tertiary)'
-      }}
+    <motion.button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event('open-shortcuts-modal'))}
+      whileHover={{ scale: 1.03 }}
+      whileTap={{ scale: 0.96 }}
       className="desktop-shortcut-bar"
+      title="Atajos de teclado (?)"
+      aria-label="Atajos de teclado"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: '50%',
+        background: 'var(--bg-material, rgba(255, 255, 255, 0.88))',
+        backdropFilter: 'blur(25px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(25px) saturate(180%)',
+        border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.12))',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        color: 'var(--text-secondary)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
+        padding: 0,
+        flexShrink: 0
+      }}
     >
-      <button
-        onClick={() => window.dispatchEvent(new Event('open-command-palette'))}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          color: 'var(--text-secondary)',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-          fontSize: 'inherit',
-          padding: '2px 4px',
-          borderRadius: 4
-        }}
-      >
-        <kbd style={{ background: 'var(--bg-elevated)', padding: '1px 5px', borderRadius: 4, border: '1px solid var(--border-subtle)', fontWeight: 600 }}>Ctrl+K</kbd>
-        <span>Buscar</span>
-      </button>
-
-      <span style={{ color: 'var(--border-subtle)' }}>•</span>
-
-      <button
-        onClick={() => window.dispatchEvent(new Event('open-new-task-drawer'))}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          color: 'var(--text-secondary)',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-          fontSize: 'inherit',
-          padding: '2px 4px',
-          borderRadius: 4
-        }}
-      >
-        <kbd style={{ background: 'var(--bg-elevated)', padding: '1px 5px', borderRadius: 4, border: '1px solid var(--border-subtle)', fontWeight: 600 }}>N</kbd>
-        <span>Nueva</span>
-      </button>
-
-      <span style={{ color: 'var(--border-subtle)' }}>•</span>
-
-      <button
-        onClick={() => window.dispatchEvent(new Event('open-shortcuts-modal'))}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          color: 'var(--text-secondary)',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-          fontSize: 'inherit',
-          padding: '2px 4px',
-          borderRadius: 4
-        }}
-      >
-        <kbd style={{ background: 'var(--bg-elevated)', padding: '1px 5px', borderRadius: 4, border: '1px solid var(--border-subtle)', fontWeight: 600 }}>?</kbd>
-        <span>Atajos</span>
-      </button>
-    </div>
+      <Keyboard size={20} strokeWidth={2} />
+    </motion.button>
   );
 }
+
