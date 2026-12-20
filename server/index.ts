@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import dotenv from 'dotenv';
 import { createApp, getJwtSecret } from './app.js';
+import { ensureLateTables } from './services/schemaRepair.js';
 
 dotenv.config();
 
@@ -10,6 +11,8 @@ if (!getJwtSecret()) console.error('❌ JWT_SECRET no está configurado: el logi
 
 const prisma = new PrismaClient(dbUrl ? { datasourceUrl: dbUrl } : undefined);
 const app = createApp({ prisma });
+// Production missed two migrations: create those tables if they are not there yet.
+if (dbUrl) void ensureLateTables(prisma);
 const PORT = Number(process.env.PORT) || 3001;
 
 if (!process.env.VERCEL) {
