@@ -20,7 +20,8 @@ import { ListConfigModal } from './ListConfigModal';
 import { CycleConfigModal } from './CycleConfigModal';
 import { ManageListsModal } from './ManageListsModal';
 import { AppLogo } from '../ui/AppLogo';
-import { isQueHeHechoList, isCaducidadesList } from '../../utils/specialLists';
+import { isQueHeHechoList, isCaducidadesList, isGymList } from '../../utils/specialLists';
+import { getTrainingDayPlan } from '../../utils/trainingDays';
 import './Layout.css';
 
 // Modular sidebar subcomponents
@@ -115,6 +116,16 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
         const shouldCountAll = isQueHeHecho || Boolean(targetList?.showCompleted);
         const taskPool = shouldCountAll ? all : active;
           if (isQueHeHecho) return taskPool.filter(t => t.categoryId === 'que_he_hecho' || t.categoryId === cleanListId).length;
+        // Gimnasio por días: lo que queda de la sesión de hoy, como en su cabecera (no la suma de todas las rutinas).
+        if (targetList && isGymList(cleanListId, targetList)) {
+          const plan = getTrainingDayPlan(targetList.id, listSections, all);
+          if (plan) {
+            const parentOf = new Map(listSections.filter(sec => sec.parentId).map(sec => [sec.id, sec.parentId as string]));
+            const rootOf = (id?: string) => { let cur = id; for (let i = 0; cur && parentOf.has(cur) && i < 10; i++) cur = parentOf.get(cur); return cur; };
+            const today = new Set([plan.currentId, ...plan.sharedSectionIds]);
+            return active.filter(t => t.categoryId === targetList.id && !t.parentId && !t.isRest && today.has(rootOf(t.sectionId) || '')).length;
+          }
+        }
 
         const descendantListIds = new Set<string>([cleanListId]);
         const queue = [cleanListId];

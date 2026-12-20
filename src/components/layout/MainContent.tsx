@@ -2860,11 +2860,22 @@ const CORE_CYCLES = [
     : currentCycle?.id === 'cycle_year' ? 'year'
     : null;
 
+  // Gimnasio por días: la cabecera habla de la sesión de hoy (día que toca + secciones comunes),
+  // no de la suma de todos los días y rutinas, que no se van a hacer en una sola jornada.
+  const headerTasks = useMemo(() => {
+    if (!trainingPlan || currentCycle) return viewTasks;
+    const today = new Set([trainingPlan.currentId, ...trainingPlan.sharedSectionIds]);
+    const parentOf = new Map(listSections.filter(sec => sec.parentId).map(sec => [sec.id, sec.parentId as string]));
+    const rootOf = (id?: string) => { let cur = id; for (let i = 0; cur && parentOf.has(cur) && i < 10; i++) cur = parentOf.get(cur); return cur; };
+    // Solo ejercicios (no sus pasos internos), como cuenta la tarjeta «Hoy».
+    return viewTasks.filter(t => !t.parentId && today.has(rootOf(t.sectionId) || ''));
+  }, [trainingPlan, currentCycle, viewTasks, listSections]);
+
   // Duración estimada agregada de todas las tareas de la vista
   const viewTasksDuration = useMemo(() => {
-    const tasksToCalculate = currentCycle ? viewTasks.filter(t => !isGymTask(t, lists)) : viewTasks;
+    const tasksToCalculate = currentCycle ? viewTasks.filter(t => !isGymTask(t, lists)) : headerTasks;
     return calculateTasksDuration(tasksToCalculate, listSections, lists, cycles, periodReferenceDate, viewRoutineSessionDates);
-  }, [viewTasks, currentCycle, listSections, lists, cycles, periodReferenceDate, viewRoutineSessionDates]);
+  }, [viewTasks, headerTasks, currentCycle, listSections, lists, cycles, periodReferenceDate, viewRoutineSessionDates]);
 
   const viewCompletedTasksDuration = useMemo(() => {
     const tasksToCalculate = currentCycle ? viewTasks.filter(t => !isGymTask(t, lists)) : viewTasks;
@@ -3256,14 +3267,16 @@ const CORE_CYCLES = [
 
 
   // Número del título: como en la barra lateral (lo hecho en su periodo no cuenta)
-  const titleCount = useMemo(() => new Set(viewTasks.filter(t => {
+  const titleCount = useMemo(() => new Set(headerTasks.filter(t => {
     if (currentCycle && isGymTask(t, lists)) return false;
+    if (trainingPlan && t.isRest) return false; // los descansos no son ejercicios pendientes
     return !isCompletedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates);
-  }).map(t => t.id)).size, [viewTasks, currentCycle, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates]);
-  const completedVisibleCount = useMemo(() => new Set(viewTasks.filter(t => {
+  }).map(t => t.id)).size, [headerTasks, trainingPlan, currentCycle, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates]);
+  const completedVisibleCount = useMemo(() => new Set(headerTasks.filter(t => {
     if (currentCycle && isGymTask(t, lists)) return false;
+    if (trainingPlan && t.isRest) return false;
     return isTaskActuallyCompletedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates);
-  }).map(t => t.id)).size, [viewTasks, currentCycle, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates]);
+  }).map(t => t.id)).size, [headerTasks, trainingPlan, currentCycle, cycles, listSections, lists, periodReferenceDate, viewRoutineSessionDates]);
 
   const cycleBreakdown = useMemo(() => {
     if (!currentCycle || cycleViewMode !== 'full_routine') return undefined;
@@ -3720,7 +3733,10 @@ const CORE_CYCLES = [
       {/* Main Scrollable View */}
       {(() => {
         const hasSections = flattenedData.some((item: VirtualItemType) => item.type === 'header' || item.type === 'empty-section');
-        const isActuallyEmpty = visibleTasks.length === 0 && smartTasks.length === 0 && !hasSections && !isCalendarView;
+        // Vacía también cuando hay tareas que la vista no pinta (hábitos vitales, gimnasio en Diario…):
+        // si solo queda la cabecera, se explica en vez de dejar la pantalla en blanco.
+        const onlyHeader = flattenedData.every((item: VirtualItemType) => item.type === 'page-header');
+        const isActuallyEmpty = !isCalendarView && (onlyHeader || (visibleTasks.length === 0 && smartTasks.length === 0 && !hasSections));
         return (
           <div 
             ref={parentRef}

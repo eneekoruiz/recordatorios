@@ -4,6 +4,7 @@ import { isCompletedInCurrentPeriod, getRoutineSessionDates, isTaskCreatedAfterP
 import { getEffectiveCycleId } from './sectionRoutine';
 import { getReservedFrequencyColor } from '../constants/colors';
 import { isGymTask } from './specialLists';
+import { isVitalHabitTask } from './vitalHabits';
 
 export interface FrequencyBreakdownItem {
   cycleId: string;
@@ -161,6 +162,8 @@ export function calculateCycleRoutineStatus({
 
   for (const task of activeTasks) {
     if (isGymTask(task, lists)) continue;
+    // Hidratarse, comer, dormir… van en su propia tarjeta, no en la lista: no cuentan aquí (antes salía «0 de 2» con la vista vacía).
+    if (isVitalHabitTask(task)) continue;
     const effCycleId =
       getEffectiveCycleId(task, listSections, lists) || task.cycle_id;
     if (!effCycleId) continue;

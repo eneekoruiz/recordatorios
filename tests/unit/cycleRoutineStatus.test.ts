@@ -48,7 +48,7 @@ describe('calculateCycleRoutineStatus', () => {
       // 1 tarea diaria: hecha hoy (15 Oct 2026)
       {
         id: 't-d1',
-        title: 'Beber agua',
+        title: 'Sacar al perro',
         cycle_id: 'cycle_day',
         completionHistory: [new Date(2026, 9, 15).getTime()],
         status: 'pending',

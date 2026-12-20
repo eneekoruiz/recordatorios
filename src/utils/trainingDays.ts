@@ -1,4 +1,5 @@
 import { isSectionInGymSplit, type GymRoutineSplit } from './gymExercises';
+import { isGymList } from './specialLists';
 import { useAppStore } from '../store/useAppStore';
 import type { ListSection, TaskItem } from '../models/Task';
 
@@ -56,7 +57,8 @@ export function getTrainingDayPlan(
     try {
       const list = useAppStore.getState()?.lists?.find(l => l.id === listId);
       if (list?.activeRoutineSplit) splitToUse = list.activeRoutineSplit;
-      else if (listId === 'gimnasio' || listId === 'gym') splitToUse = 'torso_pierna_4d';
+      // Cualquier lista de gimnasio (también con otro id) usa una sola rutina, la que pinta la vista.
+      else if (isGymList(listId, list)) splitToUse = 'torso_pierna_4d';
     } catch {}
   }
   if (splitToUse) {
