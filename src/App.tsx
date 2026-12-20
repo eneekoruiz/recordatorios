@@ -1,5 +1,5 @@
 import { BackgroundTimersBar } from './components/layout/BackgroundTimersBar';
-import { useState, useEffect, useEffectEvent, useRef, Suspense } from 'react';
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -220,7 +220,15 @@ function App() {
   const theme = useAppStore((state) => state.theme) || 'light';
 
   // ── Theme synchronization (Always light mode by default) ─────────
-  useEffect(() => {
+  // Applied before paint, with transitions paused for a couple of frames, so
+  // switching theme is instant: no text fading from black to white in dark mode.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => root.classList.remove('theme-switching'));
+    });
     document.documentElement.setAttribute('data-theme', theme);
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
@@ -233,6 +241,11 @@ function App() {
     if (metaTheme) {
       metaTheme.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff');
     }
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      root.classList.remove('theme-switching');
+    };
   }, [theme]);
 
   useEffect(() => {

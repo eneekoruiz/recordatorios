@@ -92,7 +92,7 @@ describe('AI reply → workout log', () => {
   it('Gemini: the gym routine reaches the prompt and a workoutLog comes back in the batch', async () => {
     const { AIService } = await import('../../src/services/AIService');
     const st = useAppStore.getState();
-    useAppStore.setState({ userId: 'u', aiConfig: { provider: 'gemini', apiKey: 'AIza-test-key-123456789' } } as any);
+    useAppStore.setState({ userId: 'u', aiConfig: { provider: 'gemini', apiKey: 'test-key' } } as any);
     const calls: any[] = [];
     const orig = globalThis.fetch;
     globalThis.fetch = (async (_url: string, init: any) => {

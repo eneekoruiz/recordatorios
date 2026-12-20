@@ -1,0 +1,4 @@
+# False positive: a made-up Gemini key in a unit test (commit ded74de). It was
+# never a real credential; the test now uses 'test-key'. The finding stays in
+# git history, so the full-history scan needs it listed here.
+ded74de0627b6b48586825c6f36796fab37f9ba4:tests/unit/workoutLog.test.ts:generic-api-key:95

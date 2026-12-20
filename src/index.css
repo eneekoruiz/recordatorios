@@ -1950,3 +1950,11 @@ html, body { touch-action: manipulation; }
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em); }
 }
+
+/* Theme switches are instant: App pauses transitions for two frames while
+   data-theme changes, so nothing fades from light colours to dark ones. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}

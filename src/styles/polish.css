@@ -3544,3 +3544,13 @@ button.form-row:active:not(:disabled) { background: var(--bg-hover, rgba(120, 12
 .home-ask-send { background: var(--fill-tertiary, rgba(120, 120, 128, 0.16)); color: var(--text-tertiary); transition: background-color 0.15s ease, color 0.15s ease; }
 .home-ask-send.is-ready { background: var(--accent-primary); color: #fff; }
 .home-ask-spark:active, .home-ask-send:active { transform: scale(0.94); }
+
+/* When the bar is really tight (a 320px screen, or large text: rem here
+   follows the user's font size), the title takes its own row above the
+   actions so nothing overlaps. Normal phones keep the iOS layout above. */
+.sheet-navbar { container-type: inline-size; }
+@container (max-width: 21rem) {
+  .sheet-navbar > .sheet-navbar-title { grid-column: 1 / -1; grid-row: 1; max-width: none; }
+  .sheet-navbar > :first-child { grid-column: 1; grid-row: 2; }
+  .sheet-navbar > :last-child { grid-column: 3; grid-row: 2; }
+}

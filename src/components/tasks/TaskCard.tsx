@@ -1485,10 +1485,12 @@ export const TaskCard = React.memo(function TaskCard({
                       cursor: 'pointer',
                       border: 'none',
                       background: 'none',
-                      padding: '8px 6px',
-                      margin: '-8px -6px',
+                      // Bigger tap area up, down and to the right only: to the left it
+                      // would eat into the checkbox's 44 px.
+                      padding: '8px 8px 8px 0',
+                      margin: '-8px -8px -8px 0',
                       minWidth: 32,
-                      justifyContent: 'center',
+                      justifyContent: 'flex-start',
                       outline: 'none',
                       color: '#ff3b30',
                       fontWeight: 700,
@@ -1704,10 +1706,12 @@ export const TaskCard = React.memo(function TaskCard({
                       cursor: 'pointer',
                       border: 'none',
                       background: 'none',
-                      padding: '8px 6px',
-                      margin: '-8px -6px',
+                      // Bigger tap area up, down and to the right only: to the left it
+                      // would eat into the checkbox's 44 px.
+                      padding: '8px 8px 8px 0',
+                      margin: '-8px -8px -8px 0',
                       minWidth: 32,
-                      justifyContent: 'center',
+                      justifyContent: 'flex-start',
                       outline: 'none',
                       color: '#ff3b30',
                       fontWeight: 700,
