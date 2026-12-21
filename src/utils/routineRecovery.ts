@@ -1,5 +1,6 @@
 import type { CustomCycle, CustomList, ListSection, TaskItem } from '../models/Task';
 import { calculateRoutinePeriod, getRoutinePeriod } from './routineAnalytics';
+import { isGymList } from './specialLists';
 
 export interface RoutineRecoveryGroup {
   id: string;
@@ -35,6 +36,8 @@ export function buildRoutineRecovery(
     const current = calculateRoutinePeriod(tasks, frequency, now, cycles, sections, lists, now);
     const pendingNow = new Set(current.groups.flatMap(group => group.tasks.filter(row => row.status === 'pending').map(row => row.task.id)));
     for (const group of history.groups) {
+      // El gimnasio va por días de entreno que rotan: un día de la semana pasada no se «retoma».
+      if (isGymList(group.listId, lists.find(list => list.id === group.listId))) continue;
       const missed = group.tasks.filter(row => row.status === 'missed').map(row => row.task);
       const available = missed.filter(task => pendingNow.has(task.id));
       if (!available.length) continue;

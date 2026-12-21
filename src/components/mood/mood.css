@@ -1,0 +1,86 @@
+/* Selector de ánimo compartido (saludo y Bienestar). Caras grandes, sin marcos: el color del
+   ánimo solo aparece en el elegido. */
+.mood-picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.mood-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--label-2, var(--text-secondary));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mood-pick:active { transform: scale(0.94); }
+
+.mood-pick-face {
+  font-size: 30px;
+  line-height: 1;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mood-picker.is-large .mood-pick-face { font-size: 34px; }
+
+.mood-pick-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.mood-pick.is-on {
+  background: color-mix(in srgb, var(--mood) 13%, transparent);
+  color: var(--mood);
+}
+
+.mood-pick.is-on .mood-pick-face { transform: scale(1.12); }
+.mood-pick.is-dim { opacity: 0.45; }
+
+.mood-pick:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Saludo */
+.quick-mood {
+  margin: 14px 0;
+  padding: 12px 8px 6px;
+  border-radius: 18px;
+  background: var(--fill-tertiary, rgba(120, 120, 128, 0.08));
+}
+
+.quick-mood-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8px 4px;
+}
+
+.quick-mood-q {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-1, var(--text-primary));
+}
+
+.quick-mood-ok {
+  font-size: 12px;
+  font-weight: 600;
+  color: #34c759;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.quick-mood-ok.is-visible { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mood-pick, .mood-pick-face { transition: none; }
+}

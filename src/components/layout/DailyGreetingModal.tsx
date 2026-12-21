@@ -9,7 +9,7 @@ import { getUserFirstName } from '../../utils/userIdentity';
 import { formatRelativeDay, formatTime, plural } from '../../utils/format';
 import './DailyGreetingModal.css';
 import { RoutineRecovery } from './RoutineRecovery';
-import { MoodCheckin } from '../mood/MoodCheckin';
+import { QuickMood } from '../mood/QuickMood';
 
 interface DailyGreetingModalProps {
   onSelectView?: (view: string) => void;
@@ -222,9 +222,7 @@ export const DailyGreetingModal: React.FC<DailyGreetingModalProps> = ({ onSelect
               </p>
             </header>
 
-            <div className="greeting-mood-section" style={{ margin: '14px 0' }}>
-              <MoodCheckin compact />
-            </div>
+            <QuickMood />
 
             <RoutineRecovery groups={briefing.recovery} onStartTask={onStartTask ? (id) => { setIsOpen(false); onStartTask(id); } : undefined} onOpenTask={openTask} onSelectView={onSelectView ? view => { setIsOpen(false); onSelectView(view); } : undefined} />
 
