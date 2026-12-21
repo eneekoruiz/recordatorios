@@ -5,12 +5,15 @@
  */
 import type { CustomList, TaskItem } from '../models/Task';
 import type { ProposedBatch, ProposedTask } from '../services/AIService';
+import { asksWhereToStart, asksForToday } from '../services/aiPlanning';
 
 /** Preguntas («¿Qué tengo hoy?», «cuándo era la ITV») van al chat: no son recordatorios. */
 export function isConversationalRequest(text: string): boolean {
   const t = (text || '').trim();
   if (!t) return false;
   if (/^[¿?]/.test(t) || /\?\s*$/.test(t)) return true;
+  // Dictado por voz, sin signos: «por cuál empiezo», «qué me toca» siguen siendo preguntas.
+  if (asksWhereToStart(t) || asksForToday(t)) return true;
   return /^(qu[eé]|cu[aá]ndo|cu[aá]nt[oa]s?|c[oó]mo|d[oó]nde|por qu[eé]|qui[eé]n)\s/i.test(t);
 }
 

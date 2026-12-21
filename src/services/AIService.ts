@@ -7,6 +7,7 @@ import { normalizeSpokenPrompt, stripRequestFrames, isFillerOnly, asPriorityModi
 import { useAppStore } from '../store/useAppStore';
 import { readFrequency, asksForNoRepeat, stripAddRequest, readConfirmation, readListTarget, referencesPending, inferList, describeProposal, type AssistantCycle } from '../utils/aiIntent';
 import { getAccountSettings, saveAccountSettings } from '../utils/accountSettings';
+import { asksWhereToStart, asksForToday, isPlainQuestion, collectToday, answerWhereToStart, answerToday, todayDigestForPrompt } from './aiPlanning';
 
 export interface ProposedTask {
   id: string;
@@ -237,6 +238,17 @@ export class AIService {
     const pendingReply = this.answerPendingProposal(userMessage, existingLists, lastProposedTasks, existingTasks);
     if (pendingReply) return pendingReply;
 
+    // «¿Por cuál empiezo?» / «¿Qué tengo hoy?»: se responde con los datos reales, agrupados por lista
+    // y con sugerencias razonadas, igual con o sin modelo (antes salían 88 viñetas seguidas, o
+    // «¿Apunto “por cuál empiezo” en la bandeja?»).
+    if (asksWhereToStart(userMessage) || asksForToday(userMessage)) {
+      const st = useAppStore.getState();
+      const all = existingTasks ? (Array.isArray(existingTasks) ? existingTasks : Object.values(existingTasks)) : Object.values(st.tasks);
+      const items = collectToday(all, existingLists, listSections ?? st.listSections, st.cycles);
+      const answer = asksWhereToStart(userMessage) ? answerWhereToStart(items) : answerToday(items);
+      return { ...answer, tasks: [] };
+    }
+
     // 1. External LLM via Gemini API if key is present or provider is gemini
     // OJO: un "provider" explícito (elegido en Ajustes) manda siempre — antes, cualquier clave
     // de más de 20 caracteres (o sea, casi cualquier clave real, también las de OpenAI que
@@ -294,7 +306,16 @@ export class AIService {
     }
 
     // 4. Fallback: Intelligent Local Semantic Extractor (Zero-Config)
-    return this.localSemanticExtract(userMessage, existingLists, existingTasks, lastProposedTasks, listSections);
+    const local = this.localSemanticExtract(userMessage, existingLists, existingTasks, lastProposedTasks, listSections);
+    // Una pregunta que el extractor no sabe contestar no se convierte en recordatorio con la pregunta de título.
+    if (isPlainQuestion(userMessage) && local.tasks.length > 0 && !(local.taskUpdates?.length)) {
+      return {
+        reply: 'Eso no sé contestártelo sin un modelo de IA conectado. Puedo decirte por dónde empezar, qué tienes hoy o qué hay en una lista; o, si querías apuntarlo, dime «apunta…».',
+        tasks: [],
+        suggestedReplies: ['¿Por cuál empiezo?', '¿Qué tengo hoy?', `Apunta «${userMessage.replace(/[¿?]/g, '').trim()}»`],
+      };
+    }
+    return local;
   }
 
   /**
@@ -1497,6 +1518,12 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
       })
       .join('\n');
 
+    let todayDigest = '(Sin datos)';
+    try {
+      const st = useAppStore.getState();
+      todayDigest = todayDigestForPrompt(collectToday(tasksArr, existingLists, listSections.length ? listSections : st.listSections, st.cycles));
+    } catch { /* sin almacén (tests): se omite */ }
+
     return `Eres el Asistente IA de Recordatorios Élite (Apple Reminders & Journal companion), sumamente inteligente, analítico, meticuloso y empático.
 Tu objetivo es comprender incluso los mensajes más densos, caóticos o enrevesados del usuario, desglosando cada instrucción sin omitir ningún detalle.
 
@@ -1508,6 +1535,9 @@ ${activeTasksFormatted || '(No hay recordatorios activos)'}
 
 Recordatorios completados recientemente (lo que el usuario ha hecho):
 ${completedTasksFormatted || '(Aún no hay recordatorios completados recientemente)'}
+
+Lo de HOY, ya agrupado por lista (úsalo para responder «¿qué tengo?» o «¿por cuál empiezo?»):
+${todayDigest}
 
 Ejercicios de gimnasio de sus rutinas (todos los días; un entreno puede mezclar ejercicios de días distintos):
 ${gymFormatted || '(No tiene rutinas de gimnasio)'}
@@ -1527,27 +1557,35 @@ REGLAS CRÍTICAS DE COMPRENSIÓN, MODIFICACIÓN Y PREGUNTAS:
      Proporciona opciones directas y clicables en "suggestedReplies" (ej: ["En la lista Compra", "En la lista Casa", "Para hoy a las 18:00"]).
      En este caso, deja "tasks" y "taskUpdates" vacíos mientras esperas la respuesta del usuario.
 
-3. CONSULTAS GENERALES Y CONVERSACIÓN:
+3. UNA PREGUNTA NUNCA ES UNA TAREA:
+   - «¿Por cuál empiezo?», «¿qué hago ahora?», «¿qué me toca?», «¿qué priorizo?» piden CONSEJO: no propongas apuntarlas.
+     Responde con 2 o 3 recordatorios concretos de los suyos, en orden, cada uno con su lista y un porqué de media frase
+     (vencido, urgente, rápido para arrancar, el que más pesa).
+   - Al resumir pendientes, agrupa SIEMPRE por lista: «**Limpieza** · 12 · 1 h 20» y 2-3 ejemplos por lista. Nunca una
+     lista plana de decenas de viñetas. Frases cortas, tono cercano, sin relleno.
+   - Si no está claro si quiere apuntar algo o te está preguntando, pregunta tú (con "suggestedReplies"), no lo apuntes.
+
+4. CONSULTAS GENERALES Y CONVERSACIÓN:
    - Si el usuario saluda, da las gracias, pregunta por sus tareas ("¿qué tengo para hoy?", "¿cuánto cuesta la lista de la compra?"), o comparte cómo le ha ido el día:
      Responde cálidamente en "reply". No intentes forzar la creación de tareas vacías.
 
-4. PRECIOS Y FRECUENCIAS:
+5. PRECIOS Y FRECUENCIAS:
    - Si se menciona un precio (ej. "leche 1,20 €", "50 euros"), extrae el número en "price" (ej. 1.2 o 50).
    - Para frecuencias, usa EXCLUSIVAMENTE uno de estos 4 identificadores en "cycle":
      "cycle_day", "cycle_week", "cycle_month", "cycle_year".
      ¡ESTÁ PROHIBIDO inventar nuevos ciclos o crear listas llamadas "Semanal", "Mensual", etc.!
 
-5. SI EL USUARIO CUENTA SU DÍA O VIVENCIAS ("Hoy estuve con...", "fui a..."):
+6. SI EL USUARIO CUENTA SU DÍA O VIVENCIAS ("Hoy estuve con...", "fui a..."):
    - Sé empático, cercano y cálido.
    - Asigna a la lista "Qué he hecho" (id: "que_he_hecho").
    - Extrae los nombres de personas en "people" y el emoji en "vibe".
 
-6. CONSULTAS SOBRE LO QUE HAS HECHO / HISTORIAL DE LOGROS:
+7. CONSULTAS SOBRE LO QUE HAS HECHO / HISTORIAL DE LOGROS:
    - Si el usuario pregunta qué ha hecho hoy, qué ha completado, qué tareas ha terminado o pide un resumen de su actividad:
      Consulta la sección "Recordatorios completados recientemente".
      Responde en "reply" de forma cálida, ágil y precisa, felicitando por los avances y resumiendo lo completado. No inventes tareas ficticias.
 
-7. BIBLIOTECA DE VIDA (Películas, Series, Música, Libros, Apellidos, Recuerdos):
+8. BIBLIOTECA DE VIDA (Películas, Series, Música, Libros, Apellidos, Recuerdos):
    - La lista "Biblioteca de vida" (o "Recuerda") guarda contenidos culturales y recuerdos personales organizados por secciones (Películas, Series, Música, Libros, Apellidos, Recuerda).
    - Conversa con total agilidad: recomienda qué ver de lo que tiene pendiente, comenta sobre su música, resume qué apellidos tiene guardados o qué lecturas tiene anotadas.
    - Si el usuario pide añadir una película, serie, canción, libro o apellido (ej. "apunta la peli Oppenheimer", "añade la serie Dark", "guarda el apellido Martínez"):
@@ -1558,15 +1596,15 @@ REGLAS CRÍTICAS DE COMPRENSIÓN, MODIFICACIÓN Y PREGUNTAS:
      * "mediaStatus": "want_to_watch" (o "completed" si dice que ya lo vio / escuchó).
     - Si pide marcar una obra como vista o calificarla, incluye en "taskUpdates" el "taskId", "mediaStatus": "completed" y opcionalmente notas.
 
-8. HÁBITOS DE REPETICIÓN Y CONTADORES NUMÉRICOS (targetCount):
+9. HÁBITOS DE REPETICIÓN Y CONTADORES NUMÉRICOS (targetCount):
    - Si el usuario especifica un hábito con repeticiones numéricas (ej. "beber agua 10 veces al día", "10 vasos de agua diarios", "hacer 20 flexiones", "tomar pastilla 3 veces al día"):
      Asigna "targetCount": 10 (o el número especificado), "cycle": "cycle_day" (u otra periodicidad si se indica), y el título limpio (ej. "Beber agua").
 
-9. ESTILO DE RESPUESTA CONCISO, ELEGANTE Y ÁGIL (Estilo Apple):
+10. ESTILO DE RESPUESTA CONCISO, ELEGANTE Y ÁGIL (Estilo Apple):
    - Sé directo, educado y breve: máximo 1 o 2 oraciones en "reply".
    - Evita discursos ceremoniosos, parrafadas vacías o coletillas repetitivas. Ve directo a la acción.
 
-10. ENTRENOS DE GIMNASIO CONTADOS ("hoy he ido al gimnasio y he hecho…"):
+11. ENTRENOS DE GIMNASIO CONTADOS ("hoy he ido al gimnasio y he hecho…"):
    - Habla como una persona: el usuario lo cuenta de corrido, con muletillas, correcciones ("con 30, o sea, 40 en total") y sin nombres exactos. Entiéndelo entero.
    - Rellena "workoutLog" con TODOS los ejercicios en el orden en que los hizo y CADA serie por separado: {"exercise", "taskId", "sets": [{"weightKg", "reps"}], "notes"}.
      * "taskId": el ID del ejercicio de sus rutinas que corresponde (aunque sea de otro día). Si no hay ninguno parecido, omítelo: se guardará como hecho en «Qué he hecho».
