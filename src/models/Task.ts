@@ -96,6 +96,11 @@ export interface CustomList {
   emergencyModeActive?: boolean;
   /** Mes YYYY-MM para el cual se activó el Plan de Emergencia. */
   emergencyModeMonth?: string;
+  /**
+   * «Lo hice, pero no lo apunté»: hasta este instante no se registró la lista. Lo anterior no cuenta
+   * para «Limpio hace N d» ni para el aviso del Plan de Emergencia de ese mes.
+   */
+  untrackedUntil?: number;
   order?: number; // Orden de la lista para reordenación por drag & drop
   sortMode?: TaskSortMode; // Orden elegido para esta lista (si falta: «routine» en Limpieza, «manual» en el resto)
   updated_at?: string;

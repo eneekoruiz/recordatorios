@@ -5,6 +5,8 @@ export interface WeeklyActivityOptions {
   referenceDate?: Date;
   /** 'cleaning' ("Limpio hoy"), 'generic' ("Hecho hoy"), o undefined para solo número de días */
   kind?: 'cleaning' | 'generic';
+  /** Hasta cuándo no se apuntó (lista.untrackedUntil): un último registro anterior no dice nada. */
+  untrackedUntil?: number;
 }
 
 export interface WeeklyActivitySummary {
@@ -86,6 +88,11 @@ export function calculateWeeklyActivityDays(
 
   let daysSinceLastCompletion: number | undefined;
   let cleanlinessLabel: string | undefined;
+
+  // Si lo último apuntado es de antes de «no lo apunté», no se sabe cuándo se hizo: sin etiqueta.
+  if (latestCompletionMs !== null && options.untrackedUntil && latestCompletionMs < options.untrackedUntil) {
+    latestCompletionMs = null;
+  }
 
   if (latestCompletionMs !== null) {
     const refDate = new Date(referenceDate);

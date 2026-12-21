@@ -1556,14 +1556,20 @@ export const TaskCard = React.memo(function TaskCard({
                             updateTask(task.id, { title: raw });
                           }
                         }
-                        // 2. Desplazar los hermanos posteriores en el orden natural
-                        const allTasks = useAppStore.getState().tasks;
-                        const currentOrder = typeof task.order === 'number' ? task.order : 0;
-                        Object.values(allTasks).forEach(t => {
-                          if (!t.deleted_at && t.categoryId === task.categoryId && t.sectionId === task.sectionId && t.parentId === task.parentId && (t.order ?? 0) > currentOrder) {
-                            useAppStore.getState().updateTask(t.id, { order: (t.order ?? 0) + 1 });
-                          }
+                        // 2. Hacer hueco justo debajo. Se renumeran los hermanos en el orden en que se ven
+                        //    (orden manual y, a igualdad, antigüedad): si varios compartían el mismo número
+                        //    (todos a 0, típico de listas antiguas), el nuevo acababa al final de la lista.
+                        const st = useAppStore.getState();
+                        const same = (a?: string | null, b?: string | null) => (a ?? null) === (b ?? null);
+                        const siblings = Object.values(st.tasks)
+                          .filter(t => !t.deleted_at && same(t.categoryId, task.categoryId) && same(t.sectionId, task.sectionId) && same(t.parentId, task.parentId))
+                          .sort((a, b) => ((a.order ?? 0) - (b.order ?? 0)) || (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+                        const here = Math.max(0, siblings.findIndex(t => t.id === task.id));
+                        siblings.forEach((t, i) => {
+                          const wanted = i <= here ? i : i + 1;
+                          if (t.order !== wanted) st.updateTask(t.id, { order: wanted });
                         });
+                        const currentOrder = here;
                         // 3. Crear inmediatamente el siguiente recordatorio en currentOrder + 1
                         const newTaskId = crypto.randomUUID();
                         useAppStore.getState().addTask({

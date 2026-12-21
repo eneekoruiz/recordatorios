@@ -257,4 +257,21 @@ describe('Emergency Mode & Progressive Motivation Engine', () => {
     expect(evalSaved.stage).toBe(5);
     expect(evalSaved.title).toMatch(/Mes salvado/i);
   });
+
+  it('«Lo hice, pero no lo apunté» calla el aviso ese mes y no cuenta los días anteriores', () => {
+    const dec30 = new Date(2026, 11, 30, 10, 0, 0);
+    const monthly = [
+      { id: 'm1', title: 'Poner la lavadora', categoryId: 'limpieza', cycle_id: 'cycle_month', status: 'pending', created_at: '2026-09-01T00:00:00.000Z', completionHistory: [new Date(2026, 9, 1).getTime()] },
+    ] as unknown as TaskItem[];
+    const lists = [{ id: 'limpieza', name: 'Limpieza', color: '#0a84ff', untrackedUntil: new Date(2026, 11, 20).getTime() }];
+    const skipped = evaluateEmergencyMotivation({ listId: 'limpieza', listName: 'Limpieza', tasks: monthly, lists, now: dec30, emergencyActive: false });
+    expect(skipped.stage).toBe(0);
+    expect(skipped.shouldShowPopup).toBe(false);
+    expect(skipped.daysSinceLastActivity).toBe(10);
+
+    // Al mes siguiente vuelve a avisar con normalidad si sigue sin hacerse.
+    const jan30 = new Date(2027, 0, 30, 10, 0, 0);
+    const next = evaluateEmergencyMotivation({ listId: 'limpieza', listName: 'Limpieza', tasks: monthly, lists, now: jan30, emergencyActive: false });
+    expect(next.stage).toBeGreaterThan(0);
+  });
 });

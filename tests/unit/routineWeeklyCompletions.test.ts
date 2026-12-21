@@ -141,4 +141,13 @@ describe('calculateWeeklyActivityDays', () => {
     expect(summaryThreeDays.cleanlinessLabel).toBe('Limpio hace 6 d');
     expect(summaryThreeDays.badgeLabel).toBe('1/7d · Limpio hace 6 d');
   });
+
+  it('no dice «Limpio hace N d» si lo último apuntado es de antes de «no lo apunté»', () => {
+    const ref = new Date(2026, 11, 21, 12);
+    const task = { id: 'x', title: 'Fregar', status: 'pending', created_at: '2026-01-01', completionHistory: [new Date(2026, 9, 1).getTime()] } as any;
+    expect(calculateWeeklyActivityDays(task, { referenceDate: ref, kind: 'cleaning' }).cleanlinessLabel).toMatch(/hace \d+ d/);
+    const skipped = calculateWeeklyActivityDays(task, { referenceDate: ref, kind: 'cleaning', untrackedUntil: new Date(2026, 11, 20).getTime() });
+    expect(skipped.cleanlinessLabel).toBeUndefined();
+    expect(skipped.badgeLabel).toBe('');
+  });
 });

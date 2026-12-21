@@ -961,6 +961,9 @@ const CORE_CYCLES = [
 
     HapticService.selection();
     updateTask(taskId, { deleted_at: new Date().toISOString() });
+    // Un recordatorio que se quedó en blanco (Intro y luego nada) se descarta sin avisar:
+    // no hay nada que recuperar y el aviso «eliminado» solo confunde.
+    if (!(task.title || '').trim()) return;
 
     const timeoutId = window.setTimeout(() => {
       setDeletedToast(null);
@@ -3885,7 +3888,7 @@ const CORE_CYCLES = [
                     const sectionTasks = (data.category ? renderedSectionTasks[data.category] : null) || groupedTasks[data.category] || [];
                     const isSectionSkipped = sectionTasks.length > 0 && sectionTasks.every((t: TaskItem) => isSkippedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
                     const isCleaningSection = isLimpiezaList(currentView, currentList) || isLimpiezaList(data.category);
-                    const sectionWeeklyActivity = calculateWeeklyActivityDays(sectionTasks, { referenceDate: periodReferenceDate, kind: isCleaningSection ? 'cleaning' : undefined });
+                    const sectionWeeklyActivity = calculateWeeklyActivityDays(sectionTasks, { referenceDate: periodReferenceDate, kind: isCleaningSection ? 'cleaning' : undefined, untrackedUntil: currentList?.untrackedUntil });
                     const sectionTotal = sectionTasks.reduce((sum: number, t: TaskItem) => sum + (t.price && !isDoneThisPeriod(t) ? parseTaskPrice(t.price) * (t.quantity || 1) : 0), 0);
                     const sectionCompletedTotal = sectionTasks.reduce((sum: number, t: TaskItem) => sum + (t.price && isDoneThisPeriod(t) ? parseTaskPrice(t.price) * (t.quantity || 1) : 0), 0);
                     const sectionPendingTaskIds = (data.sectionTaskIds ? data.sectionTaskIds.filter((id: string) => tasks[id] && !isVitalHabitTask(tasks[id])) : null) || sectionTasks.filter((t: TaskItem) => !isTaskCompleted(t) && !isVitalHabitTask(t)).map((t: TaskItem) => t.id);
@@ -4212,6 +4215,17 @@ const CORE_CYCLES = [
               dismissedStage: emergencyEval.stage,
               lastPromptDate: getEffectiveEvaluationNow().toDateString(),
             });
+            setDismissedEmergencyKey(emergencyModalKey);
+            setEmergencyPromptBump((b) => b + 1);
+          }}
+          onSkipUntracked={() => {
+            // «Lo hice, pero no lo apunté»: se deja de contar el silencio anterior y no se avisa más este mes.
+            saveEmergencyPromptState(currentList.id, {
+              monthKey: emergencyEval.monthKey,
+              dismissedStage: 3,
+              lastPromptDate: getEffectiveEvaluationNow().toDateString(),
+            });
+            updateList(currentList.id, { untrackedUntil: getEffectiveEvaluationNow().getTime() });
             setDismissedEmergencyKey(emergencyModalKey);
             setEmergencyPromptBump((b) => b + 1);
           }}

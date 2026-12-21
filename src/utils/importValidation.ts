@@ -177,6 +177,7 @@ const listSchema = z.object({
   gymViewMode: optional(z.enum(['days', 'muscle_groups'])),
   emergencyModeActive: flag,
   emergencyModeMonth: text,
+  untrackedUntil: number,
   sortMode: optional(z.enum(['manual', 'dueDate', 'priority', 'title', 'title_desc', 'createdAt', 'routine'])),
   ...syncFields,
 });

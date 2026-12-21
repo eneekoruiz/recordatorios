@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Flame, Play, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Flame, NotebookPen, Play, ShieldCheck } from 'lucide-react';
 import type { EmergencyEvaluation } from '../../utils/emergencyPlan';
 import { FormSheet } from '../ui/FormSheet';
 
@@ -9,6 +9,8 @@ interface EmergencyMotivationModalProps {
   onActivateEmergency: () => void;
   onStartQuickTask: (taskId: string) => void;
   onDismiss: () => void;
+  /** «Lo hice, pero no lo apunté»: no cuenta los días anteriores y no vuelve a avisar este mes. */
+  onSkipUntracked?: () => void;
 }
 
 export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> = ({
@@ -17,6 +19,7 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
   onActivateEmergency,
   onStartQuickTask,
   onDismiss,
+  onSkipUntracked,
 }) => {
   if (!isOpen || !evaluation || evaluation.stage < 1 || evaluation.stage > 3) return null;
 
@@ -70,6 +73,15 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
             <span className="form-row-text">
               <span className="form-row-title">Hacer una ahora</span>
               <span className="form-row-sub">{firstSuggested.title}</span>
+            </span>
+          </button>
+        )}
+        {onSkipUntracked && (
+          <button type="button" data-testid="skip-untracked-emergency-btn" onClick={onSkipUntracked} className="form-row is-action">
+            <span className="form-row-icon" aria-hidden="true"><NotebookPen size={16} /></span>
+            <span className="form-row-text">
+              <span className="form-row-title">Omitir: lo he hecho, pero no lo apunté</span>
+              <span className="form-row-sub">Deja de contar los días anteriores y no vuelve a avisar este mes</span>
             </span>
           </button>
         )}

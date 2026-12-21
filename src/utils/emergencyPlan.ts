@@ -175,6 +175,9 @@ export function evaluateEmergencyMotivation(params: {
       if (Number.isFinite(ms) && ms <= now.getTime()) latestCompletionMs = Math.max(latestCompletionMs, ms);
     }
   }
+  // «Lo hice, pero no lo apunté»: el silencio anterior no es abandono.
+  const untrackedUntil = lists.find((l) => l.id === listId)?.untrackedUntil;
+  if (untrackedUntil && untrackedUntil <= now.getTime()) latestCompletionMs = Math.max(latestCompletionMs, untrackedUntil);
   const daysSinceLastActivity = latestCompletionMs > 0
     ? Math.max(0, Math.floor((now.getTime() - latestCompletionMs) / 86_400_000))
     : daysIntoMonth;
@@ -213,7 +216,8 @@ export function evaluateEmergencyMotivation(params: {
     };
   }
 
-  if (monthlyTasks.length === 0 || pendingMonthly.length === 0) {
+  const skippedThisMonth = Boolean(untrackedUntil && getMonthKey(new Date(untrackedUntil)) === monthKey);
+  if (monthlyTasks.length === 0 || pendingMonthly.length === 0 || skippedThisMonth) {
     return {
       ...base,
       stage: 0,
