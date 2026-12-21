@@ -8,6 +8,7 @@ import { useAppStore } from '../store/useAppStore';
 import { readFrequency, asksForNoRepeat, stripAddRequest, readConfirmation, readListTarget, referencesPending, inferList, describeProposal, type AssistantCycle } from '../utils/aiIntent';
 import { getAccountSettings, saveAccountSettings } from '../utils/accountSettings';
 import { asksWhereToStart, asksForToday, isPlainQuestion, collectToday, answerWhereToStart, answerToday, todayDigestForPrompt } from './aiPlanning';
+import { understand, chatReply, avoidLoop, matchTasks, normalizeSpoken, coreOf } from './aiUnderstanding';
 
 export interface ProposedTask {
   id: string;
@@ -229,6 +230,19 @@ export class AIService {
     lastProposedTasks?: ProposedTask[],
     listSections?: ListSection[]
   ): Promise<ProposedBatch> {
+    const batch = await this.processPromptCore(userMessage, existingLists, conversationHistory, existingTasks, lastProposedTasks, listSections);
+    // Nunca la misma respuesta dos veces seguidas: si se repite, se cambia por otra salida.
+    return avoidLoop(batch, conversationHistory, userMessage);
+  }
+
+  private static async processPromptCore(
+    userMessage: string,
+    existingLists: CustomList[],
+    conversationHistory: { role: 'user' | 'assistant'; text: string }[] = [],
+    existingTasks?: Record<string, TaskItem> | TaskItem[],
+    lastProposedTasks?: ProposedTask[],
+    listSections?: ListSection[]
+  ): Promise<ProposedBatch> {
     const config = this.getConfig();
     const apiKey = config.apiKey?.trim();
 
@@ -241,12 +255,33 @@ export class AIService {
     // «¿Por cuál empiezo?» / «¿Qué tengo hoy?»: se responde con los datos reales, agrupados por lista
     // y con sugerencias razonadas, igual con o sin modelo (antes salían 88 viñetas seguidas, o
     // «¿Apunto “por cuál empiezo” en la bandeja?»).
-    if (asksWhereToStart(userMessage) || asksForToday(userMessage)) {
-      const st = useAppStore.getState();
-      const all = existingTasks ? (Array.isArray(existingTasks) ? existingTasks : Object.values(existingTasks)) : Object.values(st.tasks);
-      const items = collectToday(all, existingLists, listSections ?? st.listSections, st.cycles);
-      const answer = asksWhereToStart(userMessage) ? answerWhereToStart(items) : answerToday(items);
+    const spoken = normalizeSpoken(userMessage);
+    const st = useAppStore.getState();
+    const allTasks = existingTasks ? (Array.isArray(existingTasks) ? existingTasks : Object.values(existingTasks)) : Object.values(st.tasks);
+    const sections = listSections ?? st.listSections ?? [];
+    if (asksWhereToStart(spoken) || asksForToday(spoken)) {
+      const items = collectToday(allTasks, existingLists, sections, st.cycles);
+      const answer = asksWhereToStart(spoken) ? answerWhereToStart(items) : answerToday(items);
       return { ...answer, tasks: [] };
+    }
+
+    // Lo que no es «apunta esto»: charla, quejas, «da igual», risas, consultas por fechas y
+    // «ya he hecho X». Se reconoce aunque venga dictado, sin tildes o con muletillas.
+    const intent = understand(userMessage);
+    if (intent?.kind === 'done') {
+      const done = this.answerDone(intent.what, userMessage, allTasks);
+      if (done) return done;
+    } else if (intent) {
+      const hasModel = this.hasLanguageModel();
+      const lastAssistant = [...conversationHistory].reverse().find(h => h.role === 'assistant')?.text || '';
+      // Con un modelo conectado, lo que depende del contexto (quejas, «no», «¿cómo?») lo contesta él,
+      // que ve la conversación; lo mecánico se responde aquí, al instante y sin gastar llamadas.
+      const contextual = ['frustration', 'confused', 'vague', 'venting', 'unmotivated', 'howareyou', 'identity', 'greeting', 'capabilities', 'smalltalk', 'loneTime'].includes(intent.kind)
+        || ((intent.kind === 'ack' || intent.kind === 'no') && /\?\s*$/.test(lastAssistant.trim()));
+      if (!hasModel || !contextual) {
+        const chat = chatReply(intent, { history: conversationHistory, tasks: allTasks, lists: existingLists, sections, cycles: st.cycles, userText: userMessage });
+        if (chat) return { ...chat, tasks: [], ...(intent.kind === 'cancel' ? { discardPending: true } : {}) };
+      }
     }
 
     // 1. External LLM via Gemini API if key is present or provider is gemini
@@ -316,6 +351,38 @@ export class AIService {
       };
     }
     return local;
+  }
+
+  /** «Ya he comprado el pan», «acabo de llamar al dentista»: propone marcar esa tarea como hecha. */
+  private static answerDone(what: string, userMessage: string, tasks: TaskItem[]): ProposedBatch | null {
+    const matches = matchTasks(what, tasks);
+    if (matches.length === 1) {
+      const t = matches[0];
+      return {
+        reply: `¡Bien! ¿Marco **«${t.title}»** como hecha?`,
+        tasks: [],
+        taskUpdates: [{ taskId: t.id, originalTitle: t.title, status: 'completed', selected: true, reason: 'Marcar como hecha' }],
+        suggestedReplies: ['Sí'],
+      };
+    }
+    if (matches.length > 1) {
+      return {
+        reply: `¿Cuál de estas has hecho?\n\n${matches.map(t => `- ${t.title}`).join('\n')}`,
+        tasks: [],
+        suggestedReplies: matches.map(t => `Ya he hecho «${t.title}»`),
+      };
+    }
+    // Sin coincidencia: solo si la frase deja claro que es algo terminado se dice; si no («he
+    // quedado con Ana el lunes»), sigue el camino normal y se propone apuntarlo.
+    if (/^(ya|acabo de|listo|lista|hecho|hecha|terminad|tachalo|tacha|marca)\b/.test(coreOf(normalizeSpoken(userMessage)))) {
+      const quoted = what.match(/«([^»]+)»/)?.[1] || what;
+      return {
+        reply: `No encuentro «${quoted}» entre lo pendiente. Si quieres llevar la cuenta, lo apunto como hecho hoy.`,
+        tasks: [],
+        suggestedReplies: [`Apunta «${quoted}» como hecho`, '¿Qué tengo hoy?'],
+      };
+    }
+    return null;
   }
 
   /**
@@ -1564,6 +1631,21 @@ REGLAS CRÍTICAS DE COMPRENSIÓN, MODIFICACIÓN Y PREGUNTAS:
    - Al resumir pendientes, agrupa SIEMPRE por lista: «**Limpieza** · 12 · 1 h 20» y 2-3 ejemplos por lista. Nunca una
      lista plana de decenas de viñetas. Frases cortas, tono cercano, sin relleno.
    - Si no está claro si quiere apuntar algo o te está preguntando, pregunta tú (con "suggestedReplies"), no lo apuntes.
+
+3b. LA GENTE HABLA IMPRECISO: INFIERE, NO TE BLOQUEES:
+   - Llegan mensajes dictados por voz, sin tildes ni puntuación, con muletillas («oye pues a ver»), abreviaturas
+     («q tngo oy», «k tal», «mñn») y erratas. Entiende la intención, no la letra: «q tngo oy» es «¿qué tengo hoy?».
+   - «Ya he comprado el pan», «acabo de llamar al dentista», «lo de los platos ya está»: es un AVISO DE HECHO, no
+     una tarea nueva. Busca la tarea pendiente que encaja (aunque el verbo esté conjugado distinto) y propón
+     completarla en "taskUpdates". Si hay varias posibles, pregunta cuál con "suggestedReplies".
+   - Risas, «gracias», «vale», «da igual», «olvídalo», insultos, quejas («no me entiendes», «no es eso») o texto sin
+     sentido NUNCA son tareas. Responde breve y con naturalidad; ante una queja, discúlpate en media frase y ofrece
+     2-3 interpretaciones concretas de lo que pudo querer decir.
+   - Usa el historial: «eso», «lo otro», «lo de antes», «sí», «no», «¿cómo?» se refieren a tus mensajes anteriores.
+   - NUNCA repitas literalmente tu respuesta anterior. Si el usuario insiste o repite lo mismo, es que no le
+     sirvió: cambia de enfoque (pregunta distinta, opciones concretas, o haz directamente lo más probable).
+   - Si dudas entre dos lecturas, elige la más probable y dilo («Entiendo que…; si no, dime»), en vez de preguntar
+     en abierto. Pregunta solo cuando de verdad falte un dato que cambia el resultado.
 
 4. CONSULTAS GENERALES Y CONVERSACIÓN:
    - Si el usuario saluda, da las gracias, pregunta por sus tareas ("¿qué tengo para hoy?", "¿cuánto cuesta la lista de la compra?"), o comparte cómo le ha ido el día:
