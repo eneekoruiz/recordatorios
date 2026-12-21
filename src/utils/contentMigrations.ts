@@ -796,15 +796,11 @@ export function runContentMigrations(store: ContentMigrationStore): void {
   const targetGoalsList = lists.find((l: any) => l.id === 'prop_sitos_anuales' || normalize(l.name).includes('proposito'));
   if (targetGoalsList) {
     const gId = targetGoalsList.id;
-    const requiredYears = [
-      { id: 'sec_prop_2026', name: '2026', order: 0 },
-      { id: 'sec_prop_2025', name: '2025', order: 1 },
-      { id: 'sec_prop_2024', name: '2024', order: 2 },
-      { id: 'sec_prop_2023', name: '2023', order: 3 },
-      { id: 'sec_prop_2022', name: '2022', order: 4 },
-      { id: 'sec_prop_2021', name: '2021', order: 5 },
-      { id: 'sec_prop_2020', name: '2020', order: 6 },
-    ];
+    // De 2020 hasta el año en curso (y el siguiente en diciembre, para ir apuntándolos), el más nuevo arriba.
+    const now = new Date();
+    const lastYear = now.getFullYear() + (now.getMonth() === 11 ? 1 : 0);
+    const requiredYears = Array.from({ length: lastYear - 2019 }, (_, i) => lastYear - i)
+      .map(y => ({ id: `sec_prop_${y}`, name: String(y), order: 2026 - y }));
     requiredYears.forEach(req => {
       const exists = sections.some((s: any) => s.listId === gId && (s.id === req.id || normalize(s.name) === req.name));
       if (!exists) {
@@ -817,6 +813,15 @@ export function runContentMigrations(store: ContentMigrationStore): void {
         });
       }
     });
+    // Propósitos que se marcaron cuando la lista se trataba como «anual» (solo quedó en el historial):
+    // siguen cumplidos, para que al cambiar de año no vuelvan a salir pendientes.
+    Object.values(store.tasks || {}).forEach(t => {
+      if (t.categoryId !== gId || t.deleted_at || t.status === 'completed' || t.goalOutcome) return;
+      const history = (t.completionHistory || []).map(Number).filter(Number.isFinite);
+      if (!history.length) return;
+      store.updateTask(t.id, { status: 'completed', completed_at: new Date(Math.max(...history)).toISOString() });
+    });
+
     // Remapear tareas de Propósitos con IDs tipo section_year_2021
     Object.values(store.tasks || {}).forEach(t => {
       if ((t.categoryId === 'prop_sitos_anuales' || t.categoryId === gId) && !t.deleted_at) {

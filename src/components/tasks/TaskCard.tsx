@@ -22,7 +22,8 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { confirmDialog } from '../ui/confirmDialog';
 import { DeleteParentModal } from './DeleteParentModal';
 import type { SpotlightRect } from '../ui/SpotlightBackdrop';
-import { isCaducidadesList, isQueHeHechoList, isLifeLibraryList, isGymList } from '../../utils/specialLists';
+import { isCaducidadesList, isQueHeHechoList, isLifeLibraryList, isGymList, isGoalsList } from '../../utils/specialLists';
+import { GoalStatusRow } from '../goals/GoalReview';
 import { ExerciseSwapModal } from '../gym/ExerciseSwapModal';
 import { MediaTrackerFields } from '../library/MediaTrackerFields';
 import { TaskContextMenu } from './card/TaskContextMenu';
@@ -2033,6 +2034,9 @@ export const TaskCard = React.memo(function TaskCard({
             lists={lists}
             onNavigateView={onNavigateView}
           />
+
+          {/* Propósitos: valoración del año y último comentario */}
+          {!task.parentId && !isEditingTitle && taskList && isGoalsList(taskList.id, taskList) && <GoalStatusRow task={task} />}
 
           {/* Meta row - Native iOS HIG Style */}
           <TaskMetaBadges

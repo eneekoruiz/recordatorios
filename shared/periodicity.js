@@ -62,6 +62,13 @@ export function getTaskPeriodicity(task, sections, lists) {
   if (freq.includes('month') || freq.includes('mensu')) return 'month';
   if (freq.includes('year') || freq.includes('anual')) return 'year';
 
+  // Propósitos y metas: cada uno es de su año, no se repite. «Propósitos anuales» no significa «anual»:
+  // si no, al cambiar de año los cumplidos volvían a salir pendientes.
+  const goalCat = (task.categoryId || task.category_id || '').toLowerCase();
+  const goalList = lists?.find((l) => l.id === (task.categoryId || task.category_id));
+  const goalName = (goalList?.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (goalList?.listType === 'goals' || goalCat.includes('proposito') || goalCat.includes('prop_sito') || goalName.includes('proposito')) return null;
+
   // La sección concreta manda sobre el nombre general de la lista y el contador.
   if (secId) {
     const secLower = (secId || '').toLowerCase();

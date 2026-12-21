@@ -37,6 +37,7 @@ import {
 } from '../../utils/sectionRoutine';
 import { splitWholeHouseTasks, WHOLE_HOUSE_START, WHOLE_HOUSE_END } from '../../utils/cleaningOrder';
 import { MainEmptyState } from './main/MainEmptyState';
+import { summarizeGoalYear } from '../goals/GoalReview';
 import { GymRoutineModal } from '../gym/GymRoutineModal';
 import { GymRoutineHub, type GymHubDay } from '../gym/GymRoutineHub';
 import { GymDayPreview } from '../gym/GymDayPreview';
@@ -536,7 +537,8 @@ const CORE_CYCLES = [
 
   // Manejo de mostrar completados por lista
   const [showCompleted, setShowCompleted] = useState<boolean>(false);
-  const resolvedShowCompleted = currentList?.showCompleted ?? showCompleted;
+  // En Propósitos lo cumplido es justo lo que se quiere ver al hacer balance: visible salvo que se oculte a mano.
+  const resolvedShowCompleted = currentList?.showCompleted ?? (isGoalsList(currentView, currentList) || showCompleted);
 
   const toggleShowCompleted = () => {
     HapticService.selection();
@@ -3943,7 +3945,7 @@ const CORE_CYCLES = [
                         onAddSection={handleAddSection}
                         deleteListSection={deleteListSection}
                         isSectionSkipped={isSectionSkipped}
-                        weeklyActivityBadge={sectionWeeklyActivity.badgeLabel}
+                        weeklyActivityBadge={isGoals ? summarizeGoalYear(sectionTasks) : sectionWeeklyActivity.badgeLabel}
                         hidePeriodContext={!!currentCycle}
                         referenceDate={periodReferenceDate}
                         isolatedSectionKey={isolatedSectionKey}

@@ -110,6 +110,8 @@ const taskSchema = z.object({
   completedAlerts: z.preprocess(val => Array.isArray(val) ? val.filter(item => typeof item === 'string' && item.length > 0) : val, optional(z.array(id))),
   completionHistory: historyArray,
   skipHistory: historyArray,
+  goalOutcome: optional(z.enum(['done', 'progress', 'missed', 'skipped'])),
+  goalLog: optional(z.array(z.object({ id: z.string(), at: z.number().finite(), text: z.string() }))),
   consecutiveSkipCount: optional(z.number().int().nonnegative()),
   priority,
   flagged: flag, url: text, image: text, timeOfDay: optional(z.enum(['morning', 'afternoon', 'night'])),

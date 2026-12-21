@@ -67,6 +67,9 @@ export interface ExerciseExecutionLog {
   volumeKg?: number;
 }
 
+export type GoalOutcome = 'done' | 'progress' | 'missed' | 'skipped';
+export interface GoalNote { id: string; at: number; text: string }
+
 export interface CustomList {
   id: string;
   parentId?: string; // Para jerarquía infinita (Lista -> Sublistas)
@@ -180,6 +183,10 @@ export interface TaskItem {
   completed_at?: string; // Cuándo se marcó como completada por última vez (ISO)
   completionHistory?: number[]; // Timestamps de cuando se ha completado en el pasado
   skipHistory?: number[]; // Timestamps de cuando se ha omitido en el pasado para un período
+  /** Propósitos: cómo fue (cumplido, avancé, no lo hice, omitido). Sin valor y hecho = cumplido. */
+  goalOutcome?: GoalOutcome;
+  /** Propósitos: diario de comentarios con fecha («he empezado», «lo dejé en marzo»…). */
+  goalLog?: GoalNote[];
   consecutiveSkipCount?: number; // Conteo de omisiones consecutivas sin haber sido completada
   
   // --- APPLE REMINDERS FEATURES ---
