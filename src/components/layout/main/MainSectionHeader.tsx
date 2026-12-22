@@ -12,6 +12,7 @@ import { MetaSplit, MONEY_COLOR } from '../../ui/MetaSplit';
 import { routinePeriodLabel, type RoutinePart } from '../../../utils/routineBreakdown';
 import { getPeriodContextLabel, humanizeInternalName } from '../../../utils/sectionRoutine';
 import type { TrainingDayStatus } from '../../../utils/trainingDays';
+import { gymSectionHeading } from '../../gym/gymRoutineData';
 
 interface SectionData {
   title: string;
@@ -97,6 +98,8 @@ interface MainSectionHeaderProps {
   referenceDate?: Date;
   onReorderSections?: (sourceId: string, targetId: string, position: 'before' | 'after') => void;
   isActiveGymDay?: boolean;
+  /** Sección de un día de la rutina del gimnasio: etiqueta («Día 1») arriba y foco debajo. */
+  isGymSection?: boolean;
   isSectionSkipped?: boolean;
   weeklyActivityBadge?: string;
 }
@@ -151,6 +154,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   referenceDate,
   onReorderSections,
   isActiveGymDay: _isActiveGymDay,
+  isGymSection = false,
   isSectionSkipped: isSectionSkippedProp,
   weeklyActivityBadge: weeklyActivityBadgeProp,
 }) => {
@@ -452,6 +456,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   }
   // Si lo único que habría en la segunda línea es la duración, va junto al nombre, en gris: una
   // línea entera para «28 min» alejaba las tareas de su cabecera.
+  const gymHeading = isGymSection && data.depth === 0 ? gymSectionHeading(humanizeInternalName(data.title)) : null;
   const durationInline = isTopLevel && Boolean(durationNode) && !periodText && !priceNode && !showRoutineToggle && !isSectionSkipped && !weeklyActivityBadge;
   // Subsecciones (estancias de Limpieza…): su tiempo y su dinero van en la misma línea que el nombre.
   const subsectionMeta = !isTopLevel && !showsNextPeriod && Boolean(durationNode || priceNode || isSectionSkipped || weeklyActivityBadge);
@@ -693,12 +698,19 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
               )}
               <h3
                 aria-level={2}
-                className="section-head-title"
+                className={`section-head-title${gymHeading ? ' is-gym-day' : ''}`}
                 onDoubleClick={(e) => isCustomSection && startEditingSection(e, data.sectionId!, data.title)}
-                style={{ cursor: isCustomSection ? 'text' : 'pointer' }}
+                style={{ cursor: isCustomSection ? 'text' : 'pointer', ...(gymHeading && data.color ? { ['--gym-day-color' as string]: data.color } : null) }}
                 title={isCustomSection ? 'Doble clic para editar' : humanizeInternalName(data.title)}
               >
-                {humanizeInternalName(data.title)}
+                {gymHeading ? (
+                  <>
+                    <span className="gym-day-label">{gymHeading.label}</span>
+                    {/* El texto del encabezado sigue siendo «Día 1: Tren Superior A» para lectores y buscadores. */}
+                    <span className="sr-only">: </span>
+                    <span className="gym-day-focus">{gymHeading.focus}</span>
+                  </>
+                ) : humanizeInternalName(data.title)}
               </h3>
               {/* Redundant Dia activo removed in favor of unified trainingDay status */}
               

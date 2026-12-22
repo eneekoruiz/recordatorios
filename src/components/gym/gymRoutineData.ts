@@ -62,6 +62,19 @@ export function splitGymDayName(name: string): GymDayName {
   };
 }
 
+/**
+ * Cabecera de un día de la rutina en dos niveles: la etiqueta corta arriba («Día 1», «Diaria») y el
+ * foco debajo, que así cabe entero en el móvil. Sin etiqueta reconocible devuelve null y se pinta el
+ * nombre tal cual.
+ */
+export function gymSectionHeading(name: string): { label: string; focus: string } | null {
+  const day = splitGymDayName(name);
+  if (day.label && day.focus) return { label: day.label, focus: day.detail ? `${day.focus} (${day.detail})` : day.focus };
+  const prefixed = (name || '').trim().match(/^([\p{L}][\p{L} ]{1,13}?)\s*:\s*(.+)$/u);
+  if (prefixed) return { label: prefixed[1].trim(), focus: prefixed[2].trim() };
+  return null;
+}
+
 export interface GymRoutineDay {
   section: ListSection;
   exercises: TaskItem[];
