@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Scale, Plus, TrendingDown, TrendingUp, Minus, Trash2, Edit2, Activity } from 'lucide-react';
 import { HapticService } from '../../services/HapticService';
 import {
   type BodyMetricEntry,
   type BodyMetricField,
+  BODY_METRICS_EVENT,
   METRIC_FIELDS,
   loadBodyMetrics,
   deleteBodyMetric,
@@ -15,6 +16,13 @@ export const BodyEvolution: React.FC = () => {
   const [selectedField, setSelectedField] = useState<BodyMetricField>('weight');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<BodyMetricEntry | null>(null);
+
+  // Lo que llega de otro dispositivo o de Helen se ve sin salir de la pantalla.
+  useEffect(() => {
+    const refresh = () => setMetrics(loadBodyMetrics());
+    window.addEventListener(BODY_METRICS_EVENT, refresh);
+    return () => window.removeEventListener(BODY_METRICS_EVENT, refresh);
+  }, []);
 
   const sortedChronological = useMemo(() => {
     return [...metrics].sort((a, b) => a.date.localeCompare(b.date));
@@ -125,7 +133,7 @@ export const BodyEvolution: React.FC = () => {
           <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Último Peso</span>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-slate-900 dark:text-white">
-              {latest ? `${latest.weight}` : '--'}
+              {latest?.weight ? `${latest.weight}` : '--'}
             </span>
             <span className="text-xs font-bold text-slate-400">kg</span>
           </div>
@@ -312,7 +320,7 @@ export const BodyEvolution: React.FC = () => {
                   <div>
                     <div className="flex items-baseline gap-2">
                       <span className="text-base font-black text-slate-900 dark:text-white">
-                        {item.weight} kg
+                        {item.weight ? `${item.weight} kg` : 'Medidas'}
                       </span>
                       {item.bodyFat && (
                         <span className="text-xs font-semibold text-slate-500">
