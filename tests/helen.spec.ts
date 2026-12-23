@@ -24,11 +24,42 @@ test('Helen abre la app con un pase: entra, lleva al destino y no enseña nada e
 
   // Con la sesión ya abierta, lo que Helen ha apuntado en el diario se ve en la pantalla de peso.
   await open('peso');
-  await expect(page.getByText('74.3').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('74,3').first()).toBeVisible({ timeout: 15_000 });
 });
 
 test('un pase caducado deja en la pantalla de entrar', async ({ page }) => {
   await page.goto('/?en=helen#pase=caducado&ir=hoy');
   await expect(page.locator('input[type="email"]')).toBeVisible({ timeout: 15_000 });
   expect(new URL(page.url()).hash).toBe('');
+});
+
+test('peso y medidas: apuntar, corregir sin perder nada y borrar', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => (window as any).useAppStore?.getState().hasHydrated === true);
+  await page.evaluate(() => {
+    localStorage.setItem('hide_onboarding_guide', 'true');
+    (window as any).useAppStore.getState().setToken('local_offline_token', 'local_guest_e2e');
+  });
+  await expect(page.locator('.app-container')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('select-view', { detail: 'smart_body' })));
+
+  await page.getByRole('button', { name: 'Registrar medición' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Nueva medición' });
+  await sheet.getByLabel('Peso').fill('75.5');
+  await sheet.getByLabel('Cintura').fill('83');
+  await sheet.getByRole('button', { name: 'Guardar' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^Editar la medición/ }).click();
+  const edit = page.getByRole('dialog', { name: 'Editar medición' });
+  await expect(edit.getByLabel('Cintura')).toHaveValue('83');
+  await edit.getByLabel('Peso').fill('75');
+  await edit.getByRole('button', { name: 'Guardar' }).click();
+  const row = page.getByRole('button', { name: /^Editar la medición/ });
+  await expect(row).toContainText('75 kg');
+  await expect(row).toContainText('Cintura 83 cm');
+
+  await page.getByRole('button', { name: /^Eliminar la medición/ }).click();
+  await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await expect(page.getByText('Todavía no hay mediciones.')).toBeVisible();
 });

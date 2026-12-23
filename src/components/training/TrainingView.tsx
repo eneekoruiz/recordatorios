@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, MoreHorizontal, Play, Plus, Dumbbell, Scale } from 'lucide-react';
 import { BodyEvolution } from '../body/BodyEvolution';
+import { AppleSegmentedControl } from '../ui/AppleSegmentedControl';
 import { useTrainingStore } from '../../store/useTrainingStore';
 import { useAppStore } from '../../store/useAppStore';
 import type { Routine, RoutineSplit, TrainingDay } from '../../models/Training';
@@ -69,32 +70,18 @@ export function TrainingView({ onBack, initialView = 'routines' }: { onBack: () 
         <h1>Entrenamiento</h1>
       </header>
 
-      <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl w-fit mb-4">
-        <button
-          type="button"
-          onClick={() => setViewMode('routines')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-            viewMode === 'routines'
-              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Dumbbell size={15} aria-hidden="true" />
-          Rutinas
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode('evolution')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-            viewMode === 'evolution'
-              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Scale size={15} aria-hidden="true" />
-          Evolución Corporal
-        </button>
-      </div>
+      <AppleSegmentedControl<'routines' | 'evolution'>
+        ariaLabel="Entrenamiento"
+        fullWidth
+        size="lg"
+        style={{ marginBottom: 16 }}
+        options={[
+          { value: 'routines', label: 'Rutinas', icon: <Dumbbell size={15} aria-hidden="true" /> },
+          { value: 'evolution', label: 'Peso y medidas', icon: <Scale size={15} aria-hidden="true" /> },
+        ]}
+        value={viewMode}
+        onChange={setViewMode}
+      />
 
       {viewMode === 'evolution' ? (
         <BodyEvolution />
