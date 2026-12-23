@@ -1,5 +1,6 @@
 import { openDB } from 'idb';
 import type { StateStorage } from 'zustand/middleware';
+import { insideFrame } from './embed';
 import { sanitizePersistedCollections } from './persistedStateValidation';
 
 export type PersistenceFailure = {
@@ -26,6 +27,9 @@ let drainPromise: Promise<void> | null = null;
 let primaryHydrationPending = false;
 const PRIMARY_STORAGE_KEY = 'reminders-storage';
 let failedReadName: string | null = null;
+// En un marco sin IndexedDB (o que no contesta) se sigue en memoria: los datos vuelven de la nube. No se lee ni se
+// escribe nada más, así que lo que hubiera guardado queda intacto.
+let memoryOnly = false;
 
 const publish = (next: PersistenceFailure | null) => {
   failure = next ? { ...next, pendingWrites: pendingWrites.size } : null;
@@ -149,6 +153,7 @@ export const retryPendingStorageWrites = async (): Promise<boolean> => {
 
 export const idbStorage: StateStorage = {
   getItem: async (name: string): Promise<string | null> => {
+    if (memoryOnly) return null;
     try {
       if (name === PRIMARY_STORAGE_KEY) {
         primaryHydrationPending = true;
@@ -238,6 +243,10 @@ export const idbStorage: StateStorage = {
       if (failure?.operation === 'read' && failedReadName === name) publish(null);
       return safeValue ?? null;
     } catch (error) {
+      if (insideFrame) {
+        memoryOnly = true;
+        return null;
+      }
       failedReadName = name;
       publish({ operation: 'read', message: errorMessage(error), pendingWrites: pendingWrites.size });
       // Reject hydration rather than treating a slow or failed read as an empty store.
@@ -246,11 +255,13 @@ export const idbStorage: StateStorage = {
     }
   },
   setItem: async (name: string, value: string): Promise<void> => {
+    if (memoryOnly) return;
     pendingWrites.set(name, value);
     if (primaryHydrationPending && name === PRIMARY_STORAGE_KEY) return;
     await flushPendingWrites();
   },
   removeItem: async (name: string): Promise<void> => {
+    if (memoryOnly) return;
     pendingWrites.set(name, null);
     if (primaryHydrationPending && name === PRIMARY_STORAGE_KEY) return;
     await flushPendingWrites();

@@ -5,6 +5,7 @@ import { Check, CreditCard, Moon, Sun, Sunset, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { buildDailyBriefing } from '../../services/DailyBriefingService';
 import { HapticService } from '../../services/HapticService';
+import { insideHelen } from '../../utils/embed';
 import { getUserFirstName } from '../../utils/userIdentity';
 import { formatRelativeDay, formatTime, plural } from '../../utils/format';
 import './DailyGreetingModal.css';
@@ -68,7 +69,7 @@ export const DailyGreetingModal: React.FC<DailyGreetingModalProps> = ({ onSelect
   // si el usuario lo ha silenciado, o mientras está haciendo la guía de inicio.
   useEffect(() => {
     if (typeof navigator !== 'undefined' && (navigator.webdriver || (window as any).__E2E__)) return;
-    if (muted) return;
+    if (muted || insideHelen) return;
     if (read(localStorage, DISMISSED_KEY) === new Date().toDateString()) return;
     if (read(sessionStorage, SESSION_KEY)) return;
     if (read(localStorage, 'hide_onboarding_guide') !== 'true') return; // aún en la guía de inicio

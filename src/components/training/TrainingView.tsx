@@ -16,7 +16,7 @@ import './Training.css';
 const SPLITS: RoutineSplit[] = ['ppl', 'torso_pierna', 'full_body', 'five_day', 'custom'];
 const fmtDate = (at: number) => new Date(at).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
 
-export function TrainingView({ onBack }: { onBack: () => void }) {
+export function TrainingView({ onBack, initialView = 'routines' }: { onBack: () => void; initialView?: 'routines' | 'evolution' }) {
   const routines = useTrainingStore((s) => s.routines);
   const sessions = useTrainingStore((s) => s.sessions);
   const activeSession = useTrainingStore((s) => s.activeSession);
@@ -29,7 +29,7 @@ export function TrainingView({ onBack }: { onBack: () => void }) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const [viewMode, setViewMode] = useState<'routines' | 'evolution'>('routines');
+  const [viewMode, setViewMode] = useState<'routines' | 'evolution'>(initialView);
 
   const active = routines.find((r) => r.status === 'active');
   const saved = routines.filter((r) => r.status === 'saved' || r.status === 'paused');

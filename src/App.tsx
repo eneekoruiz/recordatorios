@@ -22,6 +22,7 @@ import { InstallPromptModal } from './components/layout/InstallPromptModal';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { DailyGreetingModal } from './components/layout/DailyGreetingModal';
 import { LaunchScreen } from './components/ui/LaunchScreen';
+import { enterWithPass, resolveTarget } from './sync/helenPass';
 import { isOfflineToken } from './sync/syncManager';
 
 import { ConfirmHost } from './components/ui/ConfirmHost';
@@ -35,6 +36,7 @@ import { useDataHygiene } from './hooks/useDataHygiene';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 
 
+import { fromHelen, insideHelen } from './utils/embed';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
 // Piezas pesadas o de uso ocasional: se descargan bajo demanda con recuperación de chunks.
@@ -76,7 +78,7 @@ function App() {
   const lists = useAppStore((state) => state.lists);
   const [currentView, setCurrentView] = useState(() => {
     try {
-      if (localStorage.getItem('hide_onboarding_guide') === 'true') return 'smart_today';
+      if (insideHelen || localStorage.getItem('hide_onboarding_guide') === 'true') return 'smart_today';
     } catch { /* sin almacenamiento */ }
     return 'smart_primeros_pasos';
   });
@@ -281,7 +283,17 @@ function App() {
     useTemporalNavigationStore.getState().resetToNow();
   }, [currentView]);
 
+  // Abierta desde Helen con un pase: con los datos locales ya leídos se canjea (una vez) por una sesión.
+  const [enteringWithPass, setEnteringWithPass] = useState(Boolean(fromHelen.code));
+  useEffect(() => {
+    const { code } = fromHelen;
+    if (!hasHydrated || !code) return;
+    fromHelen.code = null;
+    void enterWithPass(code).then(() => setEnteringWithPass(false));
+  }, [hasHydrated]);
+
   // ── Helpers ──────────────────────────────────────────────────────
+  const [trainingTab, setTrainingTab] = useState<'routines' | 'evolution'>('routines');
   const previousMobileView = useRef<'sidebar' | 'content'>('sidebar');
 
   const handleSelectView = (view: string) => {
@@ -293,7 +305,8 @@ function App() {
     } else if (view === 'ANALYTICS') {
       navReset('ANALYTICS');
       if (isMobile) setMobileView('content');
-    } else if (view === 'TRAINING' || view === 'smart_training') {
+    } else if (view === 'TRAINING' || view === 'smart_training' || view === 'smart_body') {
+      setTrainingTab(view === 'smart_body' ? 'evolution' : 'routines');
       navReset('TRAINING');
       if (isMobile) setMobileView('content');
     } else if (view === 'TRASH') {
@@ -361,13 +374,28 @@ function App() {
     };
   }, []);
 
+  // Destino que pide Helen: en cuanto se puede y una sola vez. Si con todo cargado no existe, la pantalla de siempre.
+  const [helenTarget, setHelenTarget] = useState(fromHelen.target);
+  useEffect(() => {
+    if (!helenTarget || !token || !hasHydrated) return;
+    const place = resolveTarget(helenTarget, { lists, tasks });
+    if (!place && !(canSeedDefaults && isHygieneDone)) return;
+    setHelenTarget(null);
+    if (!place) return;
+    selectViewFromEvent(place.view);
+    if (place.taskId) {
+      setEditingTaskId(place.taskId);
+      setIsDrawerOpen(true);
+    }
+  }, [helenTarget, token, hasHydrated, lists, tasks, canSeedDefaults, isHygieneDone]);
+
   // ── Conditional returns (AFTER all hooks) ────────────────────────
   // SyncBlockingOverlay ya está montado una única vez en main.tsx encima de App.
   if (syncFatalError) {
     return null;
   }
 
-  if (!hasHydrated || !isHygieneDone) {
+  if (!hasHydrated || !isHygieneDone || (enteringWithPass && !token)) {
     // Misma pantalla que la estática de index.html: el arranque se ve como uno solo.
     return <LaunchScreen />;
   }
@@ -431,7 +459,7 @@ function App() {
             />
           )}
           {navView === 'UNIVERSAL_IMPORTER' && <Suspense fallback={null}><UniversalImporter onBack={handleBack} /></Suspense>}
-          {navView === 'TRAINING' && <Suspense fallback={null}><TrainingView onBack={handleBack} /></Suspense>}
+          {navView === 'TRAINING' && <Suspense fallback={null}><TrainingView onBack={handleBack} initialView={trainingTab} /></Suspense>}
           {navView === 'ANALYTICS' && (
             <Suspense fallback={
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
