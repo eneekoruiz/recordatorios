@@ -402,7 +402,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                                               )
                                             )}
 
-                                            {Boolean(currentList && (currentList.id === 'gimnasio' || currentList.id === 'gym' || /gimnasio|gym/i.test(currentList.name))) && onOpenGymRoutineModal && (
+                                            {isGymList(currentView, currentList) && onOpenGymRoutineModal && (
                                               <button
                                                 type="button"
                                                 onClick={() => {

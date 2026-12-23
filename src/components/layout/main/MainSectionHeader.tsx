@@ -158,7 +158,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   const weeklyActivityBadge = weeklyActivityBadgeProp ?? data.weeklyActivityBadge;
   const canDropTasks = canDropTasksProp ?? isCustomSection;
   const currentSectionRoutineMode = sectionRoutineModes[data.category] || data.routineMode || 'only_section';
-  const isShopping = isShoppingList(data.category);
+  const isShopping = isShoppingList(data.category) || String(data.category).startsWith('aisle_');
   const isLibrary = isLifeLibraryList(data.category);
   // Con '+ Diarias' activo, routineDurations.full ya incluye las mezcladas (mismo nivel, sin subcabecera).
   const isFullRoutine = currentSectionRoutineMode === 'full_routine';

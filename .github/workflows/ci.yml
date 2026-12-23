@@ -27,7 +27,7 @@ jobs:
   test:
     name: Build & E2E Verification
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:16

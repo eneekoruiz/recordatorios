@@ -7,6 +7,7 @@ import { isCompletedInCurrentPeriod, isSkippedInCurrentPeriod, isTaskActuallyCom
 import { getEffectiveCycleId, getPureCyclicPeriodicity, stripPeriodicityPrefix } from '../utils/sectionRoutine';
 import { resolveTaskMovePatch, type TaskMoveDestination } from '../utils/taskMove';
 import { isGymTask } from '../utils/specialLists';
+import { withListDefaults } from '../utils/listOptions';
 import { classifyGymMuscleGroup } from '../domain/listModules/gimnasioModule';
 import { isVitalHabitsList, isVitalHabitTask } from '../utils/vitalHabits';
 import { validateJsonImport } from '../utils/importValidation';
@@ -226,6 +227,8 @@ interface AppState {
   cycleVisibility: Record<string, boolean>;
   aiConfig?: { provider: 'auto' | 'gemini' | 'openai'; apiKey?: string };
   setAiConfig: (config: { provider: 'auto' | 'gemini' | 'openai'; apiKey?: string }) => void;
+  /** «chosen»: la cuenta empezó eligiendo sus listas, así que nada le añade contenido por su cuenta. */
+  accountSetup?: 'chosen';
   preferences_updated_at?: string;
   _preferences_dirty?: boolean;
   /** Borrados de listas/ciclos/tareas pendientes de comunicar al servidor. */
@@ -666,7 +669,7 @@ export const useAppStore = create<AppState>()(
         if (findDuplicateTask(payload, state.tasks)) {
           return state; // no-op
         }
-        const newTask = TaskRepository.create(payload);
+        const newTask = TaskRepository.create(withListDefaults(payload, state.lists));
         // Auto-activate the cycle view when a task with a cycle_id is first created
         let newCycleVisibility = state.cycleVisibility;
         if (newTask.cycle_id && state.cycleVisibility[newTask.cycle_id] === undefined) {
@@ -696,7 +699,7 @@ export const useAppStore = create<AppState>()(
         tasksToCreate.forEach(payload => {
           // Skip if an identical task already exists (dedup guard)
           if (dedupIndex.findDuplicate(payload)) return;
-          const newTask = TaskRepository.create(payload);
+          const newTask = TaskRepository.create(withListDefaults(payload, nextLists));
           newTasks[newTask.id] = newTask;
           dedupIndex.addTask(newTask);
           if (newTask.cycle_id && newCycleVisibility[newTask.cycle_id] === undefined) {

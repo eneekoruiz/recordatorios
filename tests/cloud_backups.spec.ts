@@ -43,6 +43,7 @@ test.describe('Cloud Automatic Backups & 1-Click Restore E2E', () => {
     expect(push1.ok()).toBe(true);
 
     // Boot app authenticated as this user
+    await page.waitForFunction(() => (window as any).useAppStore?.getState().hasHydrated === true);
     await page.evaluate(
       ({ t, uid }) => {
         sessionStorage.setItem('__E2E__', 'true');
@@ -53,6 +54,7 @@ test.describe('Cloud Automatic Backups & 1-Click Restore E2E', () => {
       },
       { t: token, uid: user.id }
     );
+    await page.waitForTimeout(1000); // la sesión se guarda en IndexedDB con un pequeño retardo
     await page.reload();
     await expect(page.locator('.app-container')).toBeVisible({ timeout: 10_000 });
 

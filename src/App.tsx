@@ -31,7 +31,8 @@ import { useGeofencing } from './hooks/useGeofencing';
 import { useSyncManager } from './hooks/useSyncManager';
 import { useAppLayout } from './hooks/useAppLayout';
 
-import { useDataHygiene } from './hooks/useDataHygiene';
+import { isBrandNewAccount, useDataHygiene } from './hooks/useDataHygiene';
+import { WelcomeSetup } from './components/lists/WelcomeSetup';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 
 
@@ -273,6 +274,7 @@ function App() {
   const syncFatalError = useAppStore((state) => state.syncFatalError);
   const canSeedDefaults = Boolean(token && (isOfflineToken(token) || initialSyncState === 'ready'));
   const isHygieneDone = useDataHygiene(hasHydrated, canSeedDefaults);
+  const isBrandNew = useAppStore(isBrandNewAccount);
 
   useSyncManager(token);
 
@@ -399,6 +401,10 @@ function App() {
         <WidgetDashboard />
       </div>
     );
+  }
+
+  if (canSeedDefaults && isHygieneDone && isBrandNew) {
+    return <WelcomeSetup onDone={handleSelectView} />;
   }
 
   // ── Main render ──────────────────────────────────────────────────

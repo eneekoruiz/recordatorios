@@ -114,7 +114,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function readListTarget(text: string, lists: CustomList[]): ListRef | null {
   const candidates: { ref: ListRef; names: string[] }[] = [
     { ref: INBOX_REF, names: ['bandeja de entrada', 'la bandeja', 'inbox'] },
-    ...lists.filter(l => l.name && !l.isFolder).map(l => ({ ref: { id: l.id, name: l.name }, names: [l.name] })),
+    ...lists.filter(l => l.name && !l.isFolder && !l.smartFilter).map(l => ({ ref: { id: l.id, name: l.name }, names: [l.name] })),
   ];
   const source = fold(text);
   const mentions: { ref: ListRef; index: number; length: number }[] = [];
@@ -180,7 +180,7 @@ export interface ListGuess { list: ListRef; score: number; runnerUp?: ListRef }
 export function inferList(title: string, lists: CustomList[], tasks: TaskItem[] = []): ListGuess | null {
   const tokens = new Set(contentTokens(title));
   if (!tokens.size) return null;
-  const scored = lists.filter(l => l.name && !l.isFolder).map((list) => {
+  const scored = lists.filter(l => l.name && !l.isFolder && !l.smartFilter).map((list) => {
     const name = fold(`${list.name} ${list.id}`);
     let score = 0;
     for (const theme of THEMES) {

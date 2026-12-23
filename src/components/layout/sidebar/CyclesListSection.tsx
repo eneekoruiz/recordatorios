@@ -116,13 +116,20 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
     });
   }, [duplicateCycleIdsKey]);
 
+  // Quien empezó eligiendo sus listas ve una frecuencia cuando algo la usa, no cuatro filas a cero.
+  const hideUnused = useAppStore(state => state.accountSetup === 'chosen');
+  const usedCycleIds = React.useMemo(() => new Set(Object.values(tasks || {}).filter(t => !t.deleted_at && t.cycle_id).map(t => t.cycle_id)), [tasks]);
+
   const isCycleVisible = (c: CustomCycle) => {
     if (cycleVisibility[c.id] === false) return false;
+    if (hideUnused && isCanonicalCore(c.id) && !usedCycleIds.has(c.id)) return false;
     if (['cycle_day', 'cycle_week', 'cycle_month', 'cycle_year'].includes(c.id)) return true;
     return c.isPinned !== false;
   };
 
   const visibleCycles = allCycles.filter(c => isCycleVisible(c) || isEditCyclesMode);
+
+  if (!visibleCycles.length) return null;
 
   return (
     <div style={{ marginTop: 'var(--space-16)' }}>

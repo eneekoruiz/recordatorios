@@ -326,7 +326,7 @@ export function buildAllMoveDestinations(
   currentListId?: string
 ): MoveDestinationListGroup[] {
   const safeLists = (lists || []).filter(
-    (l) => l && !l.deleted_at && !l.isFolder && !l.id.startsWith('user_preferences_') && l.id !== 'primeros_pasos'
+    (l) => l && !l.deleted_at && !l.isFolder && !l.smartFilter && !l.id.startsWith('user_preferences_') && l.id !== 'primeros_pasos'
   );
   const allSections = (listSections || []).filter((s) => !s.deleted_at);
 

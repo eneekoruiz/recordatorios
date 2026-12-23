@@ -1,4 +1,5 @@
 import { useAppStore } from '../store/useAppStore';
+import { isGymList } from './specialLists';
 import type { CustomList, ListSection, TaskItem } from '../models/Task';
 
 export interface ExerciseAlternative {
@@ -3275,6 +3276,17 @@ export function getSectionGymSplit(sectionOrName: ListSection | string): GymRout
 export function isSectionInGymSplit(section: ListSection, split: GymRoutineSplit): boolean {
   const secSplit = getSectionGymSplit(section);
   return secSplit === 'daily' || secSplit === split;
+}
+
+/**
+ * Las rutinas de gimnasio que no se están usando siguen guardadas, pero no son algo pendiente:
+ * «Todos» no las cuenta (ni los descansos entre ejercicios).
+ */
+export function withoutUnusedRoutines(tasks: TaskItem[], lists: CustomList[], sections: ListSection[]): TaskItem[] {
+  const splitOf = new Map(lists.filter((l) => isGymList(l.id, l)).map((l) => [l.id, (l.activeRoutineSplit as GymRoutineSplit) || 'torso_pierna_4d']));
+  if (!splitOf.size) return tasks;
+  const unused = new Set(sections.filter((s) => splitOf.has(s.listId) && !isSectionInGymSplit(s, splitOf.get(s.listId)!)).map((s) => s.id));
+  return tasks.filter((t) => !splitOf.has(t.categoryId || '') || !(t.isRest || unused.has(t.sectionId || '')));
 }
 
 export function ensureAllGymRoutinesExist(listId: string, userId: string = '') {

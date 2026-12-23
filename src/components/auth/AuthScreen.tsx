@@ -46,6 +46,7 @@ function applyServerPreferences(prefs: any) {
     update.activeMode = prefs.activeMode;
     writeStoredActiveMode(prefs.activeMode);
   }
+  if (prefs.accountSetup === 'chosen') update.accountSetup = 'chosen';
   update._preferences_dirty = false;
   if (prefs.updated_at) update.preferences_updated_at = prefs.updated_at;
   if (Object.keys(update).length) useAppStore.setState(update);

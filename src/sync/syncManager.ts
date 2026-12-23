@@ -559,6 +559,7 @@ class SyncManager {
           weeklyTasksDay: state.weeklyTasksDay,
           displayName: state.displayName,
           activeMode: state.activeMode || { mode: 'normal' },
+          accountSetup: state.accountSetup,
           aiConfig: state.aiConfig,
           updated_at: preferencesUpdatedAt,
         }
@@ -642,6 +643,7 @@ class SyncManager {
               weeklyTasksDay: current.weeklyTasksDay,
               displayName: current.displayName,
               activeMode: current.activeMode || { mode: 'normal' },
+              accountSetup: current.accountSetup,
               aiConfig: current.aiConfig,
               updated_at: current.preferences_updated_at || preferencesUpdatedAt,
             }
@@ -789,6 +791,7 @@ class SyncManager {
           if (prefs.cycleVisibility && typeof prefs.cycleVisibility === 'object') {
             update.cycleVisibility = { ...prefs.cycleVisibility };
           }
+          if (prefs.accountSetup === 'chosen') update.accountSetup = 'chosen';
           if (prefs.hideOnboarding) safeLocalStorageSet('hide_onboarding_guide', 'true');
           if (typeof prefs.displayName === 'string') {
             update.displayName = prefs.displayName.trim().slice(0, 60);

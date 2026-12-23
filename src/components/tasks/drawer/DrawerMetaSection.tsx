@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings2, Timer, Trash2, Plus, Clock } from 'lucide-react';
 import { SectionTrailing } from './SectionTrailing';
+import { DrawerTags } from './DrawerTags';
 import { CustomSelect } from '../../ui/CustomSelect';
 import type { TaskWeightLog } from '../../../models/Task';
 
@@ -25,6 +26,8 @@ interface DrawerMetaSectionProps {
   duration?: number | '';
   setDuration?: (duration: number | '') => void;
   isGymContext?: boolean;
+  tags: string[];
+  setTags: (tags: string[]) => void;
 }
 
 export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
@@ -46,7 +49,9 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
   setWeightLogs,
   duration,
   setDuration,
-  isGymContext
+  isGymContext,
+  tags,
+  setTags
 }) => {
   const hasSeries = Boolean(targetCount && targetCount > 1);
   const [manualWeight, setManualWeight] = useState('');
@@ -83,7 +88,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
         onClick={() => setCardDetailsOpen(!cardDetailsOpen)}
       >
         <span className="section-card-title">
-          <Settings2 size={16} /> Metadatos y Series
+          <Settings2 size={16} /> {isGymContext ? 'Detalles y series' : 'Detalles'}
         </span>
         <SectionTrailing open={cardDetailsOpen} />
       </button>
@@ -98,6 +103,10 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
             style={{ overflow: 'hidden' }}
           >
             <div className="section-card-content" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="detail-row">
+                <span className="detail-label">Etiquetas</span>
+                <DrawerTags tags={tags} setTags={setTags} />
+              </div>
               <div className="detail-row">
                 <span className="detail-label">Prioridad</span>
                 <CustomSelect
@@ -114,7 +123,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
               </div>
 
               <div className="detail-row">
-                <span className="detail-label">Destacado (Flag)</span>
+                <span className="detail-label">Marca</span>
                 <button
                   type="button"
                   onClick={() => setFlagged(!flagged)}
@@ -134,7 +143,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
               </div>
 
               <div className="detail-row">
-                <span className="detail-label">URL Enlace</span>
+                <span className="detail-label">Enlace</span>
                 <input
                   type="url"
                   placeholder="https://..."
@@ -145,7 +154,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
               </div>
 
               <div className="detail-row">
-                <span className="detail-label">URL Imagen</span>
+                <span className="detail-label">Imagen</span>
                 <input
                   type="url"
                   placeholder="https://..."

@@ -413,7 +413,7 @@ export class AIService {
       const guess = inferList(lastProposedTasks[0].title, existingLists, tasksArray);
       const names = [
         ...(guess ? [guess.list.name] : []),
-        ...existingLists.filter(l => l.name && !l.isFolder && !/^(?:que_he_hecho|biblioteca)/.test(l.id)).map(l => l.name),
+        ...existingLists.filter(l => l.name && !l.isFolder && !l.smartFilter && !/^(?:que_he_hecho|biblioteca)/.test(l.id)).map(l => l.name),
         'Bandeja de entrada',
       ].filter((name, i, all) => all.indexOf(name) === i && name !== lastProposedTasks[0].listName).slice(0, 6);
       return { reply: '¿En qué lista?', tasks: [], suggestedReplies: names.map(name => `En ${name}`) };

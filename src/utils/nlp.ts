@@ -7,6 +7,8 @@ export interface ParsedNLPResult {
   suggestedDueDate?: Date;
   suggestedPriority?: 'none' | 'low' | 'medium' | 'high';
   suggestedPrice?: number;
+  /** «#casa»: etiquetas (las que nombran una frecuencia, como «#semanal», cuentan como frecuencia). */
+  tags?: string[];
   cleanTitle: string;
 }
 
@@ -289,18 +291,20 @@ export function parseNaturalLanguage(text: string): ParsedNLPResult {
     cleanTitle = cleanTitle.replace(/^\[[dsmadSMA]\]\s*/i, '').trim();
   }
 
-  // b) Hash de ciclos #diario, #semanal, etc.
-  if (!suggestedCycleId) {
-    const cycleMatch = cleanTitle.match(/#([a-zA-Z0-9_áéíóúñÁÉÍÓÚÑ-]+)/);
-    if (cycleMatch) {
-      const rawCycle = cycleMatch[1].toLowerCase();
-      if (rawCycle.includes('dia') || rawCycle.includes('diari')) suggestedCycleId = 'cycle_day';
-      else if (rawCycle.includes('sem') || rawCycle.includes('week')) suggestedCycleId = 'cycle_week';
-      else if (rawCycle.includes('mes') || rawCycle.includes('mensu')) suggestedCycleId = 'cycle_month';
-      else if (rawCycle.includes('anual') || rawCycle.includes('ano') || rawCycle.includes('año')) suggestedCycleId = 'cycle_year';
-      cleanTitle = cleanTitle.replace(`#${cycleMatch[1]}`, '').trim();
-    }
-  }
+  // b) «#semanal» es una frecuencia; cualquier otra palabra con almohadilla, una etiqueta.
+  // Las que son solo cifras se dejan en el título («Pagar la factura #345»).
+  const tags: string[] = [];
+  cleanTitle = cleanTitle.replace(/(^|\s)#([\p{L}\p{N}_-]+)/gu, (whole, before: string, word: string) => {
+    const tag = word.toLowerCase();
+    if (/^\d+$/.test(tag)) return whole;
+    const cycle = /^(d[ií]as?|diari[oa]s?|daily|cadad[ií]a)$/.test(tag) ? 'cycle_day'
+      : /^(semanas?|semanal(es)?|weekly|week)$/.test(tag) ? 'cycle_week'
+        : /^(mes(es)?|mensual(es)?|monthly)$/.test(tag) ? 'cycle_month'
+          : /^(a[ñn]os?|anual(es)?|yearly)$/.test(tag) ? 'cycle_year' : undefined;
+    if (cycle) suggestedCycleId ??= cycle;
+    else tags.push(tag);
+    return before;
+  }).replace(/\s{2,}/g, ' ').trim();
 
   // 4. Detección de Horas (Alertas)
   // «de las 10 a las 11» (se toma el inicio) y después «a las 18:30», «a las 21h», «a las 5 y media», «a las 7 menos cuarto»…
@@ -475,6 +479,7 @@ export function parseNaturalLanguage(text: string): ParsedNLPResult {
     suggestedDueDate,
     suggestedPriority,
     suggestedPrice,
+    tags: tags.length ? Array.from(new Set(tags)) : undefined,
     cleanTitle: cleanTitle.replace(/\s+/g, ' ').trim()
   };
 }

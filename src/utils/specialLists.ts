@@ -15,6 +15,26 @@ export interface ListTypeInfo {
 }
 
 export const LIST_TYPE_CONFIG: Record<ListType, ListTypeInfo> = {
+  shopping: {
+    type: 'shopping',
+    label: 'Compra',
+    description: 'Productos ordenados por pasillos, con precios y presupuesto',
+    badgeLabel: 'Compra',
+    iconName: 'cart',
+    color: '#ff9500',
+    supportsDuration: false,
+    supportsSequence: false
+  },
+  gym: {
+    type: 'gym',
+    label: 'Gimnasio',
+    description: 'Rutinas por días, con series, pesos y descansos',
+    badgeLabel: 'Gimnasio',
+    iconName: 'dumbbell',
+    color: '#ff3b30',
+    supportsDuration: true,
+    supportsSequence: true
+  },
   routines: {
     type: 'routines',
     label: 'Rutinas',
@@ -164,6 +184,7 @@ export function isGymList(listIdOrView?: string | null, list?: CustomList | null
   const cleanId = (listIdOrView || '').replace(/^list_/, '').toLowerCase();
   if (['gimnasio', 'gym', 'gym-routine', 'entrenamiento'].includes(cleanId)) return true;
   if (list) {
+    if (list.listType === 'gym') return true;
     const cleanName = (list.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return cleanName.includes('gimnasio') || cleanName.includes('gym') || cleanName.includes('entrenamiento');
   }
@@ -399,7 +420,7 @@ export function isRoutineList(listIdOrView?: string | null, list?: CustomList | 
   if (isLifeLibraryList(listIdOrView, list)) return false;
   if (isCaducidadesList(listIdOrView, list)) return false;
   if (isQueHeHechoList(listIdOrView, list)) return false;
-  if (list?.listType) return list.listType === 'routines';
+  if (list?.listType) return list.listType === 'routines' || list.listType === 'gym';
   if (!listIdOrView && !list) return false;
   const cleanId = (listIdOrView || '').replace(/^list_/, '').toLowerCase();
   if (cleanId === 'limpieza' || cleanId === 'quehaceres' || cleanId === 'care' || cleanId === 'bienestar') return true;
@@ -427,6 +448,8 @@ export function isRoutineList(listIdOrView?: string | null, list?: CustomList | 
 export function isShoppingList(listIdOrView?: string | null, list?: CustomList | null): boolean {
   if (!listIdOrView && !list) return false;
   const cleanId = (listIdOrView || '').replace(/^list_/, '').toLowerCase();
+  // Un tipo elegido a mano manda sobre el nombre («Compra de billetes» puede ser de eventos).
+  if (list?.listType && !['simple', 'routines'].includes(list.listType)) return list.listType === 'shopping';
   if (cleanId === 'compra' || cleanId === 'compras' || cleanId === 'supermercado') return true;
   if (list) {
     if (list.id === 'compra' || list.id === 'compras' || list.id === 'supermercado') return true;
@@ -447,13 +470,16 @@ export function isShoppingList(listIdOrView?: string | null, list?: CustomList |
  * Obtiene el tipo canónico de una lista, combinando configuración explícita y detección automática inteligente.
  */
 export function getListType(list?: CustomList | null, listIdOrView?: string | null): ListType {
+  // «simple» y «routines» son también lo que se guardaba antes de existir Compra y Gimnasio.
+  if (list?.listType && !['simple', 'routines'].includes(list.listType)) return list.listType;
+  if (isGymList(listIdOrView, list)) return 'gym';
+  if (isShoppingList(listIdOrView, list)) return 'shopping';
   if (list?.listType) return list.listType;
   if (isLifeLibraryList(listIdOrView, list)) return 'library';
   if (isCaducidadesList(listIdOrView, list)) return 'caducidades';
   if (isQueHeHechoList(listIdOrView, list)) return 'que_he_hecho';
   if (isEventsList(listIdOrView, list)) return 'events';
   if (isGoalsList(listIdOrView, list)) return 'goals';
-  if (isShoppingList(listIdOrView, list)) return 'simple'; // La compra no usa duraciones, solo precios
   if (isRoutineList(listIdOrView, list)) return 'routines';
   return 'simple';
 }
@@ -464,14 +490,14 @@ export function getListType(list?: CustomList | null, listIdOrView?: string | nu
  * En eventos, propósitos o listas simples de apuntar cosas, las duraciones automáticas no aplican.
  */
 export function doesListSupportDuration(listType: ListType): boolean {
-  return listType === 'routines';
+  return LIST_TYPE_CONFIG[listType].supportsDuration;
 }
 
 /**
  * Determina si este tipo de lista admite el modo secuencia (temporizador en serie "▶ Empezar").
  */
 export function doesListSupportSequenceMode(listType: ListType): boolean {
-  return listType === 'routines';
+  return LIST_TYPE_CONFIG[listType].supportsSequence;
 }
 
 /**
@@ -636,39 +662,44 @@ export function ensureLimpiezaSections(
   });
 }
 
-/**
- * Clasificación automática para listas de la compra / supermercado (función nativa Apple iOS 17).
- * Identifica la categoría correspondiente según el nombre del producto introducido.
- */
+// Cada palabra se busca al principio de palabra («té» no está en «detergente»). «$» exige la palabra
+// completa, en singular o plural.
+const GROCERY_WORDS: [string, string][] = [
+  ['Congelados', 'congelad helad hielo$ pizza varitas polo$'],
+  ['Limpieza y Hogar', 'detergente lejia estropajo bayeta papel suavizante fregasuelos lavavajillas bolsa servilleta albal film$ limpia amoniaco pila$ bombilla friegaplatos ambientador insecticida vela$ mocho fregona escoba quitamanchas'],
+  ['Cuidado Personal', 'champu acondicionador gel$ dentifrico pasta-de-dientes pasta-dientes desodorante colonia toallita cepillo jabon crema-de-manos crema-solar crema-hidratante afeitad cuchilla compresa tampon panal algodon hilo-dental enjuague tirita maquillaje bastoncillo'],
+  ['Lácteos y Huevos', 'leche queso yogur huevo mantequilla margarina nata$ kefir mozzarella parmesano requeson cuajada natilla flan batido'],
+  ['Carnes y Pescados', 'pollo carne pescado ternera cerdo salmon atun-fresco jamon pavo merluza gamba langostino lomo hamburguesa pechuga bacon salchich chorizo fuet mejillon calamar bacalao anchoa filete costilla solomillo cordero sepia'],
+  ['Panadería y Desayuno', 'pan$ pan-de barra-de-pan tostada croissant cruasan bolleria magdalena bizcocho galleta cereal avena mermelada muesli granola cacao colacao donut'],
+  ['Bebidas', 'agua$ zumo cafe$ capsula te$ infusion cerveza vino refresco coca-cola cocacola fanta bebida sidra tonica kombucha cava isotonic'],
+  ['Frutas y Verduras', 'manzana platano banana tomate lechuga cebolla patata papa$ zanahoria aguacate fruta verdura limon naranja mandarina fresa espinaca champin seta$ pimiento pepino calabac calabaza brocoli ajo$ pera$ uva$ melon sandia kiwi pina$ mango arandano frambuesa cereza melocoton ciruela berenjena puerro apio coliflor col$ judias-verdes acelga rucula canonigo perejil cilantro albahaca jengibre remolacha esparrago datil granada ensalada'],
+  ['Despensa', 'pasta$ arroz harina lenteja garbanzo alubia judia macarron espagueti fideo tallarin aceite vinagre sal$ azucar miel$ conserva tomate-frito tomate-triturado atun maiz caldo sopa salsa ketchup mayonesa mostaza pimenton especia oregano canela curry chocolate frutos-secos nuez nueces almendra cacahuete pistacho anacardo aceituna patatas-fritas chips$ quinoa cuscus levadura tofu hummus sardina legumbre edulcorante tortitas'],
+];
+const GROCERY_RULES = GROCERY_WORDS.map(([category, words]) => ({
+  category,
+  re: new RegExp(`(?:^|[^a-z])(${words.split(' ')
+    .sort((a, b) => b.length - a.length)
+    .map((w) => {
+      const word = w.replace(/-/g, '\\s+(?:de\\s+)?');
+      return word.endsWith('$') ? `${word.slice(0, -1)}(?:e?s)?(?![a-z])` : word;
+    })
+    .join('|')})`),
+}));
+
+/** Pasillo del súper para un producto, según su nombre. Manda lo primero que se nombra: «zumo de naranja» es una bebida. */
 export function getGroceryCategory(title?: string | null): string | null {
   if (!title) return null;
   const norm = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-  if (/(leche|queso|yogur|huevo|mantequilla|nata|kefir|mozzarella|parmesano|requeson|cuajada)/i.test(norm)) {
-    return 'Lácteos y Huevos';
+  // «Guisantes congelados» o «pizza» están en el congelador, se nombren donde se nombren.
+  if (/\bcongelad/.test(norm)) return 'Congelados';
+  let best: { category: string; at: number; length: number } | null = null;
+  for (const { category, re } of GROCERY_RULES) {
+    const match = re.exec(norm);
+    if (!match) continue;
+    const at = match.index + match[0].length - match[1].length;
+    if (!best || at < best.at || (at === best.at && match[1].length > best.length)) best = { category, at, length: match[1].length };
   }
-  if (/(manzana|platano|banana|tomate|lechuga|cebolla|patata|papas|zanahoria|aguacate|fruta|verdura|limon|naranja|fresa|espinaca|champin|setas|pimiento|pepino|calabac|brocoli|ajo)/i.test(norm)) {
-    return 'Frutas y Verduras';
-  }
-  if (/(pollo|carne|pescado|ternera|cerdo|salmon|atun|jamon|pavo|merluza|gambas|lomo|hamburguesa|pechuga|bacon|salchicha|chorizo)/i.test(norm)) {
-    return 'Carnes y Pescados';
-  }
-  if (/(pan|pasta|arroz|harina|cereal|galleta|lenteja|garbanzo|alubia|macarron|espagueti|avena|aceite|vinagre|sal|azucar|miel|conserva|tomate frito)/i.test(norm)) {
-    return 'Panadería y Despensa';
-  }
-  if (/(agua|zumo|cafe|te|infusion|cerveza|vino|refresco|coca\s*cola|fanta|bebida|sidra)/i.test(norm)) {
-    return 'Bebidas';
-  }
-  if (/(detergente|lejia|estropajo|bayeta|papel\s*higienico|suavizante|fregasuelos|lavavajillas|bolsa\s*basura|servilleta|albal|film)/i.test(norm)) {
-    return 'Limpieza y Hogar';
-  }
-  if (/(champu|gel|dentifrico|pasta\s*dientes|desodorante|colonia|toallita|cepillo|jabon|crema|afeitad|cuchilla)/i.test(norm)) {
-    return 'Cuidado Personal';
-  }
-  if (/(congelad|helado|hielo|pizza)/i.test(norm)) {
-    return 'Congelados';
-  }
-  return null;
+  return best?.category ?? null;
 }
 
 /**

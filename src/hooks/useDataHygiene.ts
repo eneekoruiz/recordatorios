@@ -8,7 +8,7 @@ import {
   getPeriodicityFromPrefix
 } from '../utils/sectionRoutine';
 import { normalizeTaskPrices } from '../utils/priceExtractor';
-import { ensureLimpiezaSections, getRoomForCleaningTask } from '../utils/specialLists';
+import { ensureLimpiezaSections, getRoomForCleaningTask, isGymList } from '../utils/specialLists';
 import { semanticKey, normalizeTitle } from '../utils/taskDeduplication';
 import { runContentMigrations } from '../utils/contentMigrations';
 import type { TaskItem } from '../models/Task';
@@ -47,6 +47,73 @@ export function planCompraTaskNormalization(
   };
 }
 
+/** Semana (o día) nuevo: los ejercicios vuelven a estar pendientes, con su historial intacto. */
+function renewGymProgress(allGymTasks: TaskItem[], updateTask: (id: string, updates: Partial<TaskItem>) => void) {
+  const now = new Date();
+  const currentWeekStart = getStartOfWeek(now).getTime();
+  const currentWeekEnd = getStartOfNextWeek(now).getTime();
+  const todayStr = now.toDateString();
+
+  allGymTasks.forEach(t => {
+    const isDaily = t.sectionId === 'sec_gym_diaria' || /diari|core|estiramiento/i.test(t.sectionId || '') || /diari|core|estiramiento/i.test(t.title || '');
+    const expectedCycle = isDaily ? 'cycle_day' : 'cycle_week';
+
+    const cycleUpdate: Partial<TaskItem> = {};
+    if (t.cycle_id !== expectedCycle) {
+      cycleUpdate.cycle_id = expectedCycle;
+    }
+
+    const history = t.completionHistory;
+    const hasHistory = Array.isArray(history) && history.length > 0;
+
+    if (expectedCycle === 'cycle_week') {
+      const doneThisWeek = hasHistory && history.some(ts => {
+        const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+        return time >= currentWeekStart && time < currentWeekEnd;
+      });
+      const updatedTime = t.updated_at ? new Date(t.updated_at).getTime() : 0;
+      const updatedThisWeek = updatedTime >= currentWeekStart && updatedTime < currentWeekEnd;
+
+      // Si no se ha completado esta semana pero arrastra status 'completed' o series de semanas pasadas:
+      if (!doneThisWeek) {
+        if (t.status === 'completed') {
+          cycleUpdate.status = 'pending';
+        }
+        if ((t.currentCount || 0) > 0 && !updatedThisWeek) {
+          cycleUpdate.currentCount = 0;
+        }
+      }
+    } else if (expectedCycle === 'cycle_day') {
+      const doneToday = hasHistory && history.some(ts => new Date(ts).toDateString() === todayStr);
+      const updatedToday = t.updated_at ? new Date(t.updated_at).toDateString() === todayStr : false;
+
+      if (!doneToday) {
+        if (t.status === 'completed') {
+          cycleUpdate.status = 'pending';
+        }
+        if ((t.currentCount || 0) > 0 && !updatedToday) {
+          cycleUpdate.currentCount = 0;
+        }
+      }
+    }
+
+    if (Object.keys(cycleUpdate).length > 0) {
+      updateTask(t.id, cycleUpdate);
+    }
+  });
+}
+
+/** Cuenta sin estrenar: ni listas ni recordatorios, y todavía no se ha elegido con cuáles empezar. */
+export function isBrandNewAccount(state: { lists: unknown[]; tasks: Record<string, TaskItem>; accountSetup?: string }): boolean {
+  return state.accountSetup !== 'chosen' && !state.lists.length && !Object.values(state.tasks || {}).some((t) => !t.deleted_at);
+}
+
+/** Las pruebas antiguas parten de las listas de siempre; las del alta lo desactivan con __E2E_NEW_ACCOUNT__. */
+const wantsClassicSeed = () => {
+  const w = window as unknown as { __E2E__?: boolean; __E2E_NEW_ACCOUNT__?: boolean };
+  return Boolean(w.__E2E__ && !w.__E2E_NEW_ACCOUNT__);
+};
+
 export function useDataHygiene(hasHydrated: boolean, canSeedDefaults = true): boolean {
   const [isDone, setIsDone] = useState(false);
   const initDoneRef = useRef(false);
@@ -61,6 +128,18 @@ export function useDataHygiene(hasHydrated: boolean, canSeedDefaults = true): bo
     seededAfterSyncRef.current = true;
     const state = useAppStore.getState();
     const lists = state.lists;
+
+    // Una cuenta nueva elige sus listas en la bienvenida, y quien ya eligió no recibe contenido añadido.
+    // Lo de abajo solo mantiene al día las cuentas anteriores a esa pantalla.
+    if (state.accountSetup === 'chosen' || (isBrandNewAccount(state) && !wantsClassicSeed())) {
+      const gymIds = new Set(lists.filter((l) => isGymList(l.id, l)).map((l) => l.id));
+      if (gymIds.size) {
+        renewGymProgress(Object.values(state.tasks).filter((t) => !t.deleted_at && gymIds.has(t.categoryId || '')), state.updateTask);
+      }
+      state.cleanupDataHygiene();
+      setIsDone(true);
+      return;
+    }
 
     // Verificar si la guía ya fue ocultada o completada (localmente o en la nube)
     const isCloudHidden = false; // la preferencia de la nube llega vía User.preferences (hideOnboarding)
@@ -768,61 +847,7 @@ export function useDataHygiene(hasHydrated: boolean, canSeedDefaults = true): bo
           });
         }
 
-        // Garantizar renovación semanal periódica de los ejercicios de gimnasio:
-        // - En cada nueva semana, los ejercicios vuelven a estar pendientes (0 series hechas) para la nueva semana,
-        //   preservando al 100% el historial completionHistory para estadísticas, análisis y rachas.
-        const now = new Date();
-        const currentWeekStart = getStartOfWeek(now).getTime();
-        const currentWeekEnd = getStartOfNextWeek(now).getTime();
-        const todayStr = now.toDateString();
-
-        allGymTasks.forEach(t => {
-          const isDaily = t.sectionId === 'sec_gym_diaria' || /diari|core|estiramiento/i.test(t.sectionId || '') || /diari|core|estiramiento/i.test(t.title || '');
-          const expectedCycle = isDaily ? 'cycle_day' : 'cycle_week';
-          
-          const cycleUpdate: Partial<TaskItem> = {};
-          if (t.cycle_id !== expectedCycle) {
-            cycleUpdate.cycle_id = expectedCycle;
-          }
-
-          const history = t.completionHistory;
-          const hasHistory = Array.isArray(history) && history.length > 0;
-
-          if (expectedCycle === 'cycle_week') {
-            const doneThisWeek = hasHistory && history.some(ts => {
-              const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
-              return time >= currentWeekStart && time < currentWeekEnd;
-            });
-            const updatedTime = t.updated_at ? new Date(t.updated_at).getTime() : 0;
-            const updatedThisWeek = updatedTime >= currentWeekStart && updatedTime < currentWeekEnd;
-
-            // Si no se ha completado esta semana pero arrastra status 'completed' o series de semanas pasadas:
-            if (!doneThisWeek) {
-              if (t.status === 'completed') {
-                cycleUpdate.status = 'pending';
-              }
-              if ((t.currentCount || 0) > 0 && !updatedThisWeek) {
-                cycleUpdate.currentCount = 0;
-              }
-            }
-          } else if (expectedCycle === 'cycle_day') {
-            const doneToday = hasHistory && history.some(ts => new Date(ts).toDateString() === todayStr);
-            const updatedToday = t.updated_at ? new Date(t.updated_at).toDateString() === todayStr : false;
-
-            if (!doneToday) {
-              if (t.status === 'completed') {
-                cycleUpdate.status = 'pending';
-              }
-              if ((t.currentCount || 0) > 0 && !updatedToday) {
-                cycleUpdate.currentCount = 0;
-              }
-            }
-          }
-
-          if (Object.keys(cycleUpdate).length > 0) {
-            state.updateTask(t.id, cycleUpdate);
-          }
-        });
+        renewGymProgress(allGymTasks, state.updateTask);
       }
 
       // Unificación homogénea de nombres de secciones en todas las listas (Quehaceres, Limpieza, etc.)

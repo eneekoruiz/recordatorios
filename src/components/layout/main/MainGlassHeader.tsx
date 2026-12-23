@@ -1,13 +1,14 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, MoreHorizontal, Check, RefreshCw, Settings, FolderPlus, Play, Calendar, Printer, Share2, Dumbbell, Sparkles, Layers, SkipForward, RotateCcw } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal, Play, RefreshCw } from 'lucide-react';
 import type { TaskSortMode } from '../../../models/Task';
 import type { CustomList } from '../../../models/Task';
 import { HapticService } from '../../../services/HapticService';
 import { useAppStore } from '../../../store/useAppStore';
 import { syncManager } from '../../../sync/syncManager';
-import { getListType, LIST_TYPE_CONFIG } from '../../../utils/specialLists';
+import { isGymList } from '../../../utils/specialLists';
+import { ListMenu } from './ListMenu';
 import { useRef as useSheetRef } from "react";
 import { useModalFocus } from "../../../hooks/useModalFocus";
 
@@ -60,6 +61,9 @@ interface MainGlassHeaderProps {
   allViewSkipped?: boolean;
   canSkipView?: boolean;
   viewSkipLabel?: string;
+  onDuplicateList?: () => void;
+  /** Color y título de las vistas que no son una lista (etiquetas, listas inteligentes). */
+  accentColor?: string;
 }
 
 export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
@@ -100,6 +104,8 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
   allViewSkipped = false,
   canSkipView = false,
   viewSkipLabel,
+  onDuplicateList,
+  accentColor,
 }) => {
     
   const syncStatus = useAppStore(state => state.syncStatus);
@@ -125,11 +131,24 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
       window.addEventListener('keydown', onKeyDown);
       return () => window.removeEventListener('keydown', onKeyDown);
     }, [isMobile, isMenuOpen, setIsMenuOpen, menuTriggerRef]);
-  const listAccentColor = isSmartView
-    ? (SMART_COLORS[currentView] || 'var(--accent-blue, #007AFF)')
-    : (currentList?.color || 'var(--accent-blue, #007AFF)');
+  const listAccentColor = (isSmartView && SMART_COLORS[currentView]) || currentList?.color || accentColor || 'var(--accent-blue, #007AFF)';
 
-  const isGymList = Boolean(currentList?.id === 'gym-routine' || currentList?.name?.toLowerCase().includes('gimnasio'));
+
+  const menu = (
+    <ListMenu
+      currentView={currentView} currentList={currentList} isListView={isListView}
+      isGym={Boolean(isGymList(currentView, currentList))} accentColor={listAccentColor}
+      resolvedShowCompleted={resolvedShowCompleted} toggleShowCompleted={toggleShowCompleted}
+      resolvedShowRest={resolvedShowRest} toggleShowRest={toggleShowRest} completedCount={completedCount}
+      sortBy={sortBy} setSortBy={setSortBy} canUseRoutineOrder={canUseRoutineOrder}
+      updateList={updateList} setIsListConfigOpen={setIsListConfigOpen} onAddSection={onAddSection} onDuplicateList={onDuplicateList}
+      onStartSequence={showProminentStartButton ? undefined : onStartSequence} onOpenGymRoutineModal={onOpenGymRoutineModal}
+      cycleViewLayout={cycleViewLayout} onToggleCycleViewLayout={onToggleCycleViewLayout}
+      onToggleSkipView={canSkipView ? onToggleSkipView : undefined} allViewSkipped={allViewSkipped} viewSkipLabel={viewSkipLabel || 'este período'}
+      onExportIcs={onExportIcs} onExportPdf={onExportPdf} onOpenIntegrations={onOpenIntegrations}
+      close={() => setIsMenuOpen(false)}
+    />
+  );
 
   const isGlassActive = scrollTop !== undefined ? scrollTop > 36 : isScrolled;
   const glassProgress = scrollTop !== undefined
@@ -205,7 +224,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
         textAlign: 'center',
         fontWeight: 600,
         fontSize: '1rem',
-        color: isSmartView ? SMART_COLORS[currentView] : currentList ? currentList.color : 'var(--text-primary)',
+        color: listAccentColor,
         opacity: glassProgress,
         transform: `translateY(${Math.max(0, 4 * (1 - glassProgress))}px)`,
         filter: glassProgress < 0.95 ? `blur(${Math.max(0, 1.5 * (1 - glassProgress))}px)` : 'none',
@@ -392,313 +411,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                           background: 'var(--border-strong, rgba(0,0,0,0.22))',
                           margin: '0 auto 16px auto'
                         }} />
-                        {isListView && (
-                          <button
-                            type="button"
-                            className="ios-dropdown-item"
-                            onClick={() => { HapticService.selection(); setIsMenuOpen(false); onAddSection(); }}
-                            style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}
-                            aria-label="Añadir sección de raíz"
-                          >
-                            <FolderPlus size={16} color="var(--accent-primary)" />
-                            <span style={{ whiteSpace: 'nowrap', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500 }}>Nueva sección</span>
-                          </button>
-                        )}
-                        {/* «Empezar» ya está en la barra cuando es la acción principal: aquí solo si no lo está. */}
-                        {onStartSequence && !showProminentStartButton && (
-                          <>
-                            <button
-                              type="button"
-                              className="ios-dropdown-item"
-                              onClick={() => {
-                                HapticService.selection();
-                                setIsMenuOpen(false);
-                                onStartSequence();
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}
-                            >
-                              <Play size={16} color={listAccentColor} fill={listAccentColor} />
-                              <span style={{ whiteSpace: 'nowrap', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500 }}>Empezar lista</span>
-                            </button>
-                            <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '6px 0' }} />
-                          </>
-                        )}
-
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { toggleShowCompleted(); setIsMenuOpen(false); }}
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44 }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <Check
-                              size={17}
-                              color="var(--accent-primary)"
-                              style={{ opacity: resolvedShowCompleted ? 1 : 0, transition: 'opacity 0.15s ease' }}
-                            />
-                            <span style={{ fontSize: '0.95rem', fontWeight: 500 }}>{resolvedShowCompleted ? 'Ocultar completados' : 'Mostrar completados'}</span>
-                          </div>
-                          {completedCount !== undefined && completedCount > 0 && (
-                            <span style={{
-                              fontSize: '0.82rem',
-                              fontWeight: 600,
-                              color: 'var(--text-tertiary)',
-                              background: 'var(--bg-hover, rgba(0,0,0,0.05))',
-                              padding: '2px 8px',
-                              borderRadius: 999,
-                              fontVariantNumeric: 'tabular-nums'
-                            }}>
-                              {completedCount}
-                            </span>
-                          )}
-                        </button>
-                        {isGymList && toggleShowRest && (
-                          <button
-                            type="button"
-                            className="ios-dropdown-item"
-                            onClick={() => { toggleShowRest(); setIsMenuOpen(false); }}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44 }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                              <Check
-                                size={17}
-                                color="var(--accent-primary)"
-                                style={{ opacity: resolvedShowRest ? 1 : 0, transition: 'opacity 0.15s ease' }}
-                              />
-                              <span style={{ fontSize: '0.95rem', fontWeight: 500 }}>{resolvedShowRest ? 'Ocultar descansos' : 'Mostrar descansos'}</span>
-                            </div>
-                          </button>
-                        )}
-                        {isGymList && onOpenGymRoutineModal && (
-                          <button
-                            type="button"
-                            className="ios-dropdown-item"
-                            onClick={() => {
-                              HapticService.selection();
-                              setIsMenuOpen(false);
-                              onOpenGymRoutineModal();
-                            }}
-                            style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, width: '100%' }}
-                          >
-                            <Dumbbell size={17} color="var(--accent-orange, #ff9500)" />
-                            <span style={{ fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-primary)' }}>Gestionar rutina y split...</span>
-                          </button>
-                        )}
-
-                        <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '6px 0' }} />
-
-                        {onToggleCycleViewLayout && (
-                          <>
-                            <div style={{ padding: '8px 12px 4px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>
-                              Organización
-                            </div>
-                            <button
-                              type="button"
-                              className="ios-dropdown-item"
-                              aria-pressed={cycleViewLayout === 'sections'}
-                              onClick={() => { onToggleCycleViewLayout('sections'); setIsMenuOpen(false); }}
-                              style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <Layers size={16} color="var(--text-secondary)" />
-                                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
-                                  <span>Por secciones</span>
-                                  <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Mantener las cabeceras de sección</span>
-                                </span>
-                              </div>
-                              {cycleViewLayout === 'sections' && <Check size={16} color="var(--accent-primary)" />}
-                            </button>
-                            <button
-                              type="button"
-                              className="ios-dropdown-item"
-                              aria-pressed={cycleViewLayout === 'mixed'}
-                              onClick={() => { onToggleCycleViewLayout('mixed'); setIsMenuOpen(false); }}
-                              style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <Sparkles size={16} color="var(--text-secondary)" />
-                                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
-                                  <span>Todas seguidas</span>
-                                  <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Intercalar tareas de distintas frecuencias</span>
-                                </span>
-                              </div>
-                              {cycleViewLayout === 'mixed' && <Check size={16} color="var(--accent-primary)" />}
-                            </button>
-                          </>
-                        )}
-
-                        <div style={{ padding: '8px 12px 4px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>
-                          Ordenar por
-                        </div>
-
-                        {canUseRoutineOrder && (
-                          <button
-                            type="button"
-                            className="ios-dropdown-item"
-                            onClick={() => { HapticService.selection(); setSortBy('routine'); setIsMenuOpen(false); }}
-                            style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                          >
-                            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
-                              <span>Orden de limpieza</span>
-                              <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>Ventilar primero, suelos y basura al final</span>
-                            </span>
-                            {sortBy === 'routine' && <Check size={16} color="var(--accent-primary)" />}
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { HapticService.selection(); setSortBy('manual'); setIsMenuOpen(false); }}
-                          style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                        >
-                          <span>Mi orden</span>
-                          {sortBy === 'manual' && <Check size={16} color="var(--accent-primary)" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { HapticService.selection(); setSortBy('dueDate'); setIsMenuOpen(false); }}
-                          style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                        >
-                          <span>Fecha de vencimiento</span>
-                          {sortBy === 'dueDate' && <Check size={16} color="var(--accent-primary)" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { HapticService.selection(); setSortBy('priority'); setIsMenuOpen(false); }}
-                          style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                        >
-                          <span>Prioridad</span>
-                          {sortBy === 'priority' && <Check size={16} color="var(--accent-primary)" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { HapticService.selection(); setSortBy('title'); setIsMenuOpen(false); }}
-                          style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                        >
-                          <span>Título (A-Z)</span>
-                          {sortBy === 'title' && <Check size={16} color="var(--accent-primary)" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { HapticService.selection(); setSortBy('createdAt'); setIsMenuOpen(false); }}
-                          style={{ justifyContent: 'space-between', minHeight: 44, fontSize: '0.95rem' }}
-                        >
-                          <span>Fecha de creación</span>
-                          {sortBy === 'createdAt' && <Check size={16} color="var(--accent-primary)" />}
-                        </button>
-
-                        {isListView && currentList && (
-                          <>
-                            <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '6px 0' }} />
-                            <button
-                              type="button"
-                              className="ios-dropdown-item"
-                              onClick={() => { updateList(currentList.id, { isFinancial: !currentList.isFinancial }); setIsMenuOpen(false); }}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44, fontSize: '0.95rem' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                <Check size={16} color="var(--accent-primary)" style={{ opacity: currentList.isFinancial ? 1 : 0 }} />
-                                <span style={{ whiteSpace: 'nowrap' }}>Modo financiero</span>
-                              </div>
-                            </button>
-                            <button
-                              type="button"
-                              className="ios-dropdown-item"
-                              onClick={() => {
-                                const nextVal = currentList.autoEstimateDuration === false ? true : false;
-                                updateList(currentList.id, { autoEstimateDuration: nextVal });
-                                setIsMenuOpen(false);
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44, fontSize: '0.95rem' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                <Check size={16} color="var(--accent-primary)" style={{ opacity: currentList.autoEstimateDuration !== false ? 1 : 0 }} />
-                                <span style={{ whiteSpace: 'nowrap' }}>Estimar duración automática</span>
-                              </div>
-                            </button>
-                            <button
-                              type="button"
-                              className="ios-dropdown-item"
-                              onClick={() => { setIsListConfigOpen(true); setIsMenuOpen(false); }}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44, fontSize: '0.95rem' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                <Settings size={16} color="var(--text-secondary)" />
-                                <span style={{ whiteSpace: 'nowrap' }}>Personalizar lista</span>
-                              </div>
-                              <span style={{
-                                fontSize: '0.74rem',
-                                fontWeight: 600,
-                                color: LIST_TYPE_CONFIG[getListType(currentList, currentView)].color,
-                                background: 'var(--bg-hover, rgba(0,0,0,0.04))',
-                                padding: '2px 8px',
-                                borderRadius: 6
-                              }}>
-                                {LIST_TYPE_CONFIG[getListType(currentList, currentView)].badgeLabel}
-                              </span>
-                            </button>
-                          </>
-                        )}
-
-                        {(onExportIcs || onExportPdf || onOpenIntegrations) && (
-                          <>
-                            <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '6px 0' }} />
-                            {onOpenIntegrations && (
-                              <button
-                                type="button"
-                                className="ios-dropdown-item"
-                                onClick={() => {
-                                  HapticService.selection();
-                                  setIsMenuOpen(false);
-                                  onOpenIntegrations();
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, fontSize: '0.95rem' }}
-                              >
-                                <Share2 size={16} color="var(--accent-purple, #af52de)" />
-                                <span>Vincular e Integraciones...</span>
-                              </button>
-                            )}
-                            {onExportIcs && (
-                              <button
-                                type="button"
-                                className="ios-dropdown-item"
-                                onClick={() => {
-                                  HapticService.selection();
-                                  setIsMenuOpen(false);
-                                  onExportIcs();
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, fontSize: '0.95rem' }}
-                              >
-                                <Calendar size={16} color="var(--accent-primary)" />
-                                <span>Exportar a iCalendar (.ics)</span>
-                              </button>
-                            )}
-                            {onExportPdf && (
-                              <button
-                                type="button"
-                                className="ios-dropdown-item"
-                                onClick={() => {
-                                  HapticService.selection();
-                                  setIsMenuOpen(false);
-                                  onExportPdf();
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, fontSize: '0.95rem' }}
-                              >
-                                <Printer size={16} color="#ff9500" />
-                                <span>Imprimir / Exportar a PDF</span>
-                              </button>
-                            )}
-                          </>
-                        )}
+                        {menu}
 
                         <button
                           type="button"
@@ -768,273 +481,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                       onClick={(e) => e.stopPropagation()}
                       onWheel={(e) => e.stopPropagation()}
                     >
-                      {isListView && (
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => { HapticService.selection(); setIsMenuOpen(false); onAddSection(); }}
-                          style={{ display: 'flex', alignItems: 'center', gap: 10 }}
-                          aria-label="Añadir sección de raíz"
-                        >
-                          <FolderPlus size={15} color="var(--accent-primary)" />
-                          <span style={{ whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>Nueva sección</span>
-                        </button>
-                      )}
-                      {onStartSequence && !showProminentStartButton && (
-                        <>
-                          <button
-                            className="ios-dropdown-item"
-                            onClick={() => {
-                              HapticService.selection();
-                              setIsMenuOpen(false);
-                              onStartSequence();
-                            }}
-                            style={{ display: 'flex', alignItems: 'center', gap: 10 }}
-                          >
-                            <Play size={14} color={listAccentColor} fill={listAccentColor} />
-                            <span style={{ whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>Empezar lista</span>
-                          </button>
-                          <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
-                        </>
-                      )}
-
-                      <button
-                        className="ios-dropdown-item"
-                        onClick={() => { toggleShowCompleted(); setIsMenuOpen(false); }}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <Check
-                            size={15}
-                            color="var(--accent-primary)"
-                            style={{ opacity: resolvedShowCompleted ? 1 : 0, transition: 'opacity 0.15s ease' }}
-                          />
-                          <span>{resolvedShowCompleted ? 'Ocultar completados' : 'Mostrar completados'}</span>
-                        </div>
-                        {completedCount !== undefined && completedCount > 0 && (
-                          <span style={{
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
-                            color: 'var(--text-tertiary)',
-                            background: 'var(--bg-hover, rgba(0,0,0,0.05))',
-                            padding: '1.5px 7px',
-                            borderRadius: 999,
-                            fontVariantNumeric: 'tabular-nums'
-                          }}>
-                            {completedCount}
-                          </span>
-                        )}
-                      </button>
-                      {isGymList && toggleShowRest && (
-                        <button
-                          className="ios-dropdown-item"
-                          onClick={() => { toggleShowRest(); setIsMenuOpen(false); }}
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <Check
-                              size={15}
-                              color="var(--accent-primary)"
-                              style={{ opacity: resolvedShowRest ? 1 : 0, transition: 'opacity 0.15s ease' }}
-                            />
-                            <span>{resolvedShowRest ? 'Ocultar descansos' : 'Mostrar descansos'}</span>
-                          </div>
-                        </button>
-                      )}
-                      {isGymList && onOpenGymRoutineModal && (
-                        <button
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => {
-                            HapticService.selection();
-                            setIsMenuOpen(false);
-                            onOpenGymRoutineModal();
-                          }}
-                          style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}
-                        >
-                          <Dumbbell size={15} color="var(--accent-orange, #ff9500)" />
-                          <span>Gestionar rutina y split...</span>
-                        </button>
-                      )}
-
-                      <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
-
-                      <div style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-tertiary)', }}>
-                        Ordenar por
-                      </div>
-
-                      <button
-                        className="ios-dropdown-item"
-                        onClick={() => { HapticService.selection(); setSortBy('manual'); setIsMenuOpen(false); }}
-                        style={{ justifyContent: 'space-between' }}
-                      >
-                        <span>Mi orden</span>
-                        {sortBy === 'manual' && <Check size={14} color="var(--accent-primary)" />}
-                      </button>
-
-                      <button
-                        className="ios-dropdown-item"
-                        onClick={() => { HapticService.selection(); setSortBy('dueDate'); setIsMenuOpen(false); }}
-                        style={{ justifyContent: 'space-between' }}
-                      >
-                        <span>Fecha de vencimiento</span>
-                        {sortBy === 'dueDate' && <Check size={14} color="var(--accent-primary)" />}
-                      </button>
-
-                      <button
-                        className="ios-dropdown-item"
-                        onClick={() => { HapticService.selection(); setSortBy('priority'); setIsMenuOpen(false); }}
-                        style={{ justifyContent: 'space-between' }}
-                      >
-                        <span>Prioridad</span>
-                        {sortBy === 'priority' && <Check size={14} color="var(--accent-primary)" />}
-                      </button>
-
-                      <button
-                        className="ios-dropdown-item"
-                        onClick={() => { HapticService.selection(); setSortBy('title'); setIsMenuOpen(false); }}
-                        style={{ justifyContent: 'space-between' }}
-                      >
-                        <span>Título (A-Z)</span>
-                        {sortBy === 'title' && <Check size={14} color="var(--accent-primary)" />}
-                      </button>
-
-                      <button
-                        className="ios-dropdown-item"
-                        onClick={() => { HapticService.selection(); setSortBy('createdAt'); setIsMenuOpen(false); }}
-                        style={{ justifyContent: 'space-between' }}
-                      >
-                        <span>Fecha de creación</span>
-                        {sortBy === 'createdAt' && <Check size={14} color="var(--accent-primary)" />}
-                      </button>
-
-                      {isListView && currentList && (
-                        <>
-                          <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
-                          <button
-                            className="ios-dropdown-item"
-                            onClick={() => { updateList(currentList.id, { isFinancial: !currentList.isFinancial }); setIsMenuOpen(false); }}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <Check size={14} color="var(--accent-primary)" style={{ opacity: currentList.isFinancial ? 1 : 0 }} />
-                              <span style={{ whiteSpace: 'nowrap' }}>Modo financiero</span>
-                            </div>
-                          </button>
-                          <button
-                            className="ios-dropdown-item"
-                            onClick={() => {
-                              const nextVal = currentList.autoEstimateDuration === false ? true : false;
-                              updateList(currentList.id, { autoEstimateDuration: nextVal });
-                              setIsMenuOpen(false);
-                            }}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <Check size={14} color="var(--accent-primary)" style={{ opacity: currentList.autoEstimateDuration !== false ? 1 : 0 }} />
-                              <span style={{ whiteSpace: 'nowrap' }}>Estimar duración automática</span>
-                            </div>
-                          </button>
-                          <button
-                            className="ios-dropdown-item"
-                            onClick={() => { setIsListConfigOpen(true); setIsMenuOpen(false); }}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <Settings size={15} color="var(--text-secondary)" />
-                              <span style={{ whiteSpace: 'nowrap' }}>Personalizar lista</span>
-                            </div>
-                            <span style={{
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: LIST_TYPE_CONFIG[getListType(currentList, currentView)].color,
-                              background: 'var(--bg-hover, rgba(0,0,0,0.04))',
-                              padding: '1px 6px',
-                              borderRadius: 6
-                            }}>
-                              {LIST_TYPE_CONFIG[getListType(currentList, currentView)].badgeLabel}
-                            </span>
-                          </button>
-                        </>
-                      )}
-
-                      {canSkipView && onToggleSkipView && (
-                        <>
-                          <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
-                          <button
-                            type="button"
-                            className="ios-dropdown-item"
-                            onClick={() => {
-                              HapticService.impact('medium');
-                              setIsMenuOpen(false);
-                              onToggleSkipView();
-                            }}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              {allViewSkipped ? (
-                                <>
-                                  <RotateCcw size={15} color="#FF9500" />
-                                  <span style={{ color: '#FF9500' }}>Deshacer omisión de {viewSkipLabel || 'la lista'}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <SkipForward size={15} color="#FF9500" />
-                                  <span>Omitir pendientes de {viewSkipLabel || 'este período'}</span>
-                                </>
-                              )}
-                            </div>
-                          </button>
-                        </>
-                      )}
-
-                      {(onExportIcs || onExportPdf || onOpenIntegrations) && (
-                        <>
-                          <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
-                          {onOpenIntegrations && (
-                            <button
-                              className="ios-dropdown-item"
-                              onClick={() => {
-                                HapticService.selection();
-                                setIsMenuOpen(false);
-                                onOpenIntegrations();
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}
-                            >
-                              <Share2 size={14} color="var(--accent-purple, #af52de)" />
-                              <span style={{ whiteSpace: 'nowrap' }}>Vincular e Integraciones...</span>
-                            </button>
-                          )}
-                          {onExportIcs && (
-                            <button
-                              className="ios-dropdown-item"
-                              onClick={() => {
-                                HapticService.selection();
-                                setIsMenuOpen(false);
-                                onExportIcs();
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}
-                            >
-                              <Calendar size={14} color="var(--accent-primary)" />
-                              <span style={{ whiteSpace: 'nowrap' }}>Exportar a iCalendar (.ics)</span>
-                            </button>
-                          )}
-                          {onExportPdf && (
-                            <button
-                              className="ios-dropdown-item"
-                              onClick={() => {
-                                HapticService.selection();
-                                setIsMenuOpen(false);
-                                onExportPdf();
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}
-                            >
-                              <Printer size={14} color="#ff9500" />
-                              <span style={{ whiteSpace: 'nowrap' }}>Imprimir / Exportar a PDF</span>
-                            </button>
-                          )}
-                        </>
-                      )}
+                      {menu}
                     </motion.div>
                   </>
                 )}
