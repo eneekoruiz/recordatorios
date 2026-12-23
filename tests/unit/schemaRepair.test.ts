@@ -15,16 +15,16 @@ function fakePrisma(present: string[]) {
 }
 
 describe('late tables created at startup', () => {
-  it('does nothing when both tables exist', async () => {
-    const prisma = fakePrisma(['CustomExercise', 'UserBackupSnapshot']);
+  it('does nothing when every table exists', async () => {
+    const prisma = fakePrisma(['CustomExercise', 'UserBackupSnapshot', 'JournalEntry']);
     expect(await repairLateTables(prisma as any)).toEqual([]);
     expect(prisma.executed).toHaveLength(0);
   });
 
-  it('creates only the missing table, with idempotent statements', async () => {
+  it('creates only the missing tables, with idempotent statements', async () => {
     const prisma = fakePrisma(['CustomExercise']);
-    expect(await repairLateTables(prisma as any)).toEqual(['UserBackupSnapshot']);
-    expect(prisma.executed).toEqual(LATE_TABLES.UserBackupSnapshot);
+    expect(await repairLateTables(prisma as any)).toEqual(['UserBackupSnapshot', 'JournalEntry']);
+    expect(prisma.executed).toEqual([...LATE_TABLES.UserBackupSnapshot, ...LATE_TABLES.JournalEntry]);
     for (const sql of prisma.executed) {
       expect(sql).toMatch(/IF NOT EXISTS/);
     }

@@ -1,9 +1,12 @@
 import crypto from 'node:crypto';
-import { scopedId, toClientPayload } from '../syncUtils.js';
+import { MAX_JOURNAL_BATCH, saveJournalEntries, toClientEntry } from '../routes/journal.js';
+import { isMissingTableError, scopedId, toClientPayload } from '../syncUtils.js';
 
 const SETTINGS_LIST_PREFIX = 'user_preferences_';
 const MAX_REGULAR_SNAPSHOTS = 14; // daily + manual
 const MAX_GUARD_SNAPSHOTS = 10;   // pre_mass_delete + pre_restore + pre_cleanup
+// Del diario se copia lo que él apunta a mano; lo hablado con Helen son miles de frases y no cabe en cada copia.
+const JOURNAL_KINDS = ['body', 'mood'];
 
 export type BackupReason = 'daily' | 'manual' | 'pre_mass_delete' | 'pre_restore' | 'pre_cleanup';
 
@@ -27,6 +30,7 @@ export interface BackupSnapshotPayload {
   listSections: any[];
   cycles: any[];
   customExercises: any[];
+  journal: any[];
 }
 
 export function isBackupTableMissingError(err: unknown): boolean {
@@ -58,12 +62,16 @@ async function readActiveUserState(prisma: any, userId: string): Promise<Omit<Ba
     }
   };
 
-  const [taskRows, listRows, sectionRows, cycleRows, exerciseRows] = await Promise.all([
+  const [taskRows, listRows, sectionRows, cycleRows, exerciseRows, journalRows] = await Promise.all([
     prisma.task.findMany({ where: { userId, deletedAt: null } }),
     prisma.list.findMany({ where: { userId, deletedAt: null } }),
     prisma.listSection.findMany({ where: { userId, deletedAt: null } }),
     prisma.cycle.findMany({ where: { userId, deletedAt: null } }),
     safeCustomEx(),
+    prisma.journalEntry.findMany({ where: { userId, deletedAt: null, kind: { in: JOURNAL_KINDS } } }).catch((err: unknown) => {
+      if (isMissingTableError(err)) return [];
+      throw err;
+    }),
   ]);
 
   const tasks = taskRows.map((r: any) => toClientPayload(userId, r));
@@ -71,8 +79,9 @@ async function readActiveUserState(prisma: any, userId: string): Promise<Omit<Ba
   const listSections = sectionRows.map((r: any) => toClientPayload(userId, r));
   const cycles = cycleRows.map((r: any) => toClientPayload(userId, r));
   const customExercises = exerciseRows.map((r: any) => toClientPayload(userId, r));
+  const journal = journalRows.map((r: any) => toClientEntry(userId, r));
 
-  return { tasks, lists, listSections, cycles, customExercises };
+  return { tasks, lists, listSections, cycles, customExercises, journal };
 }
 
 async function pruneOldSnapshots(prisma: any, userId: string) {
@@ -122,6 +131,7 @@ export async function createUserBackupSnapshot(
       listSections: [...state.listSections].sort((a, b) => String(a.id).localeCompare(String(b.id))),
       cycles: [...state.cycles].sort((a, b) => String(a.id).localeCompare(String(b.id))),
       customExercises: [...state.customExercises].sort((a, b) => String(a.id).localeCompare(String(b.id))),
+      journal: [...state.journal].sort((a, b) => String(a.id).localeCompare(String(b.id))),
     };
     const contentHash = stableHash(digestInput);
 
@@ -243,6 +253,7 @@ export async function restoreUserBackupSnapshot(
   restoredLists: number;
   restoredSections: number;
   restoredCycles: number;
+  restoredJournal: number;
   preRestoreBackupId: string | null;
 }> {
   const target = await getUserBackupById(prisma, userId, snapshotId);
@@ -322,11 +333,27 @@ export async function restoreUserBackupSnapshot(
   const restoredSections = await restoreCollection(prisma.listSection, snap.listSections || []);
   const restoredTasks = await restoreCollection(prisma.task, snap.tasks || []);
 
+  // Peso y ánimo (las copias de antes no lo llevan). Con la fecha de ahora, ganan a la marca de borrado; sumando,
+  // el día que ya tiene su medida o su ánimo se queda como está.
+  let restoredJournal = 0;
+  if (snap.journal?.length) {
+    const dayOf = (entry: any) => `${entry.kind}:${entry.data?.date ?? entry.id}`;
+    const activeRows = await prisma.journalEntry.findMany({ where: { userId, deletedAt: null, kind: { in: JOURNAL_KINDS } } });
+    const activeDays = new Set(activeRows.map((row: any) => dayOf(toClientEntry(userId, row))));
+    const entries = snap.journal
+      .filter((entry) => mode === 'replace' || !activeDays.has(dayOf(entry)))
+      .map((entry) => ({ ...entry, at: new Date(entry.at), updatedAt: new Date(nowIso), deleted: false }));
+    for (let i = 0; i < entries.length; i += MAX_JOURNAL_BATCH) {
+      restoredJournal += (await saveJournalEntries(prisma, userId, entries.slice(i, i + MAX_JOURNAL_BATCH))).saved;
+    }
+  }
+
   return {
     restoredTasks,
     restoredLists,
     restoredSections,
     restoredCycles,
+    restoredJournal,
     preRestoreBackupId: pre.snapshot?.id ?? null,
   };
 }

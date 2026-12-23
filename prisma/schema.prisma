@@ -22,6 +22,7 @@ model User {
   channelLinks      ChannelLink[]
   customExercises   CustomExercise[]
   backupSnapshots   UserBackupSnapshot[]
+  journalEntries    JournalEntry[]
   createdAt         DateTime      @default(now())
 }
 
@@ -181,4 +182,26 @@ model UserBackupSnapshot {
 
   @@index([userId, createdAt])
   @@index([userId, reason, createdAt])
+}
+
+// Diario: lo que va con fecha y no es una tarea (peso y medidas, ánimo, lo hablado con Helen…).
+// `updatedAt` lo pone quien escribe (gana la más reciente) y `savedAt`, el servidor al guardarla: así un
+// dispositivo que estuvo sin conexión no deja nada sin repartir a los demás.
+model JournalEntry {
+  id        String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  at        DateTime
+  text      String    @default("")
+  search    String    @default("")
+  data      Json      @default("{}")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime
+  savedAt   DateTime
+  deletedAt DateTime?
+
+  @@index([userId, kind, at])
+  @@index([userId, at])
+  @@index([userId, savedAt])
 }

@@ -10,6 +10,7 @@ import { createHelenRouter } from './routes/helen.js';
 import { createAutomationsRouter } from './routes/automations.js';
 import { createExercisesRouter } from './routes/exercises.js';
 import { createBackupsRouter } from './routes/backups.js';
+import { createJournalRouter } from './routes/journal.js';
 
 import crypto from 'node:crypto';
 import net from 'node:net';
@@ -410,8 +411,11 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
   app.use('/api', createBackupsRouter(context));
   app.use('/', createBackupsRouter(context));
 
+  app.use('/api', createJournalRouter(context));
+  app.use('/', createJournalRouter(context));
+
   // --- 404 y errores en JSON (nunca HTML ni trazas) ---
-  app.use(['/api', '/auth', '/sync', '/share', '/mcp', '/automations', '/exercises', '/backups'], (req: express.Request, res: express.Response) => res.status(404).json({ error: 'Ruta no encontrada' }));
+  app.use(['/api', '/auth', '/sync', '/share', '/mcp', '/automations', '/exercises', '/backups', '/journal'], (req: express.Request, res: express.Response) => res.status(404).json({ error: 'Ruta no encontrada' }));
 
   // eslint-disable-next-line no-unused-vars
   app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction): void => {
