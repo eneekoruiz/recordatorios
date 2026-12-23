@@ -1,3 +1,4 @@
+import '../utils/embed'; // con el almacenamiento bloqueado (dentro de un marco), antes de leerlo
 /**
  * HapticService.ts
  * Proporciona respuesta háptica táctil tipo Apple Taptic Engine

@@ -29,6 +29,7 @@ import { confirmDialog } from '../../ui/confirmDialog';
 import { PushService, type PushStatus } from '../../../services/PushService';
 import { usePromptStore } from '../../../store/usePromptStore';
 import { useModalFocus } from '../../../hooks/useModalFocus';
+import { insideHelen } from '../../../utils/embed';
 
 interface UserProfileDropdownProps {
   isOpen: boolean;
@@ -332,20 +333,22 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
             </span>
           </button>
         )}
-        <button
-          className="ios-dropdown-item"
-          onClick={(e) => {
-            e.stopPropagation();
-            localStorage.removeItem('pwa_prompt_dismissed');
-            window.dispatchEvent(new Event('open-install-modal'));
-            onClose();
-          }}
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', cursor: 'pointer' }} type="button"
-        >
-          <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Download size={16} /> Instalar como app
-          </span>
-        </button>
+        {!insideHelen && (
+          <button
+            className="ios-dropdown-item"
+            onClick={(e) => {
+              e.stopPropagation();
+              localStorage.removeItem('pwa_prompt_dismissed');
+              window.dispatchEvent(new Event('open-install-modal'));
+              onClose();
+            }}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', cursor: 'pointer' }} type="button"
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <Download size={16} /> Instalar como app
+            </span>
+          </button>
+        )}
         <details className="context-details account-preferences"><summary>Preferencias de este dispositivo <span aria-hidden="true">›</span></summary><button
                         className="ios-dropdown-item"
                         onClick={(e) => { e.stopPropagation(); HapticService.selection(); const next = SoundService.toggleSound(); setSoundEnabled(next); }}

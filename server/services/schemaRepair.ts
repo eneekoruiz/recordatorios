@@ -1,12 +1,13 @@
 /**
- * Two tables shipped after the production database was last migrated:
- * CustomExercise and UserBackupSnapshot. Until `prisma migrate deploy` runs
- * there, custom exercises and cloud backups fail with "table does not exist".
+ * Three tables shipped after the production database was last migrated:
+ * CustomExercise, UserBackupSnapshot and JournalEntry. Until `prisma migrate
+ * deploy` runs there, custom exercises, cloud backups and the journal fail
+ * with "table does not exist".
  *
- * At startup the server checks that both tables exist and, if one is missing,
+ * At startup the server checks that they all exist and, if one is missing,
  * creates it with the same SQL as its migration. Every statement is idempotent
  * (IF NOT EXISTS / a guarded constraint), so running `migrate deploy` later is
- * still safe. When both tables exist this costs one cheap catalog query.
+ * still safe. When nothing is missing this costs one cheap catalog query.
  */
 
 type RawClient = {
@@ -63,6 +64,32 @@ export const LATE_TABLES: Record<string, string[]> = {
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'UserBackupSnapshot_userId_fkey') THEN
         ALTER TABLE "UserBackupSnapshot" ADD CONSTRAINT "UserBackupSnapshot_userId_fkey"
+          FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+      END IF;
+    END $$`,
+  ],
+  JournalEntry: [
+    `CREATE TABLE IF NOT EXISTS "JournalEntry" (
+      "id" TEXT NOT NULL,
+      "userId" TEXT NOT NULL,
+      "kind" TEXT NOT NULL,
+      "at" TIMESTAMP(3) NOT NULL,
+      "text" TEXT NOT NULL DEFAULT '',
+      "search" TEXT NOT NULL DEFAULT '',
+      "data" JSONB NOT NULL DEFAULT '{}',
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL,
+      "savedAt" TIMESTAMP(3) NOT NULL,
+      "deletedAt" TIMESTAMP(3),
+      CONSTRAINT "JournalEntry_pkey" PRIMARY KEY ("id")
+    )`,
+    `CREATE INDEX IF NOT EXISTS "JournalEntry_userId_kind_at_idx" ON "JournalEntry"("userId", "kind", "at")`,
+    `CREATE INDEX IF NOT EXISTS "JournalEntry_userId_at_idx" ON "JournalEntry"("userId", "at")`,
+    `CREATE INDEX IF NOT EXISTS "JournalEntry_userId_savedAt_idx" ON "JournalEntry"("userId", "savedAt")`,
+    `DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'JournalEntry_userId_fkey') THEN
+        ALTER TABLE "JournalEntry" ADD CONSTRAINT "JournalEntry_userId_fkey"
           FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
       END IF;
     END $$`,

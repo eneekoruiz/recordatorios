@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { resetLinkBase } from '../app.js';
 import type { AppContext } from '../context.js';
@@ -321,6 +322,46 @@ export function createAuthRouter(context: AppContext) {
     } catch (error: any) {
       console.error('Security status error:', error);
       res.status(500).json({ error: 'No se pudo consultar la seguridad de la cuenta.' });
+    }
+  });
+
+  // Pase para abrir la app dentro de Helen sin volver a entrar. Helen guarda la sesión en su servidor y no debe
+  // mandarla al navegador: pide un pase de 60 s que solo sirve para canjearlo aquí (con `purpose`, authenticateToken
+  // lo rechaza como sesión en cualquier otra ruta).
+  const handoffLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiadas peticiones. Espera un momento.' } });
+  router.post('/auth/handoff', handoffLimiter, authIpLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
+    const secret = requireSecret(res);
+    if (!secret) return;
+    try {
+      const user = await loadAccount(req.user!.id);
+      if (!user) return res.status(401).json({ error: 'Sesión no válida.' });
+      const sv = getSecurity(user.preferences).sessionVersion || 0;
+      res.json({ code: jwt.sign({ sub: user.id, sv, purpose: 'handoff' }, secret, { expiresIn: '60s', algorithm: 'HS256' }) });
+    } catch (error: any) {
+      console.error('Handoff error:', error);
+      res.status(500).json({ error: 'No se pudo preparar el pase.' });
+    }
+  });
+
+  router.post('/auth/handoff/redeem', handoffLimiter, authIpLimiter, async (req: express.Request, res: express.Response) => {
+    const secret = requireSecret(res);
+    if (!secret) return;
+    const invalidPass = () => res.status(401).json({ error: 'El pase no es válido o ha caducado. Entra con tu cuenta.' });
+    let pass;
+    try {
+      pass = jwt.verify(typeof req.body?.code === 'string' ? req.body.code : '', secret, { algorithms: ['HS256'] });
+    } catch {
+      return invalidPass();
+    }
+    if (typeof pass === 'string' || pass.purpose !== 'handoff' || !pass.sub) return invalidPass();
+    try {
+      const user = await loadAccount(String(pass.sub));
+      // Cambiar la contraseña o cerrar todas las sesiones también anula los pases pendientes.
+      if (!user || pass.sv !== (getSecurity(user.preferences).sessionVersion || 0)) return invalidPass();
+      res.json(sessionResponse(user, secret));
+    } catch (error: any) {
+      console.error('Handoff redeem error:', error);
+      res.status(500).json({ error: 'No se pudo entrar con el pase.' });
     }
   });
 

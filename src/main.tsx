@@ -1,3 +1,4 @@
+import './utils/embed.ts'
 import { StrictMode } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { createRoot } from 'react-dom/client'

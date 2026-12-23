@@ -74,6 +74,7 @@ import { downloadIcsFile } from '../../utils/icsExporter';
 import { exportReportToPdf } from '../../utils/pdfExport';
 import { parseTaskPrice } from '../../utils/format';
 import { createEdgeAutoScroll, findScrollableParent } from '../../utils/dragDrop';
+import { insideHelen } from '../../utils/embed';
 import { ROOM_ANY_FREQUENCY_PREFIX, roomSectionId } from '../../utils/limpiezaRooms';
 import { resolveTaskMovePatch, encodeVirtualDropTarget, decodeVirtualDropTarget } from '../../utils/taskMove';
 import { getTrainingDayPlan, orderTrainingSession, type TrainingDayStatus } from '../../utils/trainingDays';
@@ -475,6 +476,7 @@ const CORE_CYCLES = [
     : null;
   const isEmergencyModalOpen = Boolean(
     !isDailyGreetingOpen &&
+    !insideHelen &&
     emergencyEval &&
     emergencyEval.shouldShowPopup &&
     !isEmergencyActive &&
