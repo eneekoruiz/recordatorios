@@ -4,7 +4,12 @@ export interface MoodEntry {
   label: string;
   factors: string[];
   loggedAt: string;
+  /** Energía (1 a 5) y nota del registro del día: viajan con el ánimo a los demás dispositivos. */
+  energy?: number;
+  note?: string;
 }
+
+export const MOOD_STORAGE_KEY = 'recordatorios_mood_entries';
 
 export function getTodayKey(): string {
   const d = new Date();
@@ -16,7 +21,7 @@ export function getTodayKey(): string {
 
 export function loadMoodEntries(): Record<string, MoodEntry> {
   try {
-    const raw = localStorage.getItem('recordatorios_mood_entries');
+    const raw = localStorage.getItem(MOOD_STORAGE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -27,7 +32,7 @@ export function saveMoodEntry(entry: MoodEntry): void {
   try {
     const all = loadMoodEntries();
     all[entry.date] = entry;
-    localStorage.setItem('recordatorios_mood_entries', JSON.stringify(all));
+    localStorage.setItem(MOOD_STORAGE_KEY, JSON.stringify(all));
     window.dispatchEvent(new CustomEvent('mood-entry-saved', { detail: entry }));
   } catch {
     // storage not available

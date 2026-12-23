@@ -24,6 +24,10 @@ Dispositivo (PWA)                                   Servidor (Express · Vercel)
 3. **Conflictos:** Last-Write-Wins por `version` y, a igualdad, por `updated_at`, tanto en el cliente como en el servidor. Si el servidor tiene una versión más nueva, rechaza la entrante y la devuelve en `stale` para que el cliente la adopte.
 4. **Disparadores:** cambios locales (debounce de 1 s), cada 30 s con la pestaña visible, al recuperar la conexión o el foco, y eventos SSE cuando el servidor es persistente (en Vercel el canal responde 204 y el cliente se queda con el sondeo).
 
+### Diario
+
+`JournalEntry` guarda lo que va con fecha y no es una tarea: peso y medidas (`body`), ánimo (`mood`) y lo hablado con Helen (`talk`). `GET` y `POST /api/journal` (`server/routes/journal.ts`): gana la entrada de `updatedAt` más reciente, `q` busca sin acentos y `since` reparte por `savedAt`, la hora en que llegó al servidor. En el dispositivo, peso y ánimo siguen en `localStorage` y `src/sync/journalSync.ts` los sube y baja al abrir, al volver y al apuntar algo.
+
 ### Aislamiento entre cuentas
 
 Los IDs los genera el cliente y algunos son fijos (`compras`, `caducidades`, `cycle_day`…). En base de datos la clave primaria es `${userId}:${clientId}`, de modo que dos cuentas nunca comparten fila; hacia el cliente siempre se devuelve el ID original. Las filas antiguas con ID sin prefijo se siguen leyendo y actualizando si pertenecen al usuario.
@@ -35,6 +39,7 @@ Los IDs los genera el cliente y algunos son fijos (`compras`, `caducidades`, `cy
 - Cada token lleva una huella del hash de la contraseña (`pv`): al cambiarla o restablecerla, el resto de sesiones deja de valer y la actual recibe un token nuevo.
 - Recuperación de contraseña con enlace firmado de 30 minutos y un solo uso (firmado con el hash actual de la contraseña), enviado por email mediante Resend.
 - Límite de intentos por IP y por email en login y recuperación (en memoria, *best-effort* en serverless).
+- Pase para Helen: `POST /api/auth/handoff` da a quien tiene sesión un JWT de 60 s (`purpose: 'handoff'`, no vale como sesión) y `POST /api/auth/handoff/redeem` lo canjea. Helen abre `/?en=helen#pase=…&ir=…` en un marco: `src/utils/embed.ts` quita el fragmento de la dirección, `src/sync/helenPass.ts` entra y lleva al destino, y sin almacenamiento la app sigue en memoria. Solo pueden enmarcarla los orígenes de `frame-ancestors` (`vercel.json`).
 - Si la sesión caduca, la app pide volver a entrar pero conserva los cambios locales; si entra otra cuenta en el mismo dispositivo, se limpian los datos de la anterior.
 
 ## Avisos y calendario
