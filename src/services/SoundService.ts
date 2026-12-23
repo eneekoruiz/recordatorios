@@ -1,3 +1,4 @@
+import '../utils/embed'; // con el almacenamiento bloqueado (dentro de un marco), antes de leerlo
 import { HapticService } from './HapticService';
 
 class SoundServiceClass {
