@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { resetLinkBase } from '../app.js';
 import type { AppContext } from '../context.js';
@@ -327,7 +328,8 @@ export function createAuthRouter(context: AppContext) {
   // Pase para abrir la app dentro de Helen sin volver a entrar. Helen guarda la sesión en su servidor y no debe
   // mandarla al navegador: pide un pase de 60 s que solo sirve para canjearlo aquí (con `purpose`, authenticateToken
   // lo rechaza como sesión en cualquier otra ruta).
-  router.post('/auth/handoff', authRateLimit, authIpLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
+  const handoffLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiadas peticiones. Espera un momento.' } });
+  router.post('/auth/handoff', handoffLimiter, authIpLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
     const secret = requireSecret(res);
     if (!secret) return;
     try {
@@ -341,7 +343,7 @@ export function createAuthRouter(context: AppContext) {
     }
   });
 
-  router.post('/auth/handoff/redeem', authRateLimit, authIpLimiter, async (req: express.Request, res: express.Response) => {
+  router.post('/auth/handoff/redeem', handoffLimiter, authIpLimiter, async (req: express.Request, res: express.Response) => {
     const secret = requireSecret(res);
     if (!secret) return;
     const invalidPass = () => res.status(401).json({ error: 'El pase no es válido o ha caducado. Entra con tu cuenta.' });

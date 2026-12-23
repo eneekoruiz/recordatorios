@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import { clientIdOf, isMissingTableError, MAX_ID_LENGTH, scopedId } from '../syncUtils.js';
@@ -14,7 +15,7 @@ const MAX_DATA_BYTES = 8 * 1024;
 const MAX_ENTRIES_PER_USER = 100_000;
 
 const KIND = '[a-z-]{1,30}';
-const when = z.union([z.string().min(1).max(40), z.number()]).pipe(z.coerce.date().min(new Date('1900-01-01')).max(new Date('9999-12-31')));
+const when = z.union([z.string().min(1).max(40), z.number()]).transform((value) => new Date(value)).pipe(z.date().min(new Date('1900-01-01')).max(new Date('9999-12-31')));
 
 const entrySchema = z.object({
   id: z.string().min(1).max(MAX_ID_LENGTH),
@@ -108,9 +109,11 @@ export async function saveJournalEntries(prisma: any, userId: string, incoming: 
 
 export function createJournalRouter(context: AppContext) {
   const router = express.Router();
-  const { prisma, authenticateToken, apiLimiter } = context;
+  const { prisma, authenticateToken } = context;
+  // Aparte del resto de la API: subir un historial entero no gasta lo que necesita la sincronización.
+  const journalLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiadas peticiones. Espera un momento.' } });
 
-  router.post('/journal', apiLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
+  router.post('/journal', journalLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
     const parsed = batchSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: `Entradas del diario no válidas (${parsed.error.issues[0]?.path.join('.') || 'entries'}).` });
     try {
@@ -122,7 +125,7 @@ export function createJournalRouter(context: AppContext) {
     }
   });
 
-  router.get('/journal', apiLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
+  router.get('/journal', journalLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
     const parsed = querySchema.safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ error: `Consulta del diario no válida (${parsed.error.issues[0]?.path.join('.')}).` });
     const userId = req.user!.id;
