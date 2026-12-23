@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
+import { insideHelen } from '../../utils/embed';
 
 export const AppUpdateBanner: React.FC = () => {
   const [hasUpdate, setHasUpdate] = useState(false);
@@ -42,7 +43,8 @@ export const AppUpdateBanner: React.FC = () => {
     const onControllerChange = () => {
       const hadController = Boolean(previousController);
       previousController = navigator.serviceWorker.controller;
-      if (hadController && previousController && !refreshing) {
+      // Dentro de Helen se abre a ratos: recargarla le sacaría de donde está, y la versión nueva entra la próxima vez.
+      if (hadController && previousController && !refreshing && !insideHelen) {
         refreshing = true;
         window.location.reload();
       }

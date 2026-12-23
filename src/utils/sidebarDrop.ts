@@ -31,7 +31,7 @@ export function handleSidebarTaskDrop(taskId: string, dropType: SidebarDropType,
       return true;
     }
     const targetList = store.lists.find((l) => l.id === dropId);
-    if (!targetList || targetList.isFolder) return false;
+    if (!targetList || targetList.isFolder || targetList.smartFilter) return false;
     store.moveTaskToDestination(taskId, { listId: targetList.id, sectionId: null });
     HapticService.notification('success');
     if (typeof window !== 'undefined') {

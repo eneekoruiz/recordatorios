@@ -3,12 +3,12 @@ import { safeGetJSON, safeSetJSON } from '../../utils/safeStorage';
 import { useTaskGrouping } from '../../hooks/useTaskGrouping';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import { Plus, User, Users, PartyPopper, UtensilsCrossed, ShowerHead, BedDouble, DoorOpen, Flower2, House, Wind, Sparkles } from 'lucide-react';
+import { Hash, Plus, User, Users, PartyPopper, UtensilsCrossed, ShowerHead, BedDouble, DoorOpen, Flower2, House, Wind, Sparkles } from 'lucide-react';
 import { useAppStore, isTaskCompleted } from '../../store/useAppStore';
-import type { TaskItem } from '../../models/Task';
+import type { SmartFilter, TaskItem } from '../../models/Task';
 import { TaskCard } from '../tasks/TaskCard';
 import { ConfirmModal } from '../ui/ConfirmModal';
-import { getCycleIcon } from '../../constants/icons';
+import { getCycleIcon, getListIcon } from '../../constants/icons';
 import { ListConfigModal } from './ListConfigModal';
 import { SMART_LISTS } from '../../constants/smartLists';
 import { QuickAddBar } from '../ui/QuickAddBar';
@@ -43,7 +43,7 @@ import { GymRoutineHub, type GymHubDay } from '../gym/GymRoutineHub';
 import { GymDayPreview } from '../gym/GymDayPreview';
 import { GymOtherRoutinesSection } from '../gym/GymOtherRoutinesSection';
 import { QuickWeightPromptModal } from '../tasks/QuickWeightPromptModal';
-import { shouldPromptWeight, isSectionInGymSplit, switchGymRoutineSplit, type GymRoutineSplit } from '../../utils/gymExercises';
+import { withoutUnusedRoutines, shouldPromptWeight, isSectionInGymSplit, switchGymRoutineSplit, type GymRoutineSplit } from '../../utils/gymExercises';
 import { MainGlassHeader } from './main/MainGlassHeader';
 import { MainSectionHeader } from './main/MainSectionHeader';
 import { DeletedTaskToast } from './main/DeletedTaskToast';
@@ -61,6 +61,11 @@ import { smartSortTasks } from '../../utils/smartSort';
 import { confirmDialog } from '../ui/confirmDialog';
 import { deduplicateTaskList } from '../../utils/taskDeduplication';
 import { showUndoToast } from '../../utils/undoToast';
+import { duplicateList } from '../../utils/listActions';
+import { matchesSmartFilter } from '../../utils/listOptions';
+import { BoardView } from '../lists/BoardView';
+import { LIBRARY_COLUMNS, sectionColumns } from '../lists/boardColumns';
+import { GymWeek, ShoppingBudget } from '../lists/ListProgress';
 import { buildRoutineParts, buildMixParts, type RoutinePart } from '../../utils/routineBreakdown';
 import { calculateTasksDuration, calculateCompletedTasksDuration, getTaskDuration, type TasksDurationSummary } from '../../utils/taskDuration';
 import { getReservedFrequencyColor } from '../../constants/colors';
@@ -69,10 +74,11 @@ import { downloadIcsFile } from '../../utils/icsExporter';
 import { exportReportToPdf } from '../../utils/pdfExport';
 import { parseTaskPrice } from '../../utils/format';
 import { createEdgeAutoScroll, findScrollableParent } from '../../utils/dragDrop';
+import { insideHelen } from '../../utils/embed';
 import { ROOM_ANY_FREQUENCY_PREFIX, roomSectionId } from '../../utils/limpiezaRooms';
 import { resolveTaskMovePatch, encodeVirtualDropTarget, decodeVirtualDropTarget } from '../../utils/taskMove';
 import { getTrainingDayPlan, orderTrainingSession, type TrainingDayStatus } from '../../utils/trainingDays';
-import { listDomainRegistry, gimnasioModule } from '../../domain/listModules';
+import { listDomainRegistry, comprasModule, gimnasioModule } from '../../domain/listModules';
 import { evaluateEmergencyMotivation, getEffectiveEvaluationNow, readEmergencyPromptState, saveEmergencyPromptState } from '../../utils/emergencyPlan';
 import { EmergencyModeBanner } from './main/EmergencyModeBanner';
 import { EmergencyMotivationModal } from '../modals/EmergencyMotivationModal';
@@ -92,6 +98,7 @@ interface MainContentProps {
 type VirtualItemType = 
   | { type: 'page-header', isFirstInSection?: boolean, isLastInSection?: boolean, depth?: number }
   | { type: 'gym-active-header', currentSplit: GymRoutineSplit, activeGymSectionId: string | null, isFirstInSection?: boolean, isLastInSection?: boolean, depth?: number }
+  | { type: 'board', isFirstInSection?: boolean, isLastInSection?: boolean, depth?: number }
   | { type: 'gym-other-routines', isFirstInSection?: boolean, isLastInSection?: boolean, depth?: number }
   | {
       type: 'header',
@@ -380,9 +387,13 @@ const CORE_CYCLES = [
 ];
 
   // Determinar el contexto actual
-  const isSmartView = currentView.startsWith('smart_');
+  // Listas inteligentes propias y etiquetas: reúnen recordatorios de cualquier lista, como las de Apple.
+  const customSmartList = lists?.find(l => l.smartFilter && currentView === `list_${l.id}`);
+  const viewTag = currentView.startsWith('smart_tag_') ? currentView.slice('smart_tag_'.length) : undefined;
+  const viewFilter = useMemo<SmartFilter | undefined>(() => (viewTag ? { tags: [viewTag] } : customSmartList?.smartFilter), [viewTag, customSmartList?.smartFilter]);
+  const isSmartView = currentView.startsWith('smart_') || Boolean(customSmartList);
   const isCalendarView = currentView === 'smart_calendar';
-  const isListView = currentView.startsWith('list_') && !lists?.find(l => l.id === currentView.replace('list_', ''))?.isFolder;
+  const isListView = currentView.startsWith('list_') && !customSmartList && !lists?.find(l => l.id === currentView.replace('list_', ''))?.isFolder;
   const isFolderView = currentView.startsWith('folder_') || !!lists?.find(l => l.id === currentView.replace('list_', ''))?.isFolder;
   const currentList = lists?.find((l) => l.id === currentView.replace('list_', '').replace('folder_', ''));
   const isGymList = Boolean(checkIsGymList(currentView, currentList));
@@ -465,6 +476,7 @@ const CORE_CYCLES = [
     : null;
   const isEmergencyModalOpen = Boolean(
     !isDailyGreetingOpen &&
+    !insideHelen &&
     emergencyEval &&
     emergencyEval.shouldShowPopup &&
     !isEmergencyActive &&
@@ -660,7 +672,7 @@ const CORE_CYCLES = [
         });
         break;
       case 'smart_all':
-        filteredTasks = validTasks;
+        filteredTasks = withoutUnusedRoutines(validTasks, lists, listSections);
         break;
       case 'smart_flagged':
         filteredTasks = validTasks.filter(t => Boolean(t.flagged || (t.priority && t.priority !== 'none')));
@@ -679,6 +691,8 @@ const CORE_CYCLES = [
         });
         break;
       }
+      default:
+        if (viewFilter) filteredTasks = validTasks.filter(t => matchesSmartFilter(t, viewFilter));
     }
 
     const tasksToInclude = new Map<string, TaskItem>();
@@ -705,7 +719,7 @@ const CORE_CYCLES = [
       grouped[catId].push(task);
     });
     return grouped;
-  }, [currentView, tasks, periodReferenceDate]);
+  }, [currentView, tasks, periodReferenceDate, viewFilter, lists, listSections]);
 
   const groupedTasks = useTaskGrouping({
     currentView, isFolderView, isSmartView, isListView, getTasksForSmartView, getTasksByList, 
@@ -979,7 +993,8 @@ const CORE_CYCLES = [
       return Boolean(collapsed[category]);
     }
     // Subtareas y tareas incluidas de otras frecuencias empiezan desplegadas
-    if (category.startsWith('task_') || category.startsWith('incluidas_') || category.includes('__freq_')) {
+    // En la compra por pasillos hay que ver los productos, no los pasillos.
+    if (category.startsWith('task_') || category.startsWith('aisle_') || category.startsWith('incluidas_') || category.includes('__freq_')) {
       return false;
     }
     // En Qué he hecho (bitácora de vida), las personas y meses se muestran abiertos
@@ -1851,14 +1866,28 @@ const CORE_CYCLES = [
           }
         });
       } else {
-        const isGymViewActive = Boolean(
-          currentList?.id === 'gym-routine' ||
-          currentList?.id === 'gimnasio' ||
-          currentList?.name?.toLowerCase().includes('gimnasio') ||
-          currentList?.name?.toLowerCase().includes('gym')
-        );
+        const byAisles = currentList?.groupBy === 'aisles' && isShoppingList(currentView, currentList);
 
-        if (isGymViewActive && currentList?.gymViewMode === 'muscle_groups') {
+        if (currentList && currentList.layout === 'columns' && !isGymList) {
+          flat.push({ type: 'board' });
+        } else if (currentList && byAisles) {
+          const products = sortTasksByUserPreference(filterTasks(deduplicateTaskList(
+            allTasksArray.filter(t => !t.deleted_at && (t.categoryId || (t as any).category_id) === currentList.id)
+          )), sortBy);
+          const ids = new Set(products.map(t => t.id));
+          comprasModule.groupTasksForSpecialMode!(products.filter(t => !t.parentId || !ids.has(t.parentId))).forEach(({ spec, tasks: aisle }) => {
+            const key = `aisle_${spec.key}`;
+            if (isolatedSectionKey && isolatedSectionKey !== key) return;
+            const pending = aisle.filter(t => !isTaskCompleted(t)).map(t => t.id);
+            sectionTasksByKey[key] = aisle;
+            flat.push({ type: 'header', title: spec.label, category: key, color: spec.color, depth: 0, sectionTaskIds: pending, pendingCount: pending.length, totalCount: aisle.length });
+            if (isCatCollapsed(key)) return;
+            aisle.forEach(task => {
+              flat.push({ type: 'task', task, depth: 0 });
+              if (!isCatCollapsed(`task_${task.id}`)) products.filter(t => t.parentId === task.id).forEach(child => flat.push({ type: 'task', task: child, depth: 1 }));
+            });
+          });
+        } else if (isGymList && currentList?.gymViewMode === 'muscle_groups') {
           const allGymRaw = deduplicateTaskList(
             allTasksArray.filter(
               t => !t.deleted_at && !t.isRest && (t.categoryId || (t as any).category_id) === currentList.id
@@ -1911,12 +1940,7 @@ const CORE_CYCLES = [
         }
 
         // 2. Sections Hierarchy & Dynamic Cycle Sections
-        const isGym = Boolean(
-          currentList?.id === 'gym-routine' ||
-          currentList?.id === 'gimnasio' ||
-          currentList?.name?.toLowerCase().includes('gimnasio') ||
-          currentList?.name?.toLowerCase().includes('gym')
-        );
+        const isGym = isGymList;
         const currentSplit = ((currentList?.activeRoutineSplit as GymRoutineSplit) || 'torso_pierna_4d');
 
         const allListSections = (listSections || []).filter(s => s.listId === currentList?.id && !s.deleted_at);
@@ -2786,7 +2810,7 @@ const CORE_CYCLES = [
             }
           });
 
-          if (currentList && (currentList.id === 'gimnasio' || currentList.id === 'gym' || /gimnasio|gym/i.test(currentList.name))) {
+          if (isGymList) {
             flat.push({ type: 'gym-other-routines' });
           }
         }
@@ -2809,7 +2833,7 @@ const CORE_CYCLES = [
     }
 
     return { flattenedData: flat, renderedSectionTasks: sectionTasksByKey };
-  }, [groupedTasks, currentView, currentCycle, cycleViewMode, collapsed, isListView, lists, listSections, cycles, currentList, listSectionFilter, sortBy, defaultSortForList, isCatCollapsed, isolatedSectionKey, sectionRoutineModes, cycleRoutineCounts, periodReferenceDate, resolvedShowCompleted, cycleViewLayout, recentlyCompletedIds, viewRoutineSessionDates, trainingPlan, resolvedShowRest, roomFreqSplit, activeEmergencyTaskIds, customExercises, allTasksArray]);
+  }, [groupedTasks, currentView, currentCycle, cycleViewMode, collapsed, isListView, lists, listSections, cycles, currentList, listSectionFilter, sortBy, defaultSortForList, isCatCollapsed, isolatedSectionKey, sectionRoutineModes, cycleRoutineCounts, periodReferenceDate, resolvedShowCompleted, cycleViewLayout, recentlyCompletedIds, viewRoutineSessionDates, trainingPlan, resolvedShowRest, roomFreqSplit, activeEmergencyTaskIds, customExercises, allTasksArray, isGymList]);
 
   // Tareas visibles en pantalla respetando el orden visual exacto de renderizado
   // En las vistas inteligentes (Con marca, Todos…) una sección sin tareas no aporta nada: ni su cabecera ni su
@@ -3622,7 +3646,10 @@ const CORE_CYCLES = [
   }, [childCountByTaskId, mixedFrequencyIndexes, isSmartView, visibleIndexById, isCatCollapsed, toggleCategory, handleToggleTask, handleDeleteTask, onOpenZenMode, onEditTask, onSelectView, currentView, setSelectedPersonForProfile, recentlyCompletedIds, visibleTasks, handleMoveTaskUp, handleMoveTaskDown, handleReorderTasks, canStartIndividualTasks, handleStartTask, selectedTaskIds, handleToggleSelectTask, isMobile, isExplicitSelectionMode, viewRoutineSessionDates, cycles, listSections, lists, periodReferenceDate]);
 
   const CycleIcon = currentCycle ? getCycleIcon(currentCycle.icon) : null;
-  const smartListInfo = isSmartView ? SMART_LISTS.find(l => l.id === currentView) : null;
+  const smartListInfo = !isSmartView ? null
+    : viewTag ? { id: currentView, name: `#${viewTag}`, icon: Hash, color: '#5856d6' }
+      : customSmartList ? { id: currentView, name: customSmartList.name, icon: getListIcon(customSmartList.icon), color: customSmartList.color }
+        : SMART_LISTS.find(l => l.id === currentView);
   const SmartIcon = smartListInfo ? smartListInfo.icon : null;
   // «Todos» es gris grafito: sobre negro no se lee, así que en oscuro usa un gris claro (--smart-all-color).
   const viewColorRaw = currentView === 'TRASH' ? '#8e8e93' : isSmartView ? (smartListInfo?.color || SMART_COLORS[currentView] || 'var(--accent-primary)') : (isListView && currentList) ? (currentList.color || 'var(--accent-primary)') : isFolderView ? (lists?.find(l => l.id === currentView.replace('folder_', ''))?.color || 'var(--accent-primary)') : currentCycle ? (currentCycle.color || getReservedFrequencyColor(currentCycle.id)) : 'var(--accent-primary)';
@@ -3655,6 +3682,16 @@ const CORE_CYCLES = [
         canSkipView={canSkipView}
         allViewSkipped={allViewSkipped}
         viewSkipLabel={viewSkipLabel}
+        accentColor={viewColor}
+        onDuplicateList={currentList ? () => {
+          const copyId = duplicateList(currentList.id);
+          if (!copyId) return;
+          onSelectView?.(`list_${copyId}`);
+          showUndoToast(`«${currentList.name}» duplicada`, () => {
+            onSelectView?.(`list_${currentList.id}`);
+            useAppStore.getState().removeList(copyId);
+          });
+        } : undefined}
         onToggleSkipView={() => {
           if (allViewSkipped) {
             const allIds = viewTasks.map(t => t.id);
@@ -3863,6 +3900,12 @@ const CORE_CYCLES = [
                             />
                           </div>
                         )}
+                        {isListView && currentList && isShoppingList(currentView, currentList) && Boolean(currentList.monthlyBudget) && (
+                          <ShoppingBudget tasks={allTasksArray.filter(t => t.categoryId === currentList.id)} budget={currentList.monthlyBudget!} />
+                        )}
+                        {isGymList && currentList && Boolean(currentList.weeklyGoalDays) && (
+                          <GymWeek tasks={allTasksArray.filter(t => t.categoryId === currentList.id)} goal={currentList.weeklyGoalDays!} />
+                        )}
                         {currentView === 'smart_today' && (
                           <>
                             <DailyBriefingBanner onOpenTask={onEditTask} onStartTask={onOpenZenMode} onSelectView={onSelectView} />
@@ -3917,7 +3960,7 @@ const CORE_CYCLES = [
                         itemStyle={itemStyle}
                         showDivider={showDivider}
                         isActiveGymDay={Boolean(trainingPlan && data.sectionId === trainingPlan.currentId)}
-                        isGymSection={isCustomSection && Boolean(currentList && (currentList.id === 'gimnasio' || currentList.id === 'gym' || /gimnasio|\bgym\b|entreno/i.test(currentList.name || '')))}
+                        isGymSection={isCustomSection && checkIsGymList(currentList?.id, currentList)}
                         isCustomSection={isCustomSection}
                         canDropTasks={canDropTasks}
                         isDraggingOver={isDraggingOver}
@@ -3956,8 +3999,8 @@ const CORE_CYCLES = [
                         sectionRoutineModes={sectionRoutineModes}
                         toggleSectionRoutineMode={toggleSectionRoutineMode}
                         dragOverSectionId={dragOverSectionId}
-                        showStartButton={((isFrequencyView && !isCustomSection) || (Boolean(currentList && (currentList.id === 'gimnasio' || (currentList.name || '').toLowerCase().includes('gimnasio') || (currentList.name || '').toLowerCase().includes('gym') || (currentList.name || '').toLowerCase().includes('entreno'))) && isCustomSection))}
-                        onStartSectionSequence={onStartSequence && (canRunExecutionMode || Boolean(currentList && (currentList.id === 'gimnasio' || (currentList.name || '').toLowerCase().includes('gimnasio') || (currentList.name || '').toLowerCase().includes('gym') || (currentList.name || '').toLowerCase().includes('entreno')))) && sectionPendingTaskIds.length > 0 ? () => {
+                        showStartButton={((isFrequencyView && !isCustomSection) || (isGymList && isCustomSection))}
+                        onStartSectionSequence={onStartSequence && (canRunExecutionMode || isGymList) && sectionPendingTaskIds.length > 0 ? () => {
                           const rawTitle = (data?.title || '').replace(/^[\p{Emoji}\s⏳]+/gu, '').trim() || (data?.title || '');
                           const cleanTitle = rawTitle.length > 0 
                             ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1).toLowerCase() 
@@ -4065,6 +4108,21 @@ const CORE_CYCLES = [
                           renderDayPreview={(dayId) => <GymDayPreview sectionId={dayId} onEditTask={(taskId) => onEditTask?.(taskId)} />}
                         />
                       </div>
+                    );
+                  } else if (data.type === 'board' && currentList) {
+                    const boardTasks = sortTasksByUserPreference(allTasksArray.filter(t => !t.deleted_at && t.categoryId === currentList.id && (resolvedShowCompleted || recentlyCompletedIds.includes(t.id) || !isTaskCompleted(t))), sortBy);
+                    const byStatus = isLifeLibraryList(currentView, currentList);
+                    return (
+                      <BoardView
+                        key={itemKey} listId={currentList.id} color={viewColor}
+                        columns={byStatus ? LIBRARY_COLUMNS : sectionColumns((listSections || []).filter(s => s.listId === currentList.id && !s.deleted_at && !s.parentId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), boardTasks)}
+                        tasks={boardTasks}
+                        isDone={isTaskCompleted}
+                        onToggle={handleToggleTask}
+                        onEdit={(id) => onEditTask?.(id)}
+                        onMove={updateTask}
+                        onAddSection={byStatus ? undefined : handleAddSection}
+                      />
                     );
                   } else if (data.type === 'gym-other-routines') {
                     return (

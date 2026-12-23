@@ -1,3 +1,4 @@
+import { isGymList } from '../../utils/specialLists';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { motion } from 'framer-motion';
@@ -102,7 +103,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
   const listName = (task: TaskItem) => lists.find((l) => l.id === task.categoryId)?.name || 'Recordatorios';
 
   const scheduledWeeklyDay = useMemo(() => {
-    const gymList = lists.find((l) => l.id === 'gimnasio' || l.id === 'gym');
+    const gymList = lists.find((l) => isGymList(l.id, l));
     if (!gymList) return null;
     const split = (gymList.activeRoutineSplit as any) || 'torso_pierna_4d';
     const gymSections = listSections.filter((s) => s.listId === gymList.id);
@@ -178,7 +179,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
   const dayLabel = (date: Date, info: CalendarDay | undefined) => {
     const base = capitalize(date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
     const parts: string[] = [];
-    const gymList = lists.find((l) => l.id === 'gimnasio' || l.id === 'gym');
+    const gymList = lists.find((l) => isGymList(l.id, l));
     if (gymList) {
       const split = (gymList.activeRoutineSplit as any) || 'torso_pierna_4d';
       const gymSections = listSections.filter((s) => s.listId === gymList.id);
@@ -204,7 +205,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
     }
 
     // 1. Actividad de gimnasio según planificación semanal (Entreno vs Descanso)
-    const gymList = lists.find((l) => l.id === 'gimnasio' || l.id === 'gym');
+    const gymList = lists.find((l) => isGymList(l.id, l));
     if (gymList) {
       const split = (gymList.activeRoutineSplit as any) || 'torso_pierna_4d';
       const gymSections = listSections.filter((s) => s.listId === gymList.id);
@@ -248,7 +249,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
       );
     }
     if (date && all.length < MAX_CHIPS) {
-      const gymList = lists.find((l) => l.id === 'gimnasio' || l.id === 'gym');
+      const gymList = lists.find((l) => isGymList(l.id, l));
       if (gymList) {
         const split = (gymList.activeRoutineSplit as any) || 'torso_pierna_4d';
         const gymSections = listSections.filter((s) => s.listId === gymList.id);
@@ -556,7 +557,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                       type="button"
                       onClick={() => {
                         HapticService.selection();
-                        const gymList = lists.find((l) => l.id === 'gimnasio' || l.id === 'gym');
+                        const gymList = lists.find((l) => isGymList(l.id, l));
                         onSelectView(gymList?.id || 'gimnasio');
                       }}
                       style={{

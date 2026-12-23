@@ -72,13 +72,14 @@ describe('List Types & Duration Engine', () => {
       expect(isRoutineList(routineList.id, routineList)).toBe(true);
     });
 
-    it('identifies shopping lists as simple lists without duration', () => {
+    it('identifies shopping lists as their own type, without duration', () => {
       expect(isShoppingList('compra')).toBe(true);
       expect(isShoppingList('compras')).toBe(true);
       expect(isRoutineList('compra')).toBe(false);
 
       const compraList: CustomList = { id: 'compra', name: 'Lista de la compra', color: '#30d158', isFolder: false, showCompleted: false };
-      expect(getListType(compraList)).toBe('simple');
+      expect(getListType(compraList)).toBe('shopping');
+      expect(doesListSupportDuration('shopping')).toBe(false);
       expect(isShoppingList(compraList.id, compraList)).toBe(true);
     });
 

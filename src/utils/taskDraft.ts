@@ -14,6 +14,7 @@ export interface TaskDraft {
   priority?: 'low' | 'medium' | 'high';
   price?: number;
   cycle_id?: string;
+  tags?: string[];
   alerts?: AlertDef[];
 }
 
@@ -32,6 +33,7 @@ export function draftFromText(raw: string): TaskDraft {
     priority: nlp.suggestedPriority && nlp.suggestedPriority !== 'none' ? nlp.suggestedPriority : undefined,
     price: nlp.suggestedPrice !== undefined && nlp.suggestedPrice > 0 ? nlp.suggestedPrice : undefined,
     cycle_id: nlp.suggestedCycleId,
+    tags: nlp.tags,
     alerts: alerts.length > 0 ? alerts : undefined,
   };
 }

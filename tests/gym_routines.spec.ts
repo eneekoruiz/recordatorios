@@ -88,7 +88,7 @@ test('desde la rutina completa se activa tras confirmarlo (y cancelar no cambia 
 test('la rutina en uso también se ve completa desde «Rutina de gimnasio», sin botón de activar', async ({ page }) => {
   await seedGym(page);
   await page.getByRole('button', { name: 'Opciones de lista' }).first().click();
-  await page.getByText('Gestionar rutina y split...').first().click();
+  await page.getByRole('menuitem', { name: 'Cambiar de rutina' }).click();
   const modal = page.getByTestId('gym-routine-modal');
   await expect(modal).toBeVisible();
   await modal.getByTestId('gym-routine-row-torso_pierna_4d').click();

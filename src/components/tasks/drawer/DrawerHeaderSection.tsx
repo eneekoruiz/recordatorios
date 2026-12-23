@@ -179,7 +179,7 @@ export const DrawerHeaderSection: React.FC<DrawerHeaderSectionProps> = ({
             options={[
               { value: 'inbox', label: 'Bandeja de entrada' },
               ...lists
-                .filter(list => !list.deleted_at && !list.isFolder && list.id !== 'inbox' && !list.id.startsWith('user_preferences_') && list.id !== 'primeros_pasos')
+                .filter(list => !list.deleted_at && !list.isFolder && !list.smartFilter && list.id !== 'inbox' && !list.id.startsWith('user_preferences_') && list.id !== 'primeros_pasos')
                 .map(list => ({ value: list.id, label: list.name })),
             ]}
           />

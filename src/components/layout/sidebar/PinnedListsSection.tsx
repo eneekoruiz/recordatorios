@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { PinOff, Copy, Trash2, EyeOff, SlidersHorizontal } from 'lucide-react';
+import { duplicateList } from '../../../utils/listActions';
 import { SMART_LISTS, SMART_LISTS_WITHOUT_COUNT } from '../../../constants/smartLists';
 import type { CustomList } from '../../../models/Task';
 import { useAppStore } from '../../../store/useAppStore';
@@ -34,7 +35,6 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
 }) => {
   const updateList = useAppStore(state => state.updateList);
   const deleteList = useAppStore(state => state.deleteList);
-  const addList = useAppStore(state => state.addList);
   const toggleSmartList = useAppStore(state => state.toggleSmartList);
   const tasks = useAppStore(state => state.tasks);
 
@@ -510,16 +510,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     className="ios-dropdown-item"
                     onClick={() => {
                       HapticService.selection();
-                      const target = lists.find(l => l.id === activeMenu.id);
-                      if (target) {
-                        const newId = `list_${Date.now()}`;
-                        addList({
-                          ...target,
-                          id: newId,
-                          name: `${target.name} (copia)`,
-                          isPinned: false
-                        });
-                      }
+                      duplicateList(activeMenu.id);
                       setActiveMenu(null);
                     }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px' }}

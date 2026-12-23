@@ -5,9 +5,10 @@ import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../../store/useAppStore';
 import { showUndoToast } from '../../utils/undoToast';
+import { withoutTags } from '../../utils/listOptions';
 import { parseNaturalLanguage } from '../../utils/nlp';
 import { ConfirmModal } from '../ui/ConfirmModal';
-import { isCaducidadesList, getListType, isShoppingList, isLifeLibraryList } from '../../utils/specialLists';
+import { isCaducidadesList, getListType, isGymList, isShoppingList, isLifeLibraryList } from '../../utils/specialLists';
 import { DrawerLibrarySection } from './drawer/DrawerLibrarySection';
 import { detectTaskSmartSuggestion } from '../../utils/taskSmartSuggestions';
 import { getExerciseAlternatives, GYM_EXERCISE_CATALOG } from '../../utils/gymExercises';
@@ -145,6 +146,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
   const [timeOfDay, setTimeOfDay] = useState<'morning' | 'afternoon' | 'night' | undefined>(undefined);
   const [, setShowAdvanced] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
   const [personInput, setPersonInput] = useState('');
   const [expirationType, setExpirationType] = useState<'card' | 'subscription' | 'other' | undefined>(undefined);
   const [vibe, setVibe] = useState<string | undefined>(undefined);
@@ -258,6 +260,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
         setHasTime(!!task.alerts?.some(a => a.type === 'at_time'));
 
         setPeople(task.people || []);
+        setTags(task.tags || []);
         const taskIsCad = isCaducidadesList(task.categoryId);
         const taskIsSub = task.sectionId?.includes('suscrip');
         setExpirationType(task.expirationType || (taskIsCad ? (taskIsSub ? 'subscription' : 'card') : undefined));
@@ -285,7 +288,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
           Boolean(task.cycle_id || task.location)
         );
         setCardReqOpen(Boolean(task.blockedBy?.length));
-        setCardDetailsOpen(Boolean(task.url || task.image || task.flagged || (task.priority && task.priority !== 'none')));
+        setCardDetailsOpen(initialFocus === 'tags' || Boolean(task.tags?.length || task.url || task.image || task.flagged || (task.priority && task.priority !== 'none')));
         setCardFinanceOpen(
           initialFocus === 'price' ||
           task.price !== undefined || Boolean(task.brand) || (task.quantity || 1) > 1
@@ -338,6 +341,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
         setHasDate(isCad || initialFocus === 'date');
         setHasTime(false);
         setPeople([]);
+        setTags([]);
         setExpirationType(isCad ? (isSub ? 'subscription' : 'card') : undefined);
         setVibe(undefined);
         setIssuerMask('');
@@ -676,10 +680,13 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
 
     const finalBlockedBy = blockedBy.length > 0 ? blockedBy : undefined;
 
+    // «Llamar a Ana #trabajo» escrito aquí también se etiqueta.
+    const allTags = Array.from(new Set([...tags, ...(parseNaturalLanguage(title).tags ?? [])]));
+
     const payload: any = {
       categoryId: category,
       type,
-      title,
+      title: withoutTags(title) || title,
       description: notes || undefined,
       cycle_id: cycleId,
       blockedBy: finalBlockedBy,
@@ -705,6 +712,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
       restDuration: targetCount && targetCount > 1 ? (restDuration ? Number(restDuration) : 90) : undefined,
       currentCount: targetCount && targetCount > 1 ? (currentCount || 0) : undefined,
       people: people.length > 0 ? people : undefined,
+      tags: allTags.length > 0 ? allTags : undefined,
       expirationType: expirationType || (isCaducidadesList(category) ? (sectionId?.includes('suscrip') ? 'subscription' : 'card') : undefined),
       vibe: vibe || undefined,
       issuerMask: issuerMask.trim() || undefined,
@@ -1087,11 +1095,13 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
                 setWeightLogs={task ? (logs) => updateTask(task.id, { weightLogs: logs }) : undefined}
                 duration={duration}
                 setDuration={setDuration}
-                isGymContext={category === 'gimnasio' || category === 'gym-routine' || (lists.find(l => l.id === category)?.name || '').toLowerCase().includes('gimnasio')}
+                tags={tags}
+                setTags={setTags}
+                isGymContext={isGymList(category, lists.find(l => l.id === category))}
               />
 
               {/* Card 5: Precio y costes (compras, checklists y caducidades; o si ya tiene precio) */}
-              {(listType === 'simple' || listType === 'caducidades' || price !== undefined || Boolean(brand)) && (
+              {(listType === 'simple' || listType === 'shopping' || listType === 'caducidades' || lists.find(l => l.id === category)?.isFinancial || price !== undefined || Boolean(brand)) && (
               <DrawerFinanceSection
                 cardFinanceOpen={cardFinanceOpen}
                 setCardFinanceOpen={setCardFinanceOpen}
@@ -1107,7 +1117,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
               )}
 
               {/* Card Especial: Personas (no en rutinas, compras ni caducidades, salvo que ya tenga personas) */}
-              {((listType !== 'routines' && listType !== 'caducidades' && !isShoppingList(category)) || people.length > 0) && (
+              {((listType !== 'routines' && listType !== 'caducidades' && listType !== 'shopping' && listType !== 'gym' && !isShoppingList(category)) || people.length > 0) && (
               <DrawerPeopleSection
                 cardPeopleOpen={cardPeopleOpen}
                 setCardPeopleOpen={setCardPeopleOpen}

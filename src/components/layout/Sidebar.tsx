@@ -29,6 +29,9 @@ import { ListHierarchy } from './sidebar/ListHierarchy';
 import { PinnedListsSection } from './sidebar/PinnedListsSection';
 import { SmartListsGrid } from './sidebar/SmartListsGrid';
 import { CyclesListSection } from './sidebar/CyclesListSection';
+import { withoutUnusedRoutines } from '../../utils/gymExercises';
+import { TagsSection } from './sidebar/TagsSection';
+import { matchesSmartFilter } from '../../utils/listOptions';
 import { UserProfileDropdown } from './sidebar/UserProfileDropdown';
 import { getUserEmail } from '../../utils/userIdentity';
 import { modShortcut } from '../../utils/platform';
@@ -91,7 +94,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
       case 'smart_scheduled': 
         return active.filter(t => t.dueDate && new Date(t.dueDate) > new Date()).length;
       case 'smart_all': 
-        return active.filter(t => t.categoryId !== 'primeros_pasos').length;
+        return withoutUnusedRoutines(active, lists, listSections).filter(t => t.categoryId !== 'primeros_pasos').length;
       case 'smart_flagged': 
         return active.filter(t => Boolean(t.flagged || (t.priority && t.priority !== 'none'))).length;
       case 'smart_completed': 
@@ -112,6 +115,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
       default: {
         const cleanListId = listId.replace('list_', '').replace('folder_', '');
         const targetList = lists?.find(l => l.id === cleanListId);
+        if (targetList?.smartFilter) return active.filter(t => matchesSmartFilter(t, targetList.smartFilter!)).length;
         const isQueHeHecho = isQueHeHechoList(cleanListId, targetList);
         const shouldCountAll = isQueHeHecho || Boolean(targetList?.showCompleted);
         const taskPool = shouldCountAll ? all : active;
@@ -668,6 +672,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
         </div>
 
         {/* LISTAS INTELIGENTES DE FRECUENCIA / CICLOS */}
+        <TagsSection currentView={currentView} onSelectView={onSelectView} />
         <CyclesListSection
           globalCyclesEnabled={globalCyclesEnabled}
           cycles={cycles}
@@ -736,6 +741,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
         listId={editingListId} 
         parentId={parentListId} 
         defaultIsFolder={isNewFolderDefault}
+        onCreated={(id) => onSelectView(`list_${id}`)}
       />
       <ManageListsModal
         isOpen={isManageListsOpen}

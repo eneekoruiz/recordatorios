@@ -287,6 +287,7 @@ export function detectFormatAndParse(input: string, currentStoreData: { cycles: 
         dueDate,
         price,
         priority,
+        tags: nlp.tags,
         alerts,
         blockedBy: []
       }));

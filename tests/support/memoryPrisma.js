@@ -8,6 +8,10 @@ const clone = (v) => (v === undefined ? v : structuredClone(v));
 
 function matches(row, where = {}) {
   for (const [key, cond] of Object.entries(where)) {
+    if (key === 'AND') {
+      if (!cond.every((part) => matches(row, part))) return false;
+      continue;
+    }
     const value = row[key];
     if (cond === Prisma.DbNull) {
       if (value !== null && value !== undefined) return false;
@@ -15,9 +19,11 @@ function matches(row, where = {}) {
     }
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
       if ('in' in cond && !cond.in.includes(value)) return false;
+      if ('contains' in cond && !String(value).includes(cond.contains)) return false;
       if ('lt' in cond && !(value instanceof Date && value.getTime() < new Date(cond.lt).getTime())) return false;
       if ('lte' in cond && !(value instanceof Date && value.getTime() <= new Date(cond.lte).getTime())) return false;
       if ('gt' in cond && !(value instanceof Date && value.getTime() > new Date(cond.gt).getTime())) return false;
+      if ('gte' in cond && !(value instanceof Date && value.getTime() >= new Date(cond.gte).getTime())) return false;
       if ('equals' in cond && cond.equals === Prisma.DbNull && value !== null && value !== undefined) return false;
       if ('equals' in cond && cond.equals !== Prisma.DbNull && !isDeepStrictEqual(value, cond.equals)) return false;
     } else if (cond === null) {
@@ -62,8 +68,18 @@ function createDelegate(store, { hasUpdatedAt = true, defaults = {}, unique = []
     async findFirst({ where, select } = {}) {
       return project(rows.find((r) => matches(r, where)) || null, select);
     },
-    async findMany({ where, select } = {}) {
-      return rows.filter((r) => matches(r, where)).map((r) => project(r, select));
+    async findMany({ where, select, orderBy, take } = {}) {
+      const found = rows.filter((r) => matches(r, where));
+      for (const [key, direction] of Object.entries(orderBy || {})) found.sort((a, b) => (direction === 'desc' ? b[key] - a[key] : a[key] - b[key]));
+      return found.slice(0, take).map((r) => project(r, select));
+    },
+    async count({ where } = {}) {
+      return rows.filter((r) => matches(r, where)).length;
+    },
+    async createMany({ data }) {
+      if (data.some((item) => rows.some((r) => r.id === item.id))) throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
+      for (const item of data) await this.create({ data: item });
+      return { count: data.length };
     },
     async create({ data }) {
       checkUnique(data);
@@ -136,6 +152,7 @@ export function createMemoryPrisma() {
     channelEvents: { rows: [] },
     customExercises: { rows: [] },
     backupSnapshots: { rows: [] },
+    journalEntries: { rows: [] },
   };
   stores.links.lists = stores.lists;
   return {
@@ -153,6 +170,7 @@ export function createMemoryPrisma() {
     channelEvent: createDelegate(stores.channelEvents, { hasUpdatedAt: false }),
     customExercise: createDelegate(stores.customExercises, { defaults: { isCompound: false } }),
     userBackupSnapshot: createDelegate(stores.backupSnapshots, { hasUpdatedAt: false }),
+    journalEntry: createDelegate(stores.journalEntries, { hasUpdatedAt: false }),
     async $transaction(ops) {
       return Promise.all(ops);
     },

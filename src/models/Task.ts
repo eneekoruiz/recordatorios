@@ -14,7 +14,7 @@ export interface CustomCycle {
   _is_dirty?: boolean;
 }
 
-export type ListType = 'routines' | 'simple' | 'events' | 'goals' | 'caducidades' | 'que_he_hecho' | 'library';
+export type ListType = 'shopping' | 'gym' | 'routines' | 'simple' | 'events' | 'goals' | 'caducidades' | 'que_he_hecho' | 'library';
 
 /** Criterio de orden de las tareas de una lista. «routine» = orden lógico de limpieza. */
 export type TaskSortMode = 'manual' | 'dueDate' | 'priority' | 'title' | 'title_desc' | 'createdAt' | 'routine';
@@ -70,6 +70,17 @@ export interface ExerciseExecutionLog {
 export type GoalOutcome = 'done' | 'progress' | 'missed' | 'skipped';
 export interface GoalNote { id: string; at: number; text: string }
 
+/** Lista inteligente propia: no guarda recordatorios, reúne los que cumplen estas condiciones. */
+export interface SmartFilter {
+  tags?: string[];
+  listIds?: string[];
+  date?: 'overdue' | 'today' | 'week' | 'any' | 'none';
+  priority?: 'high' | 'any';
+  flagged?: boolean;
+  /** Con «any» basta una condición; por defecto se piden todas. */
+  match?: 'all' | 'any';
+}
+
 export interface CustomList {
   id: string;
   parentId?: string; // Para jerarquía infinita (Lista -> Sublistas)
@@ -104,6 +115,22 @@ export interface CustomList {
    * para «Limpio hace N d» ni para el aviso del Plan de Emergencia de ese mes.
    */
   untrackedUntil?: number;
+  /** Lista inteligente propia (ver SmartFilter). */
+  smartFilter?: SmartFilter;
+  /** Lista normal o tablero de columnas (por secciones, o por estado en la Biblioteca). */
+  layout?: 'list' | 'columns';
+  /** Compra: por pasillos del súper o por las secciones de la lista. */
+  groupBy?: 'sections' | 'aisles';
+  /** Compra: lo que se quiere gastar al mes, en euros. */
+  monthlyBudget?: number;
+  /** Eventos y caducidades: aviso que llevan los recordatorios nuevos con fecha, en días antes. */
+  defaultAlertDays?: number;
+  /** Los recordatorios nuevos de esta lista se apuntan para hoy. */
+  defaultToday?: boolean;
+  /** Gimnasio: descanso entre series de los ejercicios nuevos, en segundos. */
+  defaultRestSeconds?: number;
+  /** Gimnasio: días de entreno que se quiere hacer por semana. */
+  weeklyGoalDays?: number;
   order?: number; // Orden de la lista para reordenación por drag & drop
   sortMode?: TaskSortMode; // Orden elegido para esta lista (si falta: «routine» en Limpieza, «manual» en el resto)
   updated_at?: string;
@@ -192,6 +219,8 @@ export interface TaskItem {
   // --- APPLE REMINDERS FEATURES ---
   priority?: 'none' | 'low' | 'medium' | 'high';
   flagged?: boolean;
+  /** Etiquetas, sin almohadilla («casa», «urgente»). */
+  tags?: string[];
   url?: string;
   image?: string;
   timeOfDay?: 'morning' | 'afternoon' | 'night';

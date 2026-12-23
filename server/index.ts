@@ -11,7 +11,7 @@ if (!getJwtSecret()) console.error('❌ JWT_SECRET no está configurado: el logi
 
 const prisma = new PrismaClient(dbUrl ? { datasourceUrl: dbUrl } : undefined);
 const app = createApp({ prisma });
-// Production missed two migrations: create those tables if they are not there yet.
+// Production missed three migrations: create those tables if they are not there yet.
 if (dbUrl) void ensureLateTables(prisma);
 const PORT = Number(process.env.PORT) || 3001;
 

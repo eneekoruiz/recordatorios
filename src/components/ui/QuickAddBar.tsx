@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, SlidersHorizontal, ArrowUp, Calendar, Clock, AlertCircle, List as ListIcon, Repeat, Users, Coins, Loader2, X } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, ArrowUp, Calendar, Clock, AlertCircle, Hash, List as ListIcon, Repeat, Users, Coins, Loader2, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { parseNaturalLanguage } from '../../utils/nlp';
 import { SoundService } from '../../services/SoundService';
@@ -10,6 +10,7 @@ import { formatEuro } from '../../utils/format';
 import { useCalendarStore } from '../../store/useCalendarStore';
 import { parseDayKey } from '../../utils/calendar';
 import { AIService, type ProposedBatch } from '../../services/AIService';
+import { smartViewDefaults, withoutTags } from '../../utils/listOptions';
 import { HapticService } from '../../services/HapticService';
 import type { TaskItem, CustomList } from '../../models/Task';
 import { buildTasksFromBatch, canAutoApply, isConversationalRequest, plainReply, summarizeCreated } from '../../utils/aiQuickAdd';
@@ -24,7 +25,7 @@ interface QuickAddBarProps {
 
 const PRIORITY_LABELS: Record<string, string> = { high: 'alta', medium: 'media', low: 'baja' };
 
-export function QuickAddBar({ currentView, onExpandDrawer }: QuickAddBarProps) {
+export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarProps) {
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   // La barra es la conversación con la IA: mientras piensa, y lo que responde después.
@@ -37,6 +38,9 @@ export function QuickAddBar({ currentView, onExpandDrawer }: QuickAddBarProps) {
   const deleteTask = useAppStore(state => state.deleteTask);
   const lists = useAppStore(state => state.lists);
   const listSections = useAppStore(state => state.listSections);
+  // Una etiqueta o una lista inteligente no guarda nada: lo escrito va a su lista real con lo que haga falta para verse aquí.
+  const smartView = smartViewDefaults(view, lists);
+  const currentView = smartView ? 'smart_custom' : view;
   const calendarDay = useCalendarStore(state => state.selectedDay);
   // En el calendario, lo que se escribe va al día elegido (salvo que diga otra fecha).
   const calendarDate = currentView === 'smart_calendar' ? (calendarDay ? parseDayKey(calendarDay) : new Date()) : null;
@@ -243,6 +247,13 @@ export function QuickAddBar({ currentView, onExpandDrawer }: QuickAddBarProps) {
       return;
     }
 
+    // Etiquetas escritas con # y, en una etiqueta o lista inteligente, lo que hace falta para verlo en ella.
+    payload = payload.map(t => {
+      const tags = Array.from(new Set([...(t.tags ?? []), ...(nlp.tags ?? []), ...(smartView?.tags ?? [])]));
+      const given = Object.fromEntries(Object.entries(t).filter(([key, value]) => value !== undefined && !(key === 'priority' && value === 'none') && !(key === 'categoryId' && value === 'inbox')));
+      return { categoryId: 'inbox', priority: 'none' as const, ...smartView, ...given, title: withoutTags(String(t.title ?? '')) || t.title, tags: tags.length ? tags : undefined };
+    });
+
     const before = useAppStore.getState().tasks;
     addTasksBatch(payload, createList ? { createList } : undefined);
     const after = useAppStore.getState().tasks;
@@ -272,7 +283,7 @@ export function QuickAddBar({ currentView, onExpandDrawer }: QuickAddBarProps) {
   };
 
   const showCalendarDay = Boolean(calendarDate && text.trim() && !nlp.suggestedDueDate);
-  const hasChips = nlp.times.length > 0 || nlp.suggestedDueDate || showCalendarDay || nlp.suggestedCycleId || nlp.suggestedPriority || nlp.suggestedCategory || extractedPeople.length > 0 || Boolean(nlp.suggestedPrice);
+  const hasChips = nlp.times.length > 0 || Boolean(nlp.tags) || nlp.suggestedDueDate || showCalendarDay || nlp.suggestedCycleId || nlp.suggestedPriority || nlp.suggestedCategory || extractedPeople.length > 0 || Boolean(nlp.suggestedPrice);
 
   return (
     <div 
@@ -380,6 +391,7 @@ export function QuickAddBar({ currentView, onExpandDrawer }: QuickAddBarProps) {
                   <Repeat size={12} /> Se repite
                 </span>
               )}
+              {nlp.tags?.map(tag => <span key={tag} className="qa-chip qa-chip--list"><Hash size={12} /> {tag}</span>)}
               {extractedPeople.length > 0 && (
                 <span className="qa-chip qa-chip--people">
                   <Users size={12} /> {extractedPeople.join(', ')}

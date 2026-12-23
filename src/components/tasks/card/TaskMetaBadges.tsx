@@ -6,7 +6,7 @@ import { HapticService } from '../../../services/HapticService';
 import { getTaskDuration, formatDuration, formatSeriesDuration, formatSummaryDuration } from '../../../utils/taskDuration';
 import { getSeriesBreakdown } from '../../../utils/seriesTasks';
 import { parseRepRange, previousSessions, suggestLoad } from '../../../utils/gymProgression';
-import { isShoppingList } from '../../../utils/specialLists';
+import { isGymList, isShoppingList } from '../../../utils/specialLists';
 import { formatEuro } from '../../../utils/format';
 
 export interface TaskMetaBadgesProps {
@@ -267,7 +267,7 @@ export function TaskMetaBadges({
       </span>
     );
   }
-  const isGym = Boolean(task.categoryId === 'gym' || task.categoryId === 'gimnasio' || (taskList?.name && /gimnasio|gym/i.test(taskList.name)));
+  const isGym = isGymList(task.categoryId, taskList);
   if (cycleBadge && (!isGym || (cycleBadge.label !== 'Semanal' && cycleBadge.type !== 'week')) && (frequencyAsLabel || !hasStreak)) {
     items.push(renderFrequency(frequencyAsLabel));
   }
@@ -276,6 +276,13 @@ export function TaskMetaBadges({
       <span key="streak" className="task-meta-item task-meta-num task-meta-streak" data-meta-field="streak"
         title={`Racha: ${streak.count} ${streak.unit} seguidos`}>
         <Flame size={13} aria-hidden="true" /><span className="sr-only">Racha: </span><span>{streak.count} {streak.unit}</span>
+      </span>
+    );
+  }
+  if (task.tags?.length) {
+    items.push(
+      <span key="tags" className="task-meta-item task-meta-tags" data-meta-field="tags" title="Etiquetas">
+        <span className="sr-only">Etiquetas: </span>{task.tags.map(tag => `#${tag}`).join(' ')}
       </span>
     );
   }

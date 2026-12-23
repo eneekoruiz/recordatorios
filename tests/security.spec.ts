@@ -4,6 +4,7 @@ import { totpCode } from '../server/security.js';
 test('verificación en dos pasos: activar desde Seguridad y volver a entrar con el código', async ({ page }) => {
   const email = `dos_pasos_${Date.now()}@example.com`;
   await page.goto('/');
+  await page.waitForFunction(() => (window as any).useAppStore?.getState().hasHydrated === true);
   await page.evaluate(() => {
     sessionStorage.setItem('__E2E__', 'true');
     sessionStorage.setItem('daily_greeting_seen_session', 'true');
@@ -11,7 +12,10 @@ test('verificación en dos pasos: activar desde Seguridad y volver a entrar con 
     localStorage.setItem('hide_onboarding_guide', 'true');
     (window as any).useAppStore?.getState()?.setToken('local_offline_token', 'local_guest_e2e');
   });
+  await page.waitForTimeout(1000); // la sesión se guarda en IndexedDB con un pequeño retardo
   await page.reload();
+  // Es una cuenta sin estrenar: primero, la bienvenida.
+  await page.getByRole('button', { name: 'Empezar en blanco' }).click();
 
   // Crear la cuenta desde el acceso
   await page.locator('.user-profile-trigger').first().click();

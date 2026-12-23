@@ -141,9 +141,7 @@ export const TaskCard = React.memo(function TaskCard({
   })();
 
   const isGymTask = Boolean(
-    task.categoryId === 'gym' ||
-    task.categoryId === 'gimnasio' ||
-    (taskList?.name && /gimnasio|gym|entreno/i.test(taskList.name)) ||
+    isGymList(task.categoryId, taskList) ||
     (task.sectionId && listSections?.some(s => s.id === task.sectionId && /gimnasio|gym|tren |pierna|pecho|espalda|brazo|hombro/i.test(s.name)))
   );
 
