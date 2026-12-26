@@ -3960,6 +3960,7 @@ const CORE_CYCLES = [
                         itemStyle={itemStyle}
                         showDivider={showDivider}
                         isActiveGymDay={Boolean(trainingPlan && data.sectionId === trainingPlan.currentId)}
+                        isGymSection={isCustomSection && checkIsGymList(currentList?.id, currentList)}
                         isCustomSection={isCustomSection}
                         canDropTasks={canDropTasks}
                         isDraggingOver={isDraggingOver}

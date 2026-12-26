@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode, type MouseEvent } from 'react';
-import { Calendar, CalendarX2, Sun, Clock, Moon, LayoutList, ChevronRight, Link2, Repeat, FolderOpen, Flame, Bot, Sparkles, Dumbbell } from 'lucide-react';
+import { Calendar, CalendarX2, Sun, Clock, Moon, LayoutList, ChevronRight, Link2, Repeat, FolderOpen, Flame, Bot, Sparkles, Dumbbell, TrendingUp, TrendingDown } from 'lucide-react';
 import type { TaskItem, CustomList } from '../../../models/Task';
 import { useAppStore } from '../../../store/useAppStore';
 import { HapticService } from '../../../services/HapticService';
 import { getTaskDuration, formatDuration, formatSeriesDuration, formatSummaryDuration } from '../../../utils/taskDuration';
 import { getSeriesBreakdown } from '../../../utils/seriesTasks';
-import { previousSessions } from '../../../utils/gymProgression';
+import { parseRepRange, previousSessions, suggestLoad } from '../../../utils/gymProgression';
 import { isGymList, isShoppingList } from '../../../utils/specialLists';
 import { formatEuro } from '../../../utils/format';
 
@@ -183,16 +183,34 @@ export function TaskMetaBadges({
         <span aria-hidden="true">{formatSummaryDuration(seriesBreakdown.totalMinutes)}</span>
       </span>
     );
-    // Lo de la última vez (peso × reps de la primera serie), para planificar sin abrir el entreno.
+    // Repeticiones objetivo («12–15 reps»): con el contador de series (0/4) dice el entreno entero.
+    const repRange = parseRepRange(task);
+    if (repRange) {
+      const repsText = repRange.min === repRange.max ? `${repRange.min} reps` : `${repRange.min}–${repRange.max} reps`;
+      items.push(
+        <span key="reps" className="task-meta-item task-meta-num" data-testid="rep-range" title={`Objetivo: ${repsText} por serie`}>
+          <span className="sr-only">Objetivo por serie: </span>{repsText}
+        </span>
+      );
+    }
+    // Lo de la última vez (peso × reps de la primera serie), para planificar sin abrir el entreno. Si
+    // la doble progresión dice que toca subir o bajar, se dice aquí el peso nuevo.
     const [lastSession] = previousSessions(task);
     const lastSet = lastSession?.sets[0];
     if (lastSet && lastSet.weightKg > 0) {
-      const kg = String(Math.round(lastSet.weightKg * 10) / 10).replace('.', ',');
+      const kgText = (kg: number) => `${String(Math.round(kg * 10) / 10).replace('.', ',')} kg`;
+      const suggestion = suggestLoad(task);
+      const change = (suggestion.kind === 'up' || suggestion.kind === 'down') && suggestion.weightKg ? suggestion : null;
       items.push(
-        <span key="last-load" className="task-meta-item task-meta-num" data-testid="last-load" title="La última vez">
-          <Dumbbell size={12} aria-hidden="true" />
-          <span className="sr-only">La última vez: </span>
-          <span>{kg} kg{lastSet.reps ? ` × ${lastSet.reps}` : ''}</span>
+        <span
+          key="last-load"
+          className={`task-meta-item task-meta-num gym-load${change ? ` is-${change.kind}` : ''}`}
+          data-testid="last-load"
+          title={change ? change.reason : 'La última vez'}
+        >
+          {change?.kind === 'up' ? <TrendingUp size={13} aria-hidden="true" /> : change?.kind === 'down' ? <TrendingDown size={13} aria-hidden="true" /> : <Dumbbell size={12} aria-hidden="true" />}
+          <span className="sr-only">{change ? (change.kind === 'up' ? 'Hoy toca subir a ' : 'Hoy toca bajar a ') : 'La última vez: '}</span>
+          <span>{change ? kgText(change.weightKg!) : `${kgText(lastSet.weightKg)}${lastSet.reps ? ` × ${lastSet.reps}` : ''}`}</span>
         </span>
       );
     }
