@@ -317,7 +317,14 @@ export function deduplicateTaskList(tasks: TaskItem[]): TaskItem[] {
     if (!t) continue;
     // Los descansos comparten título pero cada uno va entre dos ejercicios distintos: se agrupan por id.
     const norm = t.isRest ? '' : normalizeTitle(t.title);
-    const key = norm || `id:${t.id}`;
+    // Solo se ocultan clones de verdad: mismo título Y misma nota, fecha y
+    // padre (la sección no distingue: la misma tarea diaria/semanal de una
+    // habitación se unifica). Dos tareas con el mismo título pero notas
+    // distintas (p. ej. dos «Pasar el vídeo a texto» con URL distinta) son
+    // tareas distintas y deben verse las dos; antes una quedaba oculta.
+    const key = norm
+      ? [norm, (t.description || '').trim(), t.dueDate || '', t.parentId || ''].join(':::')
+      : `id:${t.id}`;
 
     if (!groups.has(key)) {
       groups.set(key, []);

@@ -65,6 +65,7 @@ export function buildTasksFromBatch(
         name: batch.suggestedList.name,
         color: batch.suggestedList.color || '#007aff',
         icon: batch.suggestedList.icon || 'list',
+        ...(batch.suggestedList.listType ? { listType: batch.suggestedList.listType } : {}),
       } as CustomList;
     }
   }
@@ -81,7 +82,10 @@ export function buildTasksFromBatch(
     let categoryId = t.listId;
     if (t.listId === 'que_he_hecho' || t.listId === 'caducidades') {
       categoryId = t.listId;
-    } else if (createList) {
+    } else if (createList && (!categoryId || categoryId === 'inbox' || !lists.some(l => l.id === categoryId)
+      || norm(t.listName || '') === norm(createList.name))) {
+      // La lista nueva recoge las tareas sin destino claro (o que la nombran), pero no
+      // se traga las que el usuario mandó a otra lista existente concreta.
       categoryId = createList.id;
     } else if (options.defaultListId && !listIsNamedInText(t.listId)) {
       categoryId = options.defaultListId;

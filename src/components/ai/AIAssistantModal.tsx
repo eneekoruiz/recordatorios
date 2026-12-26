@@ -273,17 +273,23 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       lists
     );
 
-    addTasksBatch(tasksPayload, { createList: targetListToCreate });
-    SoundService.playComplete();
-    HapticService.notification('success');
+    // Verificación antes/después: se cuenta lo que de verdad entró en el almacén,
+    // no lo que se propuso (antes los duplicados se saltaban en silencio y el
+    // mensaje decía igualmente que todo se había añadido).
+    const beforeIds = new Set(Object.keys(useAppStore.getState().tasks));
+    const result = addTasksBatch(tasksPayload, { createList: targetListToCreate });
+    const afterTasks = useAppStore.getState().tasks;
+    const reallyAdded = tasksPayload.filter(t => t.id && afterTasks[t.id] && !beforeIds.has(t.id));
+    const addedCount = reallyAdded.length;
+    const skipped = tasksPayload.length - addedCount;
+    if (addedCount > 0) { SoundService.playComplete(); HapticService.notification('success'); }
 
-    // Notify user
     const listName = targetListToCreate?.name || lists.find(l => l.id === tasksPayload[0]?.categoryId)?.name || 'Inbox';
-    // Se puede deshacer: los recordatorios recién añadidos van a la papelera.
-    showUndoToast(
-      `${plural(tasksPayload.length, 'recordatorio')} ${tasksPayload.length === 1 ? 'añadido' : 'añadidos'} a «${listName}»`,
-      () => tasksPayload.forEach((t) => t.id && useAppStore.getState().deleteTask(t.id))
-    );
+    const summary = addedCount === 0
+      ? `⚠️ No se ha añadido nada a «${listName}»: ${skipped} ya existían o no se pudieron guardar.`
+      : `${plural(addedCount, 'recordatorio')} ${addedCount === 1 ? 'añadido' : 'añadidos'} a «${listName}»${skipped > 0 ? ` (${skipped} duplicados no se repitieron)` : ''}`;
+    showUndoToast(summary, () => reallyAdded.forEach((t) => t.id && useAppStore.getState().deleteTask(t.id)));
+    void result;
 
     // Mark as imported in message
     setMessages(prev => prev.map(m => {
@@ -294,7 +300,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
           ...m.batch,
           tasks: []
         },
-        text: `${m.text}\n\n✅ ${plural(tasksPayload.length, 'recordatorio')} ${tasksPayload.length === 1 ? 'añadido' : 'añadidos'}.`
+        text: `${m.text}\n\n${addedCount > 0 ? '✅' : '⚠️'} ${summary}`
       };
     }));
 
@@ -305,7 +311,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       onSelectView('list_que_he_hecho');
     }
 
-    onClose();
+    if (addedCount > 0) onClose();
   };
 
   const handleSend = async (textToSend?: string) => {

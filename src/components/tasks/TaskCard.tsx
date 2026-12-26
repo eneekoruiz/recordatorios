@@ -1641,7 +1641,7 @@ export const TaskCard = React.memo(function TaskCard({
                             type: 'task',
                             completed: false,
                             created_at: new Date().toISOString()
-                          } as any);
+                          } as any, { allowDuplicate: true });
                         });
                       }
                     }

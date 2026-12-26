@@ -89,7 +89,7 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
         alerts: draft.alerts,
         completed: false,
         created_at: new Date().toISOString()
-      } as any);
+      } as any, { allowDuplicate: true });
 
       setSelectedDueDate(undefined);
       setSelectedPriority('none');

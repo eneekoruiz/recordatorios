@@ -27,6 +27,7 @@ import { DrawerFinanceSection } from './drawer/DrawerFinanceSection';
 import { DrawerPeopleSection } from './drawer/DrawerPeopleSection';
 import { DrawerExpirationSection } from './drawer/DrawerExpirationSection';
 import { useModalFocus, isTopmostModal } from "../../hooks/useModalFocus";
+import { validDateOrNull } from '../../utils/inputGuards';
 
 interface TaskDrawerProps {
   isOpen: boolean;
@@ -208,7 +209,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
         setTitle(task.title || '');
         setNotes(task.description || '');
         setCycleId(task.cycle_id || undefined);
-        setDueDate(task.dueDate ? new Date(task.dueDate) : new Date());
+        setDueDate(validDateOrNull(task.dueDate) ?? new Date());
         setCategory(task.categoryId || 'inbox');
         setType(task.type || 'task');
         setAlerts(task.alerts || []);
@@ -690,7 +691,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
       description: notes || undefined,
       cycle_id: cycleId,
       blockedBy: finalBlockedBy,
-      dueDate: hasDate ? dueDate.toISOString() : undefined,
+      dueDate: hasDate ? validDateOrNull(dueDate)?.toISOString() : undefined,
       alerts,
       sectionId,
       timeOfDay: timeOfDay || undefined,
@@ -734,7 +735,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
         useAppStore.getState().setLearnedDuration(taskId, Number(duration));
       }
     } else {
-      addTask(payload);
+      addTask(payload, { allowDuplicate: true });
     }
 
     // Reset y cerrar
