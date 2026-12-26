@@ -464,7 +464,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
                       priority: extracted.suggestedPriority || 'none',
                       dueDate: extracted.suggestedDueDate ? extracted.suggestedDueDate.toISOString() : undefined,
                       created_at: new Date().toISOString()
-                    });
+                    }, { allowDuplicate: true });
                   });
                 }
               }

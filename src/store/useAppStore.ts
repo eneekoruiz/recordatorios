@@ -17,6 +17,7 @@ import { DEFAULT_SMART_LIST_VISIBILITY } from '../constants/smartLists';
 import { smartSortTasks } from '../utils/smartSort';
 import { readStoredDisplayName, writeStoredDisplayName, type AppSeasonMode, type ActiveAppMode, readStoredActiveMode, writeStoredActiveMode } from '../utils/userIdentity';
 import { findDuplicateTask, TaskDuplicateIndex } from '../utils/taskDeduplication';
+import { normalizeDisplayName } from '../utils/inputGuards';
 import { FREQUENCY_RESERVED_COLORS, getReservedFrequencyColor } from '../constants/colors';
 
 const optimisticUpdate = (
@@ -260,8 +261,15 @@ interface AppState {
   dismissOnboarding: () => void;
 
   
-  addTask: (task: Partial<TaskItem>) => void;
-  addTasksBatch: (tasks: Partial<TaskItem>[], options?: { createList?: CustomList }) => void;
+  /**
+   * Añade una tarea. Devuelve true si entró y false si se saltó por duplicada,
+   * para que quien llama pueda avisar: nunca un rechazo en silencio.
+   * `allowDuplicate` es para creación manual explícita del usuario (editor,
+   * alta rápida, pegar líneas): si lo ha escrito él, entra aunque se parezca
+   * a otra (p. ej. dos «Pasar el vídeo a texto» con notas distintas).
+   */
+  addTask: (task: Partial<TaskItem>, options?: { allowDuplicate?: boolean }) => boolean;
+  addTasksBatch: (tasks: Partial<TaskItem>[], options?: { createList?: CustomList }) => { added: number; skippedDuplicates: number; listCreated?: CustomList };
   updateTaskRaw: (task: TaskItem) => void; // Para uso interno y SyncProvider
   toggleTask: (id: string, forceReverse?: boolean, customTimestamp?: number | Date, bypassBlockers?: boolean) => void;
   skipDependency: (targetTaskId: string, blockedByTaskId: string) => void;
@@ -662,33 +670,44 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      addTask: (payload) => optimisticUpdate(get, set, (state) => {
-        // ── Duplicate guard ──────────────────────────────────────────────
-        // Silently skip insertion if an identical task (same normalized title,
-        // same list, same section) already exists and is not deleted.
-        if (findDuplicateTask(payload, state.tasks)) {
-          return state; // no-op
-        }
-        const newTask = TaskRepository.create(withListDefaults(payload, state.lists));
-        // Auto-activate the cycle view when a task with a cycle_id is first created
-        let newCycleVisibility = state.cycleVisibility;
-        if (newTask.cycle_id && state.cycleVisibility[newTask.cycle_id] === undefined) {
-          newCycleVisibility = { ...state.cycleVisibility, [newTask.cycle_id]: true };
-        }
-        return { 
-          tasks: { 
-            ...state.tasks, 
-            [newTask.id]: newTask 
-          },
-          cycleVisibility: newCycleVisibility
-        };
-      }),
+      addTask: (payload, options) => {
+        let added = false;
+        optimisticUpdate(get, set, (state) => {
+          // ── Duplicate guard ────────────────────────────────────────────
+          // Si ya existe una tarea igual (título normalizado, misma lista y
+          // sección) no se inserta, pero se devuelve false para que quien
+          // llama avise; antes era un no-op en silencio y la migración
+          // manual perdía tareas sin decir nada. La creación manual
+          // explícita pasa allowDuplicate y entra siempre.
+          if (!options?.allowDuplicate && findDuplicateTask(payload, state.tasks)) {
+            return state;
+          }
+          added = true;
+          const newTask = TaskRepository.create(withListDefaults(payload, state.lists));
+          // Auto-activate the cycle view when a task with a cycle_id is first created
+          let newCycleVisibility = state.cycleVisibility;
+          if (newTask.cycle_id && state.cycleVisibility[newTask.cycle_id] === undefined) {
+            newCycleVisibility = { ...state.cycleVisibility, [newTask.cycle_id]: true };
+          }
+          return {
+            tasks: {
+              ...state.tasks,
+              [newTask.id]: newTask
+            },
+            cycleVisibility: newCycleVisibility
+          };
+        });
+        return added;
+      },
 
-      addTasksBatch: (tasksToCreate, options) => optimisticUpdate(get, set, (state) => {
+      addTasksBatch: (tasksToCreate, options) => {
+        let added = 0;
+        let skippedDuplicates = 0;
+        optimisticUpdate(get, set, (state) => {
         let nextLists = state.lists;
         if (options?.createList) {
           if (!nextLists.some(l => l.id === options.createList!.id)) {
-            nextLists = [...nextLists, options.createList];
+            nextLists = [...nextLists, { ...options.createList, name: normalizeDisplayName(options.createList.name) || options.createList.name }];
           }
         }
 
@@ -697,8 +716,10 @@ export const useAppStore = create<AppState>()(
         const dedupIndex = new TaskDuplicateIndex(newTasks);
 
         tasksToCreate.forEach(payload => {
-          // Skip if an identical task already exists (dedup guard)
-          if (dedupIndex.findDuplicate(payload)) return;
+          // Skip if an identical task already exists (dedup guard), pero contándolo:
+          // quien llama debe poder decir cuántas entraron de verdad.
+          if (dedupIndex.findDuplicate(payload)) { skippedDuplicates += 1; return; }
+          added += 1;
           const newTask = TaskRepository.create(withListDefaults(payload, nextLists));
           newTasks[newTask.id] = newTask;
           dedupIndex.addTask(newTask);
@@ -712,7 +733,9 @@ export const useAppStore = create<AppState>()(
           lists: nextLists,
           cycleVisibility: newCycleVisibility
         };
-      }),
+        });
+        return { added, skippedDuplicates, ...(options?.createList ? { listCreated: options.createList } : {}) };
+      },
 
       updateTaskRaw: (task) => optimisticUpdate(get, set, (state) => ({
         tasks: {
@@ -1531,19 +1554,23 @@ export const useAppStore = create<AppState>()(
       }),
 
       addList: (list) => optimisticUpdate(get, set, (state) => ({
-        lists: [...state.lists.filter(l => l.id !== list.id), { 
-          ...list, 
-          _is_dirty: list._is_dirty ?? true, 
-          updated_at: list.updated_at || new Date().toISOString() 
+        lists: [...state.lists.filter(l => l.id !== list.id), {
+          ...list,
+          // NBSP y demás espacios Unicode fuera al guardar: rompen búsqueda
+          // y accesibilidad aunque a la vista parezcan espacios normales.
+          name: normalizeDisplayName(list.name) || list.name,
+          _is_dirty: list._is_dirty ?? true,
+          updated_at: list.updated_at || new Date().toISOString()
         }]
       })),
 
       updateList: (id, data) => optimisticUpdate(get, set, (state) => ({
-        lists: state.lists.map(l => l.id === id ? { 
-          ...l, 
-          ...data, 
-          _is_dirty: data._is_dirty ?? true, 
-          updated_at: new Date().toISOString() 
+        lists: state.lists.map(l => l.id === id ? {
+          ...l,
+          ...data,
+          ...(data.name !== undefined ? { name: normalizeDisplayName(data.name) || l.name } : {}),
+          _is_dirty: data._is_dirty ?? true,
+          updated_at: new Date().toISOString()
         } : l)
       })),
 
@@ -1643,7 +1670,7 @@ export const useAppStore = create<AppState>()(
           ...(state.listSections || []).filter((s: ListSection) => s.id !== section.id),
           {
             ...section,
-            name: (typeof section?.name === 'string' && section.name.trim()) ? section.name.trim() : 'Nueva sección',
+            name: normalizeDisplayName(section?.name) || 'Nueva sección',
             _is_dirty: section._is_dirty ?? true,
             updated_at: section.updated_at || new Date().toISOString()
           }
@@ -1652,8 +1679,11 @@ export const useAppStore = create<AppState>()(
 
       updateListSection: (id, updatesOrName) => set((state: AppState) => {
         const updates: Partial<ListSection> = typeof updatesOrName === 'string'
-          ? { name: updatesOrName.trim() || 'Nueva sección' }
+          ? { name: normalizeDisplayName(updatesOrName) || 'Nueva sección' }
           : { ...(updatesOrName as Partial<ListSection>) };
+        if (typeof updates.name === 'string') {
+          updates.name = normalizeDisplayName(updates.name) || 'Nueva sección';
+        }
 
         if (updates.parentId !== undefined) {
           if (updates.parentId === id) {

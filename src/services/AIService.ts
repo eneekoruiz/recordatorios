@@ -9,6 +9,8 @@ import { readFrequency, asksForNoRepeat, stripAddRequest, readConfirmation, read
 import { getAccountSettings, saveAccountSettings } from '../utils/accountSettings';
 import { asksWhereToStart, asksForToday, isPlainQuestion, collectToday, answerWhereToStart, answerToday, todayDigestForPrompt } from './aiPlanning';
 import { understand, chatReply, avoidLoop, matchTasks, normalizeSpoken, coreOf } from './aiUnderstanding';
+import { buildBatchImport, sanitizeProposedBatch, type ImportReport } from '../utils/aiBatchImport';
+import type { ListType } from '../models/Task';
 
 export interface ProposedTask {
   id: string;
@@ -86,7 +88,10 @@ export interface ProposedBatch {
     name: string;
     color?: string;
     icon?: string;
+    listType?: ListType;
   };
+  /** Conteos de una importación en lote: líneas leídas, propuestas y duplicados. */
+  importReport?: ImportReport;
   clarificationQuestions?: string[];
   suggestedReplies?: string[];
   /** «Sí»: añadir lo que se propuso en el mensaje anterior. */
@@ -245,6 +250,12 @@ export class AIService {
   ): Promise<ProposedBatch> {
     const config = this.getConfig();
     const apiKey = config.apiKey?.trim();
+
+    // Importación en lote (documento adjunto o líneas pegadas): determinista, sin LLM.
+    // El modelo resumía y omitía líneas y el extractor no entendía la lista destino.
+    const batchImport = buildBatchImport(userMessage, existingLists,
+      existingTasks ? (Array.isArray(existingTasks) ? existingTasks : Object.values(existingTasks)) : Object.values(useAppStore.getState().tasks));
+    if (batchImport) return batchImport;
 
     // «Sí», «no», «en otra lista», «cada semana mejor»… sobre lo que se acaba de proponer: se
     // resuelve aquí, igual con o sin modelo de lenguaje, para que nunca se cree una tarea nueva con
@@ -1701,6 +1712,13 @@ REGLAS CRÍTICAS DE COMPRENSIÓN, MODIFICACIÓN Y PREGUNTAS:
      Mientras preguntas, deja "workoutLog" vacío. Cuando responda, reconstruye el entreno completo con lo que dijo antes (está en el historial) y su respuesta.
    - En "reply", resume en una frase lo que vas a apuntar.
 
+12. IMPORTACIONES Y LOTES (documento adjunto o muchas líneas):
+   - Cada línea del documento es UNA tarea: no resumas, no agrupes, no omitas ninguna.
+   - Si el usuario dice la lista destino, TODAS las tareas van a esa lista (listId exacto si existe;
+     si no existe, "suggestedList" con su nombre y tipo, y listName igual en cada tarea).
+   - En "reply" di los conteos reales: líneas leídas y tareas propuestas. Nunca digas que ya
+     añadiste o importaste algo: tú solo propones, el usuario confirma después.
+
 DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
 {
   "reply": "Respuesta conversacional concisa, directa y elegante",
@@ -1826,7 +1844,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
         if (!candidateText) throw new Error('Respuesta vacía de Gemini');
 
         const parsed = JSON.parse(candidateText);
-        return {
+        return sanitizeProposedBatch({
           reply: parsed.reply || 'Aquí tienes la respuesta:',
           suggestedList: parsed.suggestedList,
           clarificationQuestions: parsed.clarificationQuestions,
@@ -1841,7 +1859,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
             id: `gemini_task_${Date.now()}_${idx}`,
             selected: true
           }))
-        };
+        }, existingLists);
       } catch (err: any) {
         if (err.fatal) throw err;
         lastError = err.name === 'AbortError' ? new Error(`Tiempo de espera agotado con ${model} (15s)`) : err;
@@ -1915,7 +1933,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
     const content = data.choices?.[0]?.message?.content;
     if (!content) throw new Error('Respuesta vacía de OpenAI');
     const parsed = JSON.parse(content);
-    return {
+    return sanitizeProposedBatch({
       reply: parsed.reply || 'Aquí tienes tus recordatorios preparados:',
       suggestedList: parsed.suggestedList,
       clarificationQuestions: parsed.clarificationQuestions,
@@ -1930,7 +1948,7 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
         id: `openai_task_${Date.now()}_${idx}`,
         selected: true
       }))
-    };
+    }, existingLists);
   }
 
   /**

@@ -31,7 +31,7 @@ export function BoardView({ listId, columns, tasks, color, isDone, onToggle, onE
   const add = (column: BoardColumn) => {
     const draft = draftFromText(drafts[column.id] ?? '');
     if (!draft.title) return;
-    addTask({ ...draft, id: crypto.randomUUID(), categoryId: listId, status: 'pending', created_at: new Date().toISOString(), ...column.patch });
+    addTask({ ...draft, id: crypto.randomUUID(), categoryId: listId, status: 'pending', created_at: new Date().toISOString(), ...column.patch }, { allowDuplicate: true });
     setDrafts((d) => ({ ...d, [column.id]: '' }));
   };
 

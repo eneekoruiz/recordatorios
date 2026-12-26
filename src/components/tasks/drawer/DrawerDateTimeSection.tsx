@@ -9,6 +9,7 @@ import { formatDuration } from '../../../utils/taskDuration';
 import { Sunrise, Sun, Moon } from 'lucide-react';
 import { AppleTimerPicker } from '../../ui/AppleTimerPicker';
 import { useAppStore } from '../../../store/useAppStore';
+import { parseDateInputValue, dateInputValue } from '../../../utils/inputGuards';
 
 interface DrawerDateTimeSectionProps {
   task?: TaskItem;
@@ -102,8 +103,14 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                     type="date"
                     id="drawer-date-input"
                     className="detail-select drawer-date-input"
-                    value={dueDate.toISOString().split('T')[0]}
-                    onChange={e => setDueDate(new Date(e.target.value))}
+                    value={dateInputValue(dueDate)}
+                    onChange={e => {
+                      // Al teclear (p. ej. el 0 del mes «04») el valor llega
+                      // vacío/parcial: conservar la fecha anterior en vez de
+                      // guardar un Invalid Date que tumba el render.
+                      const parsed = parseDateInputValue(e.target.value);
+                      if (parsed) setDueDate(parsed);
+                    }}
                     style={{ width: '100%', textAlign: 'right' }} aria-label="Fecha de la tarea"
                   />
                 </div>

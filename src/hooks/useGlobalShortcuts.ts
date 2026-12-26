@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { shouldIgnoreGlobalShortcut } from '../utils/inputGuards';
 
 export function useGlobalShortcuts(
   setIsShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>,
@@ -33,9 +34,10 @@ export function useGlobalShortcuts(
         return;
       }
 
-      const active = document.activeElement;
-      const isInputActive = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.getAttribute('contenteditable') === 'true');
-      if (isInputActive) return;
+      // Escribiendo en un campo (notas incluidas) o con un diálogo abierto,
+      // las teclas sueltas son texto, no atajos: «/» no abre el buscador
+      // ni «n» un editor nuevo a mitad de una nota.
+      if (shouldIgnoreGlobalShortcut(e)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === '?' || (e.shiftKey && e.key === '/')) {
