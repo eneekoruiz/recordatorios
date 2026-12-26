@@ -35,6 +35,7 @@
   --space-8: 0.5rem;
   --space-12: 0.75rem;
   --space-16: 1rem;
+  --space-20: 1.25rem;
   --space-24: 1.5rem;
   --space-32: 2rem;
   --space-48: 3rem;
@@ -81,7 +82,7 @@ body {
   font-family: var(--font-sans);
   background-color: var(--bg-base);
   color: var(--text-primary);
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -709,7 +710,7 @@ body.dark .ios-list-item.active {
   flex-direction: column;
   gap: 2px;
   min-width: 230px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
@@ -1817,12 +1818,12 @@ html, body {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .desktop-shortcut-bar {
     display: flex !important;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .desktop-shortcut-bar {
     display: none !important;
   }

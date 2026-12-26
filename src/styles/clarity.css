@@ -25,6 +25,22 @@
   --fill-tertiary: rgba(118, 118, 128, 0.12);
   --radius-row: 10px;
   --radius-card: 14px;
+  /* Alias usados por componentes antiguos que nunca se definieron: sin esto
+     caían a reservas pensadas solo para tema claro (rgba negro) y en oscuro
+     los fondos desaparecían. Se definen una vez, con su pareja oscura abajo. */
+  --type-subheadline: var(--type-subhead);
+  --bg-primary: var(--bg-base);
+  --bg-secondary: rgba(120, 120, 128, 0.08);
+  --bg-tertiary: rgba(120, 120, 128, 0.16);
+  --bg-input: var(--bg-card);
+  --bg-segmented: rgba(120, 120, 128, 0.12);
+  --bg-material-thick: rgba(242, 242, 247, 0.92);
+  --apple-fill-tertiary: var(--fill-tertiary);
+  --border-strong: rgba(60, 60, 67, 0.29);
+  --text-inverse: #ffffff;
+  --text-muted: var(--label-2);
+  --accent-danger: var(--accent-red);
+  --accent-subtle: rgba(0, 122, 255, 0.2);
 }
 [data-theme="dark"], html.dark, body.dark {
   --label-1: #f2f2f7;
@@ -32,6 +48,12 @@
   --label-3: #98989e;
   --separator-hair: rgba(235, 235, 245, 0.16);
   --fill-tertiary: rgba(118, 118, 128, 0.24);
+  --bg-secondary: rgba(120, 120, 128, 0.24);
+  --bg-tertiary: rgba(120, 120, 128, 0.32);
+  --bg-segmented: rgba(120, 120, 128, 0.24);
+  --bg-material-thick: rgba(28, 28, 30, 0.92);
+  --border-strong: rgba(84, 84, 88, 0.65);
+  --accent-subtle: rgba(10, 132, 255, 0.35);
 }
 
 /* Cifras que cambian: anchura fija para que nada baile. */
