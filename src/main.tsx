@@ -15,6 +15,7 @@ import './styles/page.css'
 import './styles/rows.css'
 import './styles/menus.css'
 import './styles/bar.css'
+import './styles/sheets.css'
 
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { PersistenceStatusBanner } from './components/ui/PersistenceStatusBanner.tsx'

@@ -158,6 +158,3 @@
   cursor: pointer;
   border-radius: 50%;
 }
-
-.goal-outcome-row .form-row-text { flex: 1; }
-.goal-outcome-row .form-row-title { color: var(--ink); }

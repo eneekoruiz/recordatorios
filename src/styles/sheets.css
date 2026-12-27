@@ -1,0 +1,259 @@
+/* Hojas: suben desde abajo con el dedo y son una tarjeta en el centro con el ratón.
+   Dentro, siempre lo mismo: grupos de filas, una cosa por línea y su valor a la derecha. */
+
+.sheet-scrim { position: fixed; z-index: 100000; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.form-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  outline: none;
+  width: 100%;
+  max-height: calc(100dvh - max(14px, env(safe-area-inset-top, 0px)));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--sheet);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+}
+/* Al tirar de más, no se ve un hueco por debajo. */
+.form-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: inherit; }
+.sheet-head { flex: none; padding: 8px 12px 6px; touch-action: none; }
+.sheet-head > .sheet-grabber { margin-bottom: 4px; }
+.sheet-navbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 48px; }
+.sheet-navbar-title { min-width: 0; margin: 0; overflow: hidden; font-family: var(--font-display); font-size: var(--type-headline); font-weight: 700; letter-spacing: -0.014em; text-align: center; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.sheet-navbar-btn {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  font-size: var(--type-body);
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  color: var(--accent);
+  cursor: pointer;
+  transition: opacity var(--press) ease;
+}
+.sheet-navbar-btn:active:not(:disabled) { opacity: 0.55; }
+.sheet-navbar-btn.is-primary {
+  position: relative;
+  justify-self: end;
+  min-height: 0;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--accent-fill);
+  font-weight: 650;
+  color: var(--on-accent);
+  transition: background-color var(--state) ease, color var(--state) ease, opacity var(--press) ease;
+}
+.sheet-navbar-btn.is-primary::after { content: ''; position: absolute; inset: -4px; }
+.sheet-navbar-btn.is-primary:disabled { background: var(--fill); color: var(--ink-3); cursor: default; }
+.sheet-navbar-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.form-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 6px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.form-sheet-body::-webkit-scrollbar { display: none; }
+.form-sheet-body, .form-stack { display: flex; flex-direction: column; gap: 22px; }
+.form-sheet-body > *, .form-stack > * { flex: none; }
+
+/* ── Grupos y filas ─────────────────────────────────────────────── */
+.form-group-label { display: flex; align-items: baseline; justify-content: space-between; margin: 0 16px 8px; font-family: var(--font-display); font-size: var(--type-headline); font-weight: 700; letter-spacing: -0.014em; color: var(--ink); }
+.form-group-footer { margin: 8px 16px 0; font-size: var(--type-footnote); line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+.form-group { overflow: hidden; border-radius: var(--radius-lg); background: var(--sheet-card, var(--surface)); }
+.form-group.is-padded { padding: 14px 16px; }
+.form-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--type-body);
+  letter-spacing: -0.012em;
+  text-align: left;
+  color: var(--ink);
+}
+button.form-row, label.form-row { cursor: pointer; }
+.form-row + .form-row::before, .form-row + .form-input::before { content: ''; position: absolute; top: 0; right: 0; left: 16px; height: 1px; background: var(--hairline); transform: scaleY(0.5); transform-origin: top; }
+.form-row:has(> .form-row-icon, > .form-row-line > .form-row-icon, > .list-mark) + .form-row::before { left: 48px; }
+.form-row + .form-row.is-detail::before { display: none; }
+.form-row-icon { flex: none; display: grid; place-items: center; width: 20px; color: var(--ink-2); }
+.form-row-icon > svg { width: 20px; height: 20px; }
+.form-row > .list-mark { margin: 0 -4px; }
+.form-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.form-row-title { line-height: 1.3; }
+.form-row-sub { font-size: var(--type-footnote); line-height: 1.35; letter-spacing: 0; color: var(--ink-2); }
+.form-row-value { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; column-gap: 6px; text-align: right; color: var(--ink-2); overflow-wrap: anywhere; }
+.form-row-value small { font-size: var(--type-footnote); color: var(--ink-3); }
+.form-row-value i, .form-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.form-row-chevron { flex: none; margin: 0 -3px 0 -5px; color: var(--ink-3); opacity: 0.75; transition: transform 240ms var(--ease); }
+.form-row-chevron[data-open] { transform: rotate(90deg); }
+.form-row.is-danger { justify-content: center; color: var(--red); }
+.form-row.is-danger .form-row-text { flex: none; }
+.form-row.is-action { color: var(--accent); }
+.form-row.is-action .form-row-icon { color: inherit; }
+.form-row:disabled { opacity: 0.45; cursor: default; }
+button.form-row:active:not(:disabled) { background: var(--fill); }
+@media (hover: hover) and (pointer: fine) { button.form-row:hover:not(:disabled) { background: var(--hover); } }
+.form-row:focus-visible, .form-row:focus-within:has(input:focus-visible:not([type='checkbox'])):not(.is-stack) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-lg); }
+.form-row.is-stack { flex-direction: column; align-items: stretch; gap: 10px; padding-block: 13px 14px; }
+.form-row.is-detail { padding-top: 2px; }
+.form-row-line { display: flex; align-items: center; gap: 12px; }
+.form-row.is-inline { justify-content: space-between; }
+.form-row.is-inline > .form-chips { flex: none; flex-wrap: nowrap; gap: 6px; margin-right: -6px; }
+.form-row.is-inline .form-chip { padding: 0 12px; }
+/* La fila que se vino a tocar se ilumina un momento. */
+.form-row[data-found] { animation: row-found 1400ms ease-out 260ms both; }
+@keyframes row-found { from { background: var(--accent-soft); } to { background: transparent; } }
+
+/* ── Lo que va dentro de una fila ───────────────────────────────── */
+.switch { position: relative; flex: none; display: block; width: 50px; height: 30px; }
+.switch input { position: absolute; z-index: 1; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.slider { position: absolute; inset: 0; border-radius: 15px; background: var(--fill-strong); transition: background-color var(--state) ease; }
+.slider::after { content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22); transition: transform 240ms var(--ease); }
+.switch input:checked + .slider { background: var(--switch, #2fb457); }
+.switch input:checked + .slider::after { transform: translateX(20px); }
+.switch input:focus-visible + .slider { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.form-row-input { flex: 1 1 40%; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; text-align: right; color: var(--ink-2); outline: none; }
+.form-row-input:focus { color: var(--ink); }
+:is(.form-row, .form-row-line):has(> .form-row-input) > .form-row-text { flex: none; }
+.form-row-number { flex: none; display: flex; align-items: center; gap: 5px; color: var(--ink-2); }
+.form-row-number input { width: 6.5rem; min-height: 36px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); outline: none; }
+.form-input { position: relative; display: block; box-sizing: border-box; width: 100%; min-height: 52px; padding: 14px 16px; border: 0; border-radius: 0; background: none; font: inherit; font-size: var(--type-body); line-height: 1.4; letter-spacing: -0.012em; color: var(--ink); outline: none; resize: none; }
+textarea.form-input { field-sizing: content; }
+.form-row-input::placeholder, .form-row-number input::placeholder, .form-input::placeholder, .weight-add input::placeholder { color: var(--ink-3); opacity: 1; }
+.form-row-icon-btn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; margin: -2px -10px -2px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-3); cursor: pointer; }
+.form-row-icon-btn.is-accent { margin-right: -6px; background: var(--accent-fill); color: var(--on-accent); transition: background-color var(--state) ease, color var(--state) ease; }
+.form-row-icon-btn.is-accent:disabled { background: var(--fill); color: var(--ink-3); cursor: default; }
+
+.form-stepper { flex: none; display: flex; align-items: center; margin-right: -4px; border-radius: 13px; background: var(--fill); }
+.form-stepper button { display: grid; place-items: center; width: 42px; height: 38px; min-height: 0; padding: 0; border: 0; border-radius: 13px; background: none; color: var(--ink); cursor: pointer; }
+.form-stepper button:active:not(:disabled) { background: var(--fill-strong); }
+.form-stepper button:disabled { color: var(--ink-3); opacity: 0.5; cursor: default; }
+.form-stepper output { min-width: 30px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+
+.form-chips, .form-times { display: flex; flex-wrap: wrap; gap: 8px; }
+.form-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.008em;
+  white-space: nowrap;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--state) ease, color var(--state) ease, transform var(--press) ease;
+}
+.form-chip::after { content: ''; position: absolute; inset: -4px 0; }
+.form-chip:active { transform: scale(0.96); }
+.form-chip[aria-pressed='true'] { background: var(--tint-fill, var(--accent-fill)); color: var(--on-accent); }
+.form-chip:focus-visible, .form-stepper button:focus-visible, .form-row-icon-btn:focus-visible, .form-stars button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.form-chip.is-token { overflow: hidden; padding-right: 10px; background: var(--accent-soft); color: var(--accent); }
+.form-chip.is-suggestion { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-2); }
+/* El calendario del sistema, detrás de un botón como los demás. */
+.form-chip.is-picker { overflow: hidden; }
+.form-chip.is-picker input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.is-picker input::-webkit-calendar-picker-indicator, .form-times input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.form-chip.is-picker[data-on] { background: var(--tint-fill, var(--accent-fill)); color: var(--on-accent); }
+.form-chip.is-picker:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.form-times input, .duration-exact input {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  outline: none;
+}
+.form-times input:focus-visible, .duration-exact input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.form-times { align-items: center; }
+.form-times > span { display: inline-flex; align-items: center; }
+.form-times > span > button { display: grid; place-items: center; width: 34px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
+.duration-exact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.duration-exact label { position: relative; display: block; color: var(--ink-3); }
+.duration-exact label { font-size: var(--type-footnote); }
+.duration-exact input { width: 100%; padding-right: 42px; font-size: var(--type-body); font-weight: 600; }
+.duration-exact input::placeholder { font-weight: 450; color: var(--ink-3); opacity: 1; }
+.duration-exact label { display: grid; align-items: center; }
+.duration-exact label > input { grid-area: 1 / 1; }
+.duration-exact label::after { content: none; }
+.form-stars { display: flex; margin-right: -8px; }
+.form-stars button { display: grid; place-items: center; width: 38px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink-3); cursor: pointer; }
+.form-stars button[data-on] { color: #f5a800; }
+.form-stars button[data-on] > svg { fill: currentColor; }
+.form-results { margin: 0 -10px -4px; }
+.form-results .ios-dropdown-item { font-size: 0.9375rem; line-height: 1.35; }
+
+.form-hint { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px; border-radius: var(--radius-lg); background: var(--accent-soft); }
+.form-hint p { flex: 1; margin: 0; font-size: 0.9375rem; line-height: 1.35; text-wrap: pretty; }
+.form-hint button { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 14px; background: none; font: inherit; font-size: 0.9375rem; font-weight: 650; color: var(--accent); cursor: pointer; }
+.form-hint .is-close { display: grid; place-items: center; width: 40px; padding: 0; color: var(--ink-3); }
+.form-more { align-self: center; min-height: 44px; margin: -6px 0; padding: 0 18px; border: 0; border-radius: 22px; background: none; font: inherit; font-size: var(--type-body); font-weight: 550; letter-spacing: -0.012em; color: var(--accent); cursor: pointer; }
+.form-empty, .form-result { margin: 0; font-size: 0.9375rem; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+.form-result { text-align: center; }
+
+/* ── El recordatorio ────────────────────────────────────────────── */
+.task-editor-body { display: contents; }
+.task-editor-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; padding: 6px 6px 0 16px; font-family: var(--font-display); font-size: 1.375rem; }
+.task-editor-title textarea { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 9px 0 5px; border: 0; background: none; font: inherit; font-weight: 700; line-height: 1.3; letter-spacing: -0.022em; color: var(--ink); overflow: hidden; resize: none; outline: none; }
+.task-editor-title textarea::placeholder { font-weight: 550; color: var(--ink-3); opacity: 1; }
+.task-editor-title button { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-3); cursor: pointer; }
+.task-editor-title button[aria-pressed='true'] { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+.task-editor-text .form-input { min-height: 56px; padding: 4px 16px 14px; color: var(--ink-2); }
+.task-editor-text .form-input:focus { color: var(--ink); }
+.task-editor-image { display: block; width: calc(100% - 32px); max-height: 220px; margin: 0 16px 14px; border-radius: 14px; object-fit: cover; }
+.task-editor-image[hidden] { display: none; }
+.weight-add input { flex: 1; min-width: 0; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: var(--ink); outline: none; }
+
+@media (max-width: 768px) {
+  /* La hoja del recordatorio no cambia de altura al abrir y cerrar filas. */
+  .task-editor { height: calc(100dvh - max(14px, env(safe-area-inset-top, 0px))); }
+}
+@media (min-width: 769px) {
+  .sheet-scrim { align-items: center; padding: 24px; }
+  .form-sheet { width: min(100%, 540px); max-height: min(100%, 820px); border-radius: var(--radius-xl); }
+  .form-sheet.is-wide { width: min(100%, 720px); }
+  .form-sheet::after, .sheet-head > .sheet-grabber { display: none; }
+  .sheet-head { padding: 12px 16px 8px; touch-action: auto; }
+  .form-sheet-body { padding: 6px 20px 24px; border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+  .form-row { min-height: 48px; }
+  .form-chip { height: 34px; font-size: 0.875rem; }
+}

@@ -8,6 +8,8 @@
   --canvas: #f2f2f7;
   --surface: #ffffff;
   --surface-raised: #ffffff;
+  --sheet: #f2f2f7;
+  --sheet-card: #ffffff;
   --toast: #1f1f22;
   --glass: rgba(255, 255, 255, 0.78);
   --fill: rgba(118, 118, 128, 0.1);
@@ -94,6 +96,8 @@
   --canvas: #000000;
   --surface: #1c1c1e;
   --surface-raised: #2a2a2d;
+  --sheet: #1c1c1e;
+  --sheet-card: #2a2a2d;
   --toast: #3a3a3e;
   --glass: rgba(44, 44, 47, 0.78);
   --fill: rgba(120, 120, 128, 0.24);

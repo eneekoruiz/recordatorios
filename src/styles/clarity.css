@@ -90,17 +90,13 @@
    cabecera, barra de añadir y botones flotantes. Tarjetas, listas, menús, buscador y hojas son
    superficies sólidas: con desenfoque y 78 % de opacidad el texto de detrás se cuela y cuesta leer. */
 .spotlight-panel,
-.drawer-header,
-.sheet-navbar,
 .stat-card,
 .duration-info-card,
 .routine-diagnostic-modal {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-.spotlight-panel,
-.drawer-header,
-.sheet-navbar {
+.spotlight-panel {
   background-color: var(--surface) !important;
 }
 

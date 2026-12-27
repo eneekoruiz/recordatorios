@@ -170,13 +170,6 @@
 .gym-day-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0 2px; }
 .gym-day-preview-title { font-size: var(--type-subhead); font-weight: 600; color: var(--gym-label-1); }
 .gym-day-preview-meta { font-size: var(--type-footnote); color: var(--gym-label-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-/* ── Hoja con la rutina completa ── */
-/* Barra de iOS en una sola línea (los títulos de estas hojas son cortos): en móvil, la regla general
-   la parte en dos filas para títulos largos. */
-.gym-rd-sheet .sheet-navbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-.gym-rd-sheet .sheet-navbar-title { order: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gym-rd-sheet .sheet-navbar > :last-child { margin-left: 0; }
 .gym-rd-body { gap: 16px; }
 .gym-rd-hero { padding: 2px 4px 4px; }
 .gym-rd-title {

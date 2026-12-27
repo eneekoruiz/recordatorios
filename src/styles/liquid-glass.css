@@ -9,17 +9,12 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.premium-select-menu,
 .spotlight-panel {
   background: var(--glass) !important;
   border: 1px solid var(--hairline) !important;
   box-shadow: inset 0 1px 0 var(--hairline), var(--shadow-md) !important;
   backdrop-filter: var(--blur) !important;
   -webkit-backdrop-filter: var(--blur) !important;
-}
-
-.sheet-navbar {
-  background: color-mix(in srgb, var(--form-bg, var(--canvas)) 82%, transparent);
 }
 
 .icon-btn,
@@ -30,19 +25,6 @@ html {
   transition: transform var(--press) var(--ease),
     opacity var(--state) ease, background-color var(--state) ease,
     color var(--state) ease, border-color var(--state) ease !important;
-}
-
-.custom-select-trigger, .premium-select-menu [role="option"], .sheet-navbar-btn {
-  min-height: 44px;
-}
-
-.premium-select-menu {
-  padding: var(--control-inset);
-  border-radius: var(--radius-lg) !important;
-}
-
-.premium-select-menu [role="option"] {
-  border-radius: var(--radius-md);
 }
 
 .segmented {
@@ -56,23 +38,6 @@ html {
 
 :where(button, [role="button"], a[href], [role="option"]):focus-visible {
   outline: 2px solid var(--accent) !important;
-  outline-offset: 3px;
-}
-
-.apple-timer-picker input:focus-visible {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 2px;
-}
-
-/* The switch keeps its 42 × 26 visual track inside a 44 × 44 label. */
-.switch {
-  width: 44px;
-  height: 44px;
-}
-
-.switch .slider { inset: 9px 1px; }
-.switch input:focus-visible + .slider {
-  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 

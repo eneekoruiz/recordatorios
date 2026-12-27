@@ -93,6 +93,10 @@
 .menu-sheet .ios-dropdown-item.is-nested { min-height: 44px; }
 .ios-dropdown-item strong { font-weight: 650; }
 .menu-group + .menu-group, .ios-dropdown-item + .menu-group { margin-top: 4px; }
+.menu-new { padding-block: 0; cursor: text; }
+.menu-new input { flex: 1; min-width: 0; height: 42px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: var(--ink); outline: none; }
+.menu-new input::placeholder { color: var(--accent); opacity: 1; }
+.menu-new button { flex: none; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; margin-right: -4px; padding: 0; border: 0; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); cursor: pointer; }
 .menu-search { position: sticky; z-index: 2; top: -8px; display: flex; align-items: center; gap: 9px; height: 44px; margin: 0 2px 8px; padding: 0 14px; border-radius: 14px; background: linear-gradient(var(--fill), var(--fill)) var(--surface-raised); color: var(--ink-3); }
 .menu-search input { flex: 1; min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--type-body); color: var(--ink); outline: none; }
 .menu-search input::placeholder { color: var(--ink-3); opacity: 1; }

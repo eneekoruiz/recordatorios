@@ -43,19 +43,7 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
-
-/* Detalle de tarea: el contenedor ya marca el foco; evitamos el doble anillo en título y notas */
-.title-input:focus-visible,
-.notes-input:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-}
-.input-group:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
-  box-shadow: none;
-}
 /* Los campos dentro de una tarjeta ya marcan el foco con el borde del contenedor. */
-.input-group :where(input, textarea):focus-visible,
 .auth-field input:focus-visible {
   outline: none !important;
   box-shadow: none !important;
@@ -66,18 +54,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 }
 
 /* ---------- Desenfoque y degradado inferior para controles flotantes ---------- */
-
-/* ── Hoja de detalles: cabecera en frase, como en iOS ── */
-.drawer-header h3 {
-  font-size: 1.02rem !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.01em !important;
-  text-transform: none !important;
-  color: var(--ink) !important;
-}
-.drawer-header .save-btn {
-  border-radius: 999px;
-}
 
 /* ═══════════════════════════════════════════════════════════
    PROGRESS BAR — Lista con completadas
@@ -160,11 +136,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   }
 }
 
-.apple-focus-pulse {
-  animation: appleFieldPulse 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1 !important;
-  border-color: var(--accent) !important;
-}
-
 /* ═══════════════════════════════════════════════════════════
    AMBIENT EQUALIZER ANIMATION — Barra de sonido activa
    ═══════════════════════════════════════════════════════════ */
@@ -242,13 +213,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   }
 }
 
-/* Velos: oscurecen poco y no desenfocan (como las hojas de iOS) */
-.drawer-overlay {
-  background: var(--scrim) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
 /* Áreas táctiles de 44 × 44 pt sin cambiar el tamaño visible */
 button[aria-label="Opciones de sección"] {
   position: relative;
@@ -265,58 +229,6 @@ button[aria-label="Opciones de sección"]::before {
 /* Con el dedo (no con ratón), los botones pequeños de las cabeceras y de la barra de añadir también llegan a 44 pt. */
 
 /* ---------- Editor de recordatorios: formulario agrupado de iOS ---------- */
-.drawer {
-  background: var(--canvas) !important;
-}
-.drawer .drawer-header {
-  background: color-mix(in srgb, var(--canvas) 86%, transparent) !important;
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-}
-.drawer .section-card,
-.drawer .input-group,
-.drawer .details-group {
-  background: var(--surface) !important;
-  border: none !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-.drawer .section-card:focus-within,
-.drawer .input-group:focus-within,
-.drawer .details-group:focus-within {
-  border: none !important;
-  box-shadow: none !important;
-}
-.drawer .section-card-header {
-  min-height: 44px;
-  gap: 12px;
-  padding: 11px 16px !important;
-  font-size: 1.0625rem !important;
-  font-weight: 400 !important;
-}
-.drawer .section-card-content {
-  border-top: 0.5px solid var(--hairline) !important;
-}
-.section-card-trailing {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  min-width: 0;
-}
-.section-card-summary {
-  color: var(--ink-2);
-  font-size: 1rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 48vw;
-}
-.section-card-chevron {
-  flex-shrink: 0;
-  color: var(--ink-3);
-  transition: transform 0.2s ease;
-}
 
 /* ---------- Barra de añadir: cápsula de cristal ligera ---------- */
 
@@ -420,179 +332,6 @@ button[aria-label="Opciones de sección"]::before {
    Fondo agrupado gris, barra «Cancelar · Título · Acción» fija arriba y grupos
    blancos con filas separadas por líneas de pelo.
 ════════════════════════════════════════════════════════════════════════════ */
-.form-sheet {
-  --form-bg: #f2f2f7;
-  --form-card: #ffffff;
-  padding: 0 !important;
-  gap: 0 !important;
-  background: var(--form-bg) !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-[data-theme="dark"] .form-sheet,
-.dark .form-sheet {
-  --form-bg: #1c1c1e;
-  --form-card: #2c2c2e;
-  background: var(--form-bg) !important;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .form-sheet { --form-bg: #1c1c1e; --form-card: #2c2c2e; }
-}
-.form-sheet-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  scrollbar-width: thin;
-}
-
-.sheet-navbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: grid;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 8px 10px;
-  border-bottom: 0.5px solid var(--hairline);
-}
-.sheet-navbar-title {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sheet-navbar-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: 1.02rem;
-  padding: 8px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  justify-self: start;
-}
-.sheet-navbar-btn.is-primary {
-  justify-self: end;
-  font-weight: 650;
-}
-.sheet-navbar-btn:disabled {
-  color: var(--ink-3);
-  cursor: default;
-}
-@media (hover: hover) {
-  .sheet-navbar-btn:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-}
-.sheet-navbar-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
-
-/* Grupos y filas */
-.form-group-label {
-  margin: 0 0 7px 16px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--ink-2);
-}
-.form-group-footer {
-  margin: 7px 16px 0;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--ink-2);
-}
-.form-group {
-  background: var(--form-card, #fff);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.form-group.is-padded { padding: 14px; }
-.form-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 8px 16px;
-  width: 100%;
-  box-sizing: border-box;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.form-row + .form-row::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 52px;
-  right: 0;
-  height: 1px;
-  transform: scaleY(0.5);
-  transform-origin: top;
-  background: var(--hairline);
-}
-.form-row-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: #fff;
-}
-.form-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.form-row-title { font-size: 0.98rem; }
-.form-row-sub { font-size: 0.78rem; color: var(--ink-2); margin-top: 1px; }
-
-/* Cabecera de la hoja: icono + nombre */
-.form-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 16px 16px;
-}
-.form-hero-icon {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  box-shadow: 0 8px 22px -6px var(--hero-color, rgba(0, 0, 0, 0.3));
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
-}
-.form-name-input {
-  width: 100%;
-  box-sizing: border-box;
-  border: 0;
-  outline: none;
-  border-radius: 12px;
-  padding: 13px 14px;
-  font: inherit;
-  font-size: 1.28rem;
-  font-weight: 650;
-  text-align: center;
-  color: var(--hero-color, var(--ink));
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  transition: box-shadow 0.15s ease;
-}
-.form-name-input::placeholder { color: var(--ink-3); font-weight: 600; }
-.form-name-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hero-color, #007aff) 28%, transparent); }
 
 /* Muestras de color e iconos */
 .swatch-grid {
@@ -631,19 +370,6 @@ button[aria-label="Opciones de sección"]::before {
 @media (hover: hover) {
   .swatch:hover, .icon-choice:hover { transform: scale(1.08); }
 }
-.form-more-btn {
-  display: block;
-  margin: 12px auto 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 8px;
-}
 
 /* Fichas de tipo (Checklist, Rutinas…) */
 .type-grid {
@@ -671,14 +397,6 @@ button[aria-label="Opciones de sección"]::before {
   background: color-mix(in srgb, var(--tile-color) 13%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--tile-color);
 }
-
-@media (max-width: 768px) {
-  .form-sheet { padding: 0 !important; }
-  .form-sheet .sheet-navbar { padding-top: 14px; }
-}
-.form-sheet::before { z-index: 3; }
-/* Los bloques de la hoja nunca se comprimen: si no caben, la hoja se desplaza. */
-.form-sheet-body > * { flex-shrink: 0; }
 .color-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
 
 /* Frecuencias habituales + selector de días */
@@ -737,16 +455,6 @@ button[aria-label="Opciones de sección"]::before {
 .day-stepper-value span { color: var(--ink-2); font-size: 0.95rem; }
 
 /* En el móvil, todas las hojas de formulario suben desde abajo a lo ancho. */
-@media (max-width: 768px) {
-  .form-sheet {
-    width: 100% !important;
-    max-width: none !important;
-    max-height: min(90dvh, 780px) !important;
-    margin: 0 !important;
-    border-width: 1px 0 0 !important;
-    border-radius: 24px 24px 0 0 !important;
-  }
-}
 
 /* ════════════════════════════════════════════════════════════════════════════
    Alertas (confirmar, pedir un texto): como las de iOS, centradas también en el móvil.
@@ -839,8 +547,6 @@ button[aria-label="Opciones de sección"]::before {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 12%, transparent);
 }
-.form-sheet .form-row + .form-row::before { left: 16px; }
-.form-sheet .form-group:has(.form-row-icon) .form-row + .form-row::before { left: 56px; }
 
 /* Tres cifras en una tarjeta (perfil de persona) */
 .stat-grid {
@@ -1062,9 +768,6 @@ button[aria-label="Opciones de sección"]::before {
   .spotlight-field { padding: 10px 16px; }
   .spotlight-field input { font-size: 1.06rem; }
 }
-
-/* ── Asistente ──────────────────────────────────────────────────────── */
-.ai-assistant-modal .sheet-navbar { --form-bg: var(--surface); flex-shrink: 0; }
 .ai-navbar-title { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.2; }
 .ai-navbar-engine { font-size: 0.72rem; color: var(--ink-2); white-space: nowrap; }
 .ai-navbar-icon {
@@ -1216,59 +919,6 @@ button[aria-label="Opciones de sección"]::before {
   .ai-composer-field input { font-size: 16px; } /* evita el zoom de iOS al enfocar */
 }
 .ai-card-row + .ai-card-row { box-shadow: inset 0 0.5px 0 var(--hairline); }
-
-/* Editor: el fondo agrupado se ve entre tarjetas; nada de líneas bajo el título ni botón «píldora». */
-.drawer .drawer-content { background: transparent !important; gap: 20px !important; }
-.drawer .drawer-content > .input-group,
-.drawer .drawer-content > .details-group { margin-bottom: 0 !important; }
-.drawer .title-input { border-bottom: none !important; padding-bottom: 6px; }
-.drawer .notes-input { padding-top: 4px; min-height: 56px; color: var(--ink); }
-.drawer .details-group .detail-row { padding: 6px 8px 6px 16px !important; min-height: 44px; }
-.drawer-header .save-btn {
-  min-height: 44px;
-  padding: 0 8px;
-  background: none;
-  color: var(--accent);
-  font-weight: 650;
-  font-size: 1.02rem;
-}
-.drawer-header .save-btn:disabled { opacity: 1; color: var(--ink-3); }
-.drawer-header .cancel-btn { font-size: 1.02rem; min-height: 44px; }
-/* Selector de una fila (Lista, Tipo…): botón emergente de iOS, valor en gris y sin caja */
-.drawer .detail-row > .detail-select {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: var(--ink-2) !important;
-  font-size: 1rem;
-  font-weight: 400;
-  padding: 6px 6px 6px 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.drawer .detail-row > .detail-select:hover { color: var(--ink) !important; }
-.drawer .detail-row .detail-label { font-size: 1.0625rem; font-weight: 400; }
-.drawer .details-group { padding: 0 !important; }
-.drawer .details-group .divider { margin-left: 16px; height: 1px; transform: scaleY(0.5); background: var(--hairline); }
-.drawer .notes-input { resize: none; field-sizing: content; max-height: 240px; }
-/* Las secciones seguidas forman una sola tarjeta con separadores, como en Ajustes */
-.drawer .section-card { position: relative; }
-.drawer .section-card:has(+ .section-card) { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-.drawer .section-card + .section-card {
-  margin-top: -20px;
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-}
-.drawer .section-card + .section-card::before {
-  content: '';
-  position: absolute;
-  top: 0; right: 0; left: 40px;
-  height: 1px;
-  transform: scaleY(0.5);
-  background: var(--hairline);
-  z-index: 1;
-}
 .install-alert .app-alert-copy { align-items: center; text-align: center; }
 .install-alert-icon {
   width: 52px; height: 52px; border-radius: 12px; margin: 0 auto 8px;
@@ -1471,7 +1121,7 @@ body.dark .stats-page .stat-card-hint {
 .ai-card-row[role="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [role="checkbox"].ai-card-row { min-height: 44px; }
 .integration-instructions { margin-bottom: 8px; }
-[role="dialog"] button, [role="alertdialog"] button { min-height: 44px; min-width: 44px; }
+:where([role="dialog"], [role="alertdialog"]) :where(button) { min-height: 44px; min-width: 44px; }
 @media (prefers-reduced-motion: reduce) { .context-details > summary svg { transition: none; } }
 [role="dialog"] button:focus-visible,
 [role="alertdialog"] button:focus-visible {
@@ -1479,14 +1129,7 @@ body.dark .stats-page .stat-card-hint {
   outline-offset: 2px;
 }
 
-.drawer-duration-details > summary { padding: 12px 16px; font-weight: 600; justify-content: space-between; }
-.drawer-duration-details > .section-card-content { padding: 12px 16px; }
-
 .context-details:not([open]) > :not(summary) { display: none !important; }
-
-.drawer-duration-details > summary { list-style: none; min-height: 44px; cursor: pointer; }
-.drawer-duration-details > summary::-webkit-details-marker { display: none; }
-.drawer-duration-details[open] > summary .section-card-chevron { transform: rotate(90deg) !important; }
 
 .manage-header, .manage-footer { flex-wrap: wrap; gap: 12px; flex-shrink: 0; }
 .manage-header > div, .manage-footer > div { min-width: 0; flex-wrap: wrap; }
@@ -1498,25 +1141,14 @@ body.dark .stats-page .stat-card-hint {
 .type-grid { grid-template-columns: repeat(auto-fit, minmax(max(6rem, 30%), 1fr)); }
 .type-tile { height: auto; min-height: 64px; white-space: normal; }
 .type-tile span { overflow-wrap: anywhere; }
-.sheet-navbar { grid-template-columns: auto minmax(0, 1fr) auto; }
-.sheet-navbar-title { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 340px) {
   .manage-list-options { flex: 1 0 100%; }
   .cal { padding-left: 6px; padding-right: 6px; }
 }
 
 [data-testid="manage-lists-modal"] input { min-width: 0; max-width: 100%; }
-.sheet-navbar { flex-shrink: 0; }
-.sheet-navbar-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
 /* Como en iOS, también en el móvil: acciones a los lados y título centrado, que pasa a dos líneas
    si es largo en lugar de empujar los botones a otra fila. */
-@media (max-width: 480px) {
-  .sheet-navbar { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); column-gap: 6px; }
-  .sheet-navbar-title { text-align: center; text-wrap: balance; max-width: 58vw; font-size: 1rem; line-height: 1.25; }
-  .sheet-navbar > :first-child { justify-self: start; }
-  .sheet-navbar > :last-child { justify-self: end; text-align: end; }
-  .sheet-navbar-btn { padding-inline: 6px; }
-}
 [data-testid="manage-lists-modal"] button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1533,56 +1165,6 @@ body.dark .stats-page .stat-card-hint {
    Piezas comunes de las hojas (FormSheet): campos, búsqueda, filas de acción,
    etiquetas y chevrones. Un único juego de recursos para todos los paneles.
 ════════════════════════════════════════════════════════════════════════════ */
-.form-group .form-input {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
-  box-sizing: border-box;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 0.98rem;
-  color: var(--ink);
-  position: relative;
-}
-.form-group .form-input::placeholder { color: var(--ink-2); opacity: 0.75; }
-.form-group .form-input:focus { outline: none; }
-.form-group .form-input:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 12px; }
-.form-group .form-input + .form-input { border-top: 0.5px solid var(--hairline); }
-
-.form-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-left: 14px;
-  color: var(--ink-2);
-}
-.form-search .form-input { padding-left: 0; min-height: 44px; }
-
-.form-row-chevron { flex-shrink: 0; color: var(--ink-2); opacity: 0.5; }
-.form-row.is-action { color: var(--accent); font-weight: 500; }
-.form-row.is-action .form-row-icon { background: transparent; color: var(--accent); }
-.form-row:disabled { cursor: default; opacity: 0.5; }
-@media (hover: hover) {
-  .form-group > button.form-row:hover:not(:disabled) { background: var(--hover); }
-}
-button.form-row:active:not(:disabled) { background: var(--hover); }
-.form-row-title { line-height: 1.3; }
-.form-row-sub { line-height: 1.3; }
-
-.form-tag {
-  flex-shrink: 0;
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--tag-color, var(--accent));
-  background: color-mix(in srgb, var(--tag-color, var(--accent)) 12%, transparent);
-}
-
-.form-segment { display: flex; flex-direction: column; }
-.form-segment > * { width: 100%; }
 
 /* ── Tarjeta de entreno del asistente ─────────────────────────────────────── */
 .ai-workout-card {
@@ -1651,34 +1233,9 @@ button.form-row:active:not(:disabled) { background: var(--hover); }
 .ai-workout-apply:disabled { opacity: 0.5; cursor: not-allowed; }
 .ai-workout-apply:active:not(:disabled) { transform: scale(0.985); }
 
-/* When the bar is really tight (a 320px screen, or large text: rem here
-   follows the user's font size), the title takes its own row above the
-   actions so nothing overlaps. Normal phones keep the iOS layout above. */
-.sheet-navbar { container-type: inline-size; }
-@container (max-width: 21rem) {
-  .sheet-navbar > .sheet-navbar-title { grid-column: 1 / -1; grid-row: 1; max-width: none; }
-  .sheet-navbar > :first-child { grid-column: 1; grid-row: 2; }
-  .sheet-navbar > :last-child { grid-column: 3; grid-row: 2; }
-}
-
 /* ════════════════════════════════════════════════════════════════════════════
    Listas a medida: plantillas, bienvenida, opciones y etiquetas
 ════════════════════════════════════════════════════════════════════════════ */
-.form-row-select {
-  flex-shrink: 0; max-width: 52%; border: 0; background: transparent; font: inherit; font-size: 0.95rem;
-  color: var(--ink-2); text-align: right; text-align-last: right; cursor: pointer; padding: 6px 0; min-height: 36px;
-}
-.form-row-number { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; color: var(--ink-2); }
-.form-row-number input {
-  width: 96px; border: 0; background: transparent; font: inherit; text-align: right; color: var(--ink);
-  padding: 6px 0; min-height: 36px; appearance: textfield; -moz-appearance: textfield;
-}
-.form-row-number input::-webkit-inner-spin-button { display: none; }
-.form-row-number input::placeholder { color: var(--ink-2); }
-.form-row:focus-within:has(.form-row-select:focus-visible, .form-row-number input:focus) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 12px; }
-.form-row-select:focus, .form-row-number input:focus { outline: none; }
-.form-empty, .form-result { margin: 0; font-size: 0.9rem; line-height: 1.4; color: var(--ink-2); }
-.form-result { text-align: center; }
 
 .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-chip {
@@ -1767,9 +1324,3 @@ button.form-row:active:not(:disabled) { background: var(--hover); }
 .gym-week li > span:first-child { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .gym-week li[data-today] > span:first-child { box-shadow: inset 0 0 0 1.8px #E63946; }
 .gym-week li[data-done] > span:first-child { color: #fff; background: #D62F3C; }
-.drawer-tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
-.drawer-tags input { flex: 1 1 90px; min-width: 90px; min-height: 38px; border: 0; background: transparent; font: inherit; text-align: right; color: var(--ink); }
-.drawer-tags input:focus { outline: none; }
-.drawer-tags:focus-within input { box-shadow: inset 0 -1.5px 0 var(--accent); }
-.drawer-tags .tag-chip { display: inline-flex; align-items: center; gap: 5px; }
-.drawer-tags .is-suggestion { color: var(--ink-2); }
