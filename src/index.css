@@ -34,7 +34,6 @@ body,
 .app-container,
 .main-container,
 .sidebar-container,
-.section-header,
 button,
 [role="button"] {
   -webkit-touch-callout: none !important;
@@ -64,8 +63,6 @@ body,
 
 /* Scrollable containers, lists, cards, and touch targets must strictly allow only vertical panning */
 .sidebar-container,
-.ios-list-item,
-.ios-smart-card,
 .list-config-modal,
 .auth-stage,
 .auth-card {
@@ -122,8 +119,7 @@ body,
 
 /* ---------- Sidebar ---------- */
 .sidebar-container {
-  width: 360px;
-  min-width: 340px;
+  width: var(--sidebar-width);
   height: 100dvh;
   position: sticky;
   top: 0;
@@ -278,45 +274,6 @@ input:checked + .slider::before {
 /* ========================================================
    IOS PIXEL-PERFECT REDESIGN
 ======================================================== */
-.ios-smart-card {
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 14px 16px;
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, background-color 0.2s;
-  display: flex; 
-  flex-direction: column;
-  min-height: 94px;
-  justify-content: space-between;
-  border: 1px solid var(--hairline);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-}
-.ios-smart-card .icon-circle {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.ios-smart-card h3 {
-  color: var(--ink-2);
-  margin: 0;
-  margin-top: 12px;
-  align-self: flex-start;
-}
-.ios-smart-card .count {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", sans-serif;
-}
 
 .apple-price-pill {
   display: inline-flex;
@@ -342,108 +299,7 @@ input:checked + .slider::before {
     color: var(--accent);
   }
 }
-
-.categories-section .section-header {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ink-3);
-  margin-bottom: 8px;
-  margin-left: 12px;
-}
-.ios-list-item {
-  display: flex;
-  align-items: center;
-  padding: 8px 12px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  margin: 1px 6px;
-  position: relative;
-  cursor: pointer;
-  transition: background-color 0.1s ease, color 0.1s ease;
-  box-shadow: none;
-}
-.ios-list-item:not(:last-child)::after {
-  display: none !important;
-}
-.ios-list-item span.title {
-  color: var(--ink);
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-}
-.ios-list-item .subtitle {
-  font-size: 0.78rem;
-  color: var(--ink-2);
-  display: block;
-  font-weight: 400;
-  line-height: 1.3;
-  margin-top: 1px;
-}
-.ios-list-item .count {
-  font-size: 0.92rem;
-  font-weight: 400;
-  margin-left: auto;
-  margin-right: 4px;
-  transition: color 0.15s ease;
-}
-.ios-list-item:active, .ios-list-item.active {
-  background: rgba(0, 122, 255, 0.12);
-  border-radius: 10px;
-  border-color: transparent;
-  transform: none;
-  box-shadow: none;
-}
-.ios-list-item.active span.title {
-  font-weight: 650;
-  color: var(--accent);
-}
-.ios-list-item.active .count {
-  font-weight: 650;
-  color: var(--accent);
-}
 /* En pantallas táctiles el :hover se queda "pegado" tras un toque: solo con ratón */
-@media (hover: hover) {
-  .ios-list-item:hover {
-    background: var(--hover);
-    border-radius: 10px;
-    border-color: transparent;
-    transform: none;
-    box-shadow: none;
-  }
-  .ios-list-item.active:hover {
-    background: rgba(0, 122, 255, 0.16);
-  }
-}
-.dark .ios-list-item:active,
-.dark .ios-list-item.active,
-[data-theme="dark"] .ios-list-item.active,
-body.dark .ios-list-item.active {
-  background: rgba(10, 132, 255, 0.22);
-  color: #0a84ff;
-}
-
-/* ========================================================
-   APPLE REMINDERS BOTTOM TOOLBAR
-======================================================== */
-.sidebar-bottom-toolbar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--hairline);
-  background: var(--glass);
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-  z-index: 10;
-}
-
-/* Actions Button - Clean layout helper */
-.ios-list-item .list-action-btn {
-  opacity: 0.7;
-  transition: opacity 0.2s ease, transform 0.15s ease;
-  flex-shrink: 0;
-}
 
 /* ========================================================
    UNIFIED DROPDOWN MENUS (Apple HIG Aesthetics)
@@ -480,11 +336,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .app-container {
   background: transparent !important;
   isolation: isolate;
-}
-
-.sidebar-container {
-  border-right: 1px solid var(--hairline) !important;
-  box-shadow: none;
 }
 
 .main-container {
@@ -528,10 +379,6 @@ button { -webkit-tap-highlight-color: transparent; }
 
 [data-theme="dark"] body::before, body.dark::before {
   display: none;
-}
-
-[data-theme="dark"] .sidebar-container, body.dark .sidebar-container {
-  border-right-color: var(--hairline) !important;
 }
 
 
@@ -698,10 +545,6 @@ button:disabled {
 }
 .icon-btn:active, .btn-icon:active {
   transform: translateY(0) scale(0.95) !important;
-}
-.ios-list-item { min-height: 44px; }
-.ios-list-item .title, .ios-smart-card h3 {
-  display: block;
 }
 
 /* More button on task card (chevron) */
@@ -914,9 +757,7 @@ html, body {
 }
 
 /* Ensure all lists and touch rows use pan-y to prevent diagonal swipe leakage */
-.sidebar-container,
-.ios-list-item,
-.ios-smart-card {
+.sidebar-container {
   touch-action: pan-y !important;
   overscroll-behavior-x: none !important;
 }
@@ -1000,17 +841,6 @@ html, body {
   width: 100dvw;
   height: 100dvh;
   max-height: 100dvh;
-}
-
-@media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
-  /* On landscape (short height), tighten the page header padding */
-  @media (max-height: 500px) {
-    .sidebar-header {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
-      padding-bottom: 6px !important;
-      min-height: 44px !important;
-    }
-  }
 }
 
 /* Prevent -webkit-tap-highlight from showing a blue box on long-press */

@@ -1,14 +1,13 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { Plus, Check, Trash2 } from 'lucide-react';
-import { useAppStore, isTaskCompleted } from '../../../store/useAppStore';
+import { Check, Plus, Trash2 } from 'lucide-react';
+import { useAppStore } from '../../../store/useAppStore';
 import { deleteCycleWithUndo } from '../../../utils/undoToast';
+import { calculateCycleRoutineStatus } from '../../../utils/cycleRoutineStatus';
 import { confirmDialog } from '../../ui/confirmDialog';
-import { isCompletedInCurrentPeriod } from '../../../services/TaskService';
 import { getCycleIcon } from '../../../constants/icons';
-import { getEffectiveCycleId } from '../../../utils/sectionRoutine';
-import { hasTaskDragPayload, extractDraggedTaskId, handleSidebarTaskDrop } from '../../../utils/sidebarDrop';
+import { taskDropTarget } from './ListRow';
 import type { CustomCycle, TaskItem } from '../../../models/Task';
+import { FREQUENCY_RESERVED_COLORS } from '../../../constants/colors';
 
 interface CyclesListSectionProps {
   globalCyclesEnabled?: boolean;
@@ -23,14 +22,16 @@ interface CyclesListSectionProps {
   tasks: Record<string, TaskItem>;
 }
 
-import { FREQUENCY_RESERVED_COLORS } from '../../../constants/colors';
-
 const CORE_CYCLES: { id: string; name: string; daysValue: number; isPinned: boolean; icon: string; color: string }[] = [
   { id: 'cycle_day', name: 'Diario', daysValue: 1, isPinned: true, icon: 'sun', color: FREQUENCY_RESERVED_COLORS.day },
   { id: 'cycle_week', name: 'Semanal', daysValue: 7, isPinned: true, icon: 'calendar', color: FREQUENCY_RESERVED_COLORS.week },
   { id: 'cycle_month', name: 'Mensual', daysValue: 30, isPinned: true, icon: 'moon', color: FREQUENCY_RESERVED_COLORS.month },
   { id: 'cycle_year', name: 'Anual', daysValue: 365, isPinned: true, icon: 'globe', color: FREQUENCY_RESERVED_COLORS.year },
 ];
+
+const isCanonicalCore = (id: string) => CORE_CYCLES.some((c) => c.id === id);
+const CORE_NAMES = new Set(['diario', 'diaria', 'semanal', 'mensual', 'anual']);
+const CORE_DAYS = new Set([1, 7, 30, 365]);
 
 const getCycleColor = (cycle: CustomCycle): string => {
   if (cycle.id === 'cycle_day') return FREQUENCY_RESERVED_COLORS.day;
@@ -51,42 +52,24 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
   setIsCycleModalOpen,
   tasks
 }) => {
-  const isCanonicalCore = (id: string) => ['cycle_day', 'cycle_week', 'cycle_month', 'cycle_year'].includes(id);
-  const CORE_NAMES = new Set(['diario', 'diaria', 'semanal', 'mensual', 'anual']);
-  const CORE_DAYS = new Set([1, 7, 30, 365]);
-
-  const cyclesMap = new Map<string, CustomCycle>();
-  CORE_CYCLES.forEach(c => cyclesMap.set(c.id, { ...c } as CustomCycle));
-
-  const duplicateCycleIdsToDelete: string[] = [];
-
-  (cycles || []).forEach(c => {
-    if (!c || !c.id || c.deleted_at) return;
-
-    if (isCanonicalCore(c.id)) {
-      const existing = cyclesMap.get(c.id);
-      cyclesMap.set(c.id, { ...existing, ...c, color: getCycleColor(c), isPinned: c.isPinned ?? true });
-      return;
+  const { allCycles, duplicateCycleIdsKey } = React.useMemo(() => {
+    const byId = new Map<string, CustomCycle>(CORE_CYCLES.map((c) => [c.id, { ...c } as CustomCycle]));
+    const duplicates: string[] = [];
+    for (const c of cycles || []) {
+      if (!c?.id || c.deleted_at) continue;
+      if (isCanonicalCore(c.id)) byId.set(c.id, { ...byId.get(c.id), ...c, color: getCycleColor(c), isPinned: c.isPinned ?? true });
+      // Una copia de Diario, Semanal, Mensual o Anual con otro id sobra: se une a la buena.
+      else if (CORE_NAMES.has((c.name || '').trim().toLowerCase()) || CORE_DAYS.has(Number(c.daysValue))) duplicates.push(c.id);
+      else byId.set(c.id, { ...c, isPinned: c.isPinned ?? true });
     }
-
-    const norm = (c.name || '').trim().toLowerCase();
-    const days = Number(c.daysValue);
-
-    // Si es un duplicado de las 4 frecuencias principales que no tiene el ID canónico, descartar y eliminar
-    if (CORE_NAMES.has(norm) || CORE_DAYS.has(days)) {
-      duplicateCycleIdsToDelete.push(c.id);
-      return;
-    }
-
-    cyclesMap.set(c.id, { ...c, isPinned: c.isPinned ?? true });
-  });
-
-  const allCycles = Array.from(cyclesMap.values()).sort((a, b) => (a.daysValue || 0) - (b.daysValue || 0));
+    return {
+      allCycles: [...byId.values()].sort((x, y) => (x.daysValue || 0) - (y.daysValue || 0)),
+      duplicateCycleIdsKey: duplicates.join(','),
+    };
+  }, [cycles]);
   const listSections = useAppStore(state => state.listSections);
   const lists = useAppStore(state => state.lists);
   const deleteCycle = useAppStore(state => state.deleteCycle);
-
-  const duplicateCycleIdsKey = duplicateCycleIdsToDelete.join(',');
 
   React.useEffect(() => {
     if (!duplicateCycleIdsKey) return;
@@ -120,6 +103,11 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
   const hideUnused = useAppStore(state => state.accountSetup === 'chosen');
   const usedCycleIds = React.useMemo(() => new Set(Object.values(tasks || {}).filter(t => !t.deleted_at && t.cycle_id).map(t => t.cycle_id)), [tasks]);
 
+  const progress = React.useMemo(() => new Map(allCycles.map((cycle) => {
+    const { ownTotal, ownCompleted } = calculateCycleRoutineStatus({ tasks, cycles: allCycles, listSections, lists, currentCycle: cycle, cycleRoutineMode: 'only_section' });
+    return [cycle.id, { total: ownTotal, done: ownCompleted }];
+  })), [allCycles, tasks, listSections, lists]);
+
   const isCycleVisible = (c: CustomCycle) => {
     if (cycleVisibility[c.id] === false) return false;
     if (hideUnused && isCanonicalCore(c.id) && !usedCycleIds.has(c.id)) return false;
@@ -131,195 +119,65 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
 
   if (!visibleCycles.length) return null;
 
+  const remove = async (cycle: CustomCycle) => {
+    const ok = await confirmDialog({
+      title: 'Eliminar frecuencia',
+      message: `Se eliminará «${cycle.name}». Sus recordatorios se quedan, sin repetirse.`,
+      confirmText: 'Eliminar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    deleteCycleWithUndo({
+      getCycleName: () => cycle.name,
+      getTaskIds: () => Object.values(useAppStore.getState().tasks).filter((t) => t.cycle_id === cycle.id && !t.deleted_at).map((t) => t.id),
+      remove: () => deleteCycle(cycle.id),
+      restore: () => useAppStore.getState().restoreCycle(cycle.id),
+      relink: (id) => useAppStore.getState().updateTask(id, { cycle_id: cycle.id }),
+    });
+    if (currentView === cycle.id) onSelectView('smart_today');
+  };
+
   return (
-    <div style={{ marginTop: 'var(--space-16)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 0 8px 0' }}>
-        <span style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em' }}>Frecuencia</span>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {isEditCyclesMode && (() => {
-            const allVisible = allCycles.every(c => cycleVisibility[c.id] !== false);
-            return (
-              <div
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const nextVisibility: Record<string, boolean> = {};
-                  allCycles.forEach(c => {
-                    nextVisibility[c.id] = !allVisible;
-                  });
-                  useAppStore.setState({ cycleVisibility: nextVisibility });
-                }}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
-                title={allVisible ? "Ocultar todas las frecuencias" : "Mostrar todas las frecuencias"}
-              >
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)', fontWeight: 500 }}>Todas</span>
-                <div style={{
-                  width: '32px', height: '18px', borderRadius: '9px',
-                  background: allVisible ? 'var(--accent)' : 'rgba(120,120,128,0.3)',
-                  position: 'relative', transition: 'background-color 0.2s ease', flexShrink: 0
-                }}>
-                  <div style={{
-                    width: '14px', height: '14px', borderRadius: '50%', background: '#ffffff',
-                    position: 'absolute', top: '2px', left: '2px', transform: allVisible ? 'translateX(14px)' : 'translateX(0)',
-                    transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
-                  }} />
-                </div>
-              </div>
-            );
-          })()}
-          <button 
-            type="button"
-            className={isEditCyclesMode ? "btn-icon" : undefined}
-            onClick={() => setIsEditCyclesMode(!isEditCyclesMode)}
-            aria-label={isEditCyclesMode ? 'Hecho' : 'Editar frecuencias'}
-            title={isEditCyclesMode ? 'Hecho' : 'Editar frecuencias'}
-            style={{ 
-              background: 'transparent', 
-              border: 'none', 
-              color: 'var(--accent)', 
-              fontSize: '0.94rem', 
-              fontWeight: isEditCyclesMode ? 600 : 400, 
-              cursor: 'pointer', 
-              padding: isEditCyclesMode ? 4 : '6px 2px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            {isEditCyclesMode ? <Check size={16} strokeWidth={2.8} /> : 'Editar'}
-          </button>
-          <button 
-            type="button"
-            className="btn-icon"
-            style={{ padding: 4, cursor: 'pointer' }}
-            title="Nueva Frecuencia"
-            onClick={(e) => { e.stopPropagation(); setIsCycleModalOpen(true); }}
-          >
-            <Plus size={16} color="var(--accent)" />
-          </button>
-        </div>
+    <section className="home-section" aria-labelledby="home-cycles">
+      <div className="home-heading">
+        <h2 id="home-cycles">Frecuencia</h2>
+        <button type="button" className="home-text-btn" aria-label={isEditCyclesMode ? 'Hecho' : 'Editar frecuencias'} onClick={() => setIsEditCyclesMode(!isEditCyclesMode)}>{isEditCyclesMode ? 'Hecho' : 'Editar'}</button>
+        <button type="button" className="home-add" title="Nueva Frecuencia" aria-label="Nueva frecuencia" onClick={() => setIsCycleModalOpen(true)}><Plus size={18} strokeWidth={2.4} /></button>
       </div>
-
-      {visibleCycles.length === 0 && (
-        <div style={{ padding: '8px 16px', color: 'var(--ink-3)', fontSize: '0.82rem', fontStyle: 'italic' }}>
-          No hay frecuencias visibles. Edita para activarlas.
-        </div>
-      )}
-
-      <div className="ios-list-block">
-        {visibleCycles.map(cycle => {
+      <div className="cycle-tiles">
+        {visibleCycles.map((cycle) => {
           const isVisible = cycleVisibility[cycle.id] !== false;
           const Icon = getCycleIcon(cycle.icon);
-          const isActive = currentView === cycle.id;
-          const cycleColor = getCycleColor(cycle);
-
-          const taskCount = Object.values(tasks || {}).filter(t => {
-            if (t.deleted_at || isTaskCompleted(t) || t.categoryId === 'primeros_pasos') return false;
-            const effCycle = getEffectiveCycleId(t, listSections, lists);
-            return effCycle === cycle.id && !isCompletedInCurrentPeriod(t as any, allCycles as any, listSections, lists);
-          }).length;
-          
-          if (!isVisible && !isEditCyclesMode) return null;
-          
+          const { total, done } = progress.get(cycle.id)!;
+          const complete = total > 0 && done === total;
+          const active = !isEditCyclesMode && currentView === cycle.id;
           return (
-            <motion.div 
-              key={cycle.id}
-              data-view-id={cycle.id}
-              data-testid={`cycle-item-${cycle.id}`}
-              data-task-drop-type="cycle"
-              data-task-drop-id={cycle.id}
-              className={`ios-list-item ${isActive ? 'active' : ''}`}
-              onDragOver={(e) => {
-                if (hasTaskDragPayload(e)) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.dataTransfer.dropEffect = 'move';
-                  e.currentTarget.classList.add('sidebar-task-drop-over');
-                }
-              }}
-              onDragLeave={(e) => e.currentTarget.classList.remove('sidebar-task-drop-over')}
-              onDrop={(e) => {
-                e.currentTarget.classList.remove('sidebar-task-drop-over');
-                const taskId = extractDraggedTaskId(e);
-                if (taskId) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleSidebarTaskDrop(taskId, 'cycle', cycle.id);
-                }
-              }}
-              style={{ position: 'relative', opacity: isEditCyclesMode && !isVisible ? 0.5 : 1, transition: 'background-color 150ms ease' }}
+            <div
+              key={cycle.id} className={`ios-list-item cycle-tile${active ? ' active' : ''}`} data-view-id={cycle.id} data-testid={`cycle-item-${cycle.id}`}
+              data-hidden={isEditCyclesMode && !isVisible ? '' : undefined} style={{ '--tint': getCycleColor(cycle) } as React.CSSProperties} {...taskDropTarget('cycle', cycle.id)}
             >
-              <div 
-                style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 0, minWidth: 0, cursor: isEditCyclesMode ? 'default' : 'pointer' }} 
-                onClick={() => {
-                  if (!isEditCyclesMode) {
-                    onSelectView(cycle.id);
-                  } else {
-                    toggleCycleVisibility(cycle.id);
-                  }
-                }}
-              >
-                <div className="list-icon" style={{ backgroundColor: cycleColor, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={16} color="white" strokeWidth={2.2} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span className="title" style={{ fontSize: '1.05rem', color: isActive ? 'var(--accent)' : 'var(--ink)', fontWeight: isActive ? 600 : 500 }}>{cycle.name}</span>
-                </div>
-                {!isEditCyclesMode && <span className="count">{taskCount}</span>}
-              </div>
-              {isEditCyclesMode && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); toggleCycleVisibility(cycle.id); }}
-                    title={isVisible ? 'Desactivar frecuencia' : 'Activar frecuencia'}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: isVisible ? 'var(--accent)' : 'var(--ink-3)', padding: 4 }}
-                  >
-                    {isVisible ? <Check size={14} /> : <Plus size={14} />}
-                  </button>
-                  {!['cycle_day', 'cycle_week', 'cycle_month', 'cycle_year'].includes(cycle.id) && (
-                    <button
-                      type="button"
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        const ok = await confirmDialog({
-                          title: 'Eliminar Frecuencia',
-                          message: `¿Estás seguro de eliminar la frecuencia "${cycle.name}"? Esta acción no se puede deshacer.`,
-                          confirmText: 'Eliminar',
-                          tone: 'danger',
-                        });
-                        if (ok) {
-                          deleteCycleWithUndo({
-                            getCycleName: () => cycle.name,
-                            getTaskIds: () => Object.values(useAppStore.getState().tasks).filter((t) => t.cycle_id === cycle.id && !t.deleted_at).map((t) => t.id),
-                            remove: () => deleteCycle(cycle.id),
-                            restore: () => useAppStore.getState().restoreCycle(cycle.id),
-                            relink: (id) => useAppStore.getState().updateTask(id, { cycle_id: cycle.id }),
-                          });
-                          if (currentView === cycle.id) {
-                            onSelectView('smart_today');
-                          }
-                        }
-                      }}
-                      title="Eliminar frecuencia personalizada"
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: 'var(--red)',
-                        padding: 4,
-                        display: 'flex',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
+              <button type="button" className="cycle-tile-main" aria-current={active ? 'page' : undefined} aria-pressed={isEditCyclesMode ? isVisible : undefined}
+                onClick={() => (isEditCyclesMode ? toggleCycleVisibility(cycle.id) : onSelectView(cycle.id))}>
+                {/* El anillo se llena con lo hecho este día, esta semana, este mes… */}
+                <span className="cycle-ring" aria-hidden="true">
+                  <svg viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="17.5" />
+                    {done > 0 && <circle className="cycle-ring-fill" cx="20" cy="20" r="17.5" pathLength={100} strokeDasharray={`${(done / total) * 100} 100`} />}
+                  </svg>
+                  {complete ? <Check size={17} strokeWidth={3} /> : <Icon size={17} strokeWidth={2.2} />}
+                </span>
+                <span className="cycle-tile-text">
+                  <span className="title">{cycle.name}</span>
+                  <small>{isEditCyclesMode ? (isVisible ? 'Se ve' : 'Oculta') : total === 0 ? 'Vacía' : complete ? 'Todo hecho' : done === 0 ? `${total} por hacer` : `${done} de ${total}`}</small>
+                </span>
+              </button>
+              {isEditCyclesMode && !isCanonicalCore(cycle.id) && (
+                <button type="button" className="row-icon-btn is-danger" title="Eliminar frecuencia personalizada" aria-label={`Eliminar «${cycle.name}»`} onClick={() => { void remove(cycle); }}><Trash2 size={17} /></button>
               )}
-            </motion.div>
+            </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };

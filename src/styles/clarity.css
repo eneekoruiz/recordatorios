@@ -21,22 +21,6 @@
 .section-move-btn { min-height: 44px; height: 44px !important; }
 
 /* ---------- Barra lateral ---------- */
-/* Una tarjeta sin número (Calendario) que queda sola en su fila no necesita la altura de las demás:
-   icono y nombre en una línea. */
-.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 14px;
-}
-.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) .icon-circle { width: 30px; height: 30px; }
-.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) .icon-circle svg { width: 16px; height: 16px; }
-.smart-cards-grid > .ios-smart-card.no-count:last-child:nth-child(odd) h3 { margin-top: 0 !important; align-self: center; }
-@media (hover: hover) {
-  .ios-smart-card:hover { transform: none; filter: none; box-shadow: none !important; background-color: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
-}
 
 /* ---------- Estadísticas ---------- */
 .stats-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -105,8 +89,6 @@
    El cristal (desenfoque) queda para la navegación y lo que flota sobre el contenido: barra lateral,
    cabecera, barra de añadir y botones flotantes. Tarjetas, listas, menús, buscador y hojas son
    superficies sólidas: con desenfoque y 78 % de opacidad el texto de detrás se cuela y cuesta leer. */
-.ios-smart-card,
-.ios-list-block,
 .spotlight-panel,
 .drawer-header,
 .sheet-navbar,

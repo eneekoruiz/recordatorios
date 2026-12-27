@@ -75,3 +75,14 @@
 .list-menu-label small { font-size: 0.8125rem; color: var(--ink-2); }
 .list-menu-count, .list-menu-type { flex: none; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ios-dropdown-item > svg.list-menu-check { color: var(--accent); }
+.menu-item-label { flex: 1; min-width: 0; }
+.menu-item-label small { color: var(--ink-3); font-size: 0.8125rem; }
+.menu-item-detail { flex: none; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.menu-item-detail kbd { display: inline-block; min-width: 20px; padding: 2px 6px; box-sizing: border-box; border-radius: 6px; background: var(--fill); font: inherit; font-weight: 600; text-align: center; color: var(--ink-2); }
+.ios-dropdown-item.is-accent { color: var(--accent); }
+.sheet-grip { margin: -8px -12px 0; padding: 8px 12px 0; touch-action: none; }
+.menu-sheet-title { display: flex; align-items: center; gap: 12px; margin: 2px 14px 10px; font-family: var(--font-display); font-size: var(--type-title3); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.mini-switch { flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--fill-strong); transition: background-color var(--state) ease; }
+.mini-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 220ms var(--ease); }
+.mini-switch[data-on] { background: var(--green); }
+.mini-switch[data-on]::after { transform: translateX(16px); }

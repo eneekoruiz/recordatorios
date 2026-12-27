@@ -439,7 +439,7 @@ function App() {
   return (
     <div className={`app-container ${isMobile ? `mobile-${mobileView}` : ''}`}>
       <div className="sidebar-container">
-        <Sidebar currentView={currentView} onSelectView={handleSelectView} />
+        <Sidebar currentView={currentView} onSelectView={handleSelectView} isMobile={isMobile} />
       </div>
 
       <div className="main-container">

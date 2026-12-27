@@ -9,15 +9,6 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* One material per group avoids a stack of expensive, competing blur layers. */
-.sidebar-container,
-[data-theme="dark"] .sidebar-container,
-body.dark .sidebar-container {
-  background: color-mix(in srgb, var(--canvas) 88%, transparent) !important;
-  backdrop-filter: var(--blur) !important;
-  -webkit-backdrop-filter: var(--blur) !important;
-}
-
 .quick-add-shell,
 .premium-select-menu,
 .spotlight-panel {
@@ -44,17 +35,6 @@ body.dark .sidebar-container {
 
 .custom-select-trigger, .premium-select-menu [role="option"], .sheet-navbar-btn {
   min-height: 44px;
-}
-
-/* Radius = child radius + inset, shared by grouped rows and menu items. */
-.ios-list-block {
-  border-radius: var(--radius-lg) !important;
-  padding: var(--control-inset) 0 !important;
-}
-
-.ios-list-block .ios-list-item {
-  margin: 0 var(--control-inset) !important;
-  border-radius: var(--radius-md) !important;
 }
 
 .premium-select-menu {
@@ -111,15 +91,3 @@ body.dark .sidebar-container {
   }
 }
 
-/* Legible solid fallback for browsers without materials and OS transparency preferences. */
-
-@media (prefers-reduced-transparency: reduce) {
-  .sidebar-container { background: var(--canvas) !important; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :where(button, [role="button"], .ios-smart-card):hover,
-  :where(button, [role="button"], .ios-smart-card):active {
-    transform: none !important;
-  }
-}

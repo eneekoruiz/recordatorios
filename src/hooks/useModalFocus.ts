@@ -17,6 +17,7 @@ const targets = (element: HTMLElement) => Array.from(element.querySelectorAll<HT
  * Keep keyboard interaction in the active sheet; nested sheets close independently.
  * Focus never scrolls: sheets mount off-screen and slide in, and iOS Safari scrolls the page to
  * reveal a focused element that is still below the fold (the sheet appeared to jump up and back).
+ * It goes to the sheet itself, not to its first button: opening one by touch no longer draws a ring around it.
  */
 export function useModalFocus<T extends HTMLElement>(ref: RefObject<T | null>, open: boolean, onClose: () => void) {
   const close = useRef(onClose);
@@ -31,7 +32,7 @@ export function useModalFocus<T extends HTMLElement>(ref: RefObject<T | null>, o
     const previousTabIndex = element.getAttribute('tabindex');
     if (previousTabIndex === null) element.tabIndex = -1;
     const frame = requestAnimationFrame(() => {
-      if (layers.at(-1) === layer && !element.contains(document.activeElement)) (targets(element)[0] ?? element).focus({ preventScroll: true });
+      if (layers.at(-1) === layer && !element.contains(document.activeElement)) element.focus({ preventScroll: true });
     });
     const handleKey = (event: KeyboardEvent) => {
       if (layers.at(-1) !== layer) return;
@@ -47,7 +48,7 @@ export function useModalFocus<T extends HTMLElement>(ref: RefObject<T | null>, o
         const first = items[0] ?? element;
         const last = items.at(-1) ?? element;
         const active = document.activeElement;
-        if (!element.contains(active) || (event.shiftKey ? active === first : active === last) || items.length === 0) {
+        if (!element.contains(active) || (event.shiftKey ? active === first || active === element : active === last) || items.length === 0) {
           event.preventDefault();
           event.stopImmediatePropagation();
           (event.shiftKey ? last : first).focus({ preventScroll: true });
@@ -66,7 +67,7 @@ export function useModalFocus<T extends HTMLElement>(ref: RefObject<T | null>, o
         if (current !== document.body && current instanceof HTMLElement && current.isConnected && !element.contains(current)) return;
         const next = layers.at(-1)?.element;
         if (layer.restore?.isConnected && (!next || next.contains(layer.restore))) layer.restore.focus({ preventScroll: true });
-        else if (next) (targets(next)[0] ?? next).focus({ preventScroll: true });
+        else if (next) next.focus({ preventScroll: true });
       });
     };
   }, [ref, open]);

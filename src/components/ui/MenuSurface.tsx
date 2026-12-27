@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface MenuSurfaceProps {
@@ -13,12 +13,15 @@ interface MenuSurfaceProps {
   width?: number;
   className?: string;
   testId?: string;
+  /** Título arriba, en la hoja del móvil. */
+  title?: ReactNode;
   children: ReactNode;
 }
 
-/** El único armazón de los menús: mismo fondo, mismas esquinas, y se cierra tocando fuera o con Escape. */
-export function MenuSurface({ open, onClose, label, asSheet, anchorRef, width = 280, className = '', testId, children }: MenuSurfaceProps) {
+/** El único armazón de los menús: mismo fondo, mismas esquinas, y se cierra tocando fuera, tirando hacia abajo o con Escape. */
+export function MenuSurface({ open, onClose, label, asSheet, anchorRef, width = 280, className = '', testId, title, children }: MenuSurfaceProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const drag = useDragControls();
   const [place, setPlace] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   useModalFocus(ref, open && asSheet, onClose);
 
@@ -48,36 +51,68 @@ export function MenuSurface({ open, onClose, label, asSheet, anchorRef, width = 
 
   return createPortal(
     <AnimatePresence>
-      {open && (asSheet ? (
-        <>
-          <motion.div key="scrim" className="menu-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
-          <motion.div
-            key="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={label} data-testid={testId}
-            className={`menu-sheet ios-bottom-sheet ${className}`.trim()}
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 34, stiffness: 380 }}
-            drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} dragListener={false}
-            onClick={(e) => e.stopPropagation()}
-          >
+      {open && (asSheet ? [
+        <motion.div key="scrim" className="menu-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />,
+        <motion.div
+          key="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={label} data-testid={testId}
+          className={`menu-sheet ios-bottom-sheet ${className}`.trim()}
+          initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 34, stiffness: 380 }}
+          drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.8 }}
+          onDragEnd={(_, info) => { if (info.offset.y > 70 || info.velocity.y > 400) onClose(); }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sheet-grip" onPointerDown={(e) => drag.start(e)}>
             <span className="sheet-grabber" aria-hidden="true" />
-            {children}
-          </motion.div>
-        </>
-      ) : (
-        <>
-          <div key="shade" className="menu-shade" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} />
-          <motion.div
-            key="popover" ref={ref} aria-label={label} data-testid={testId}
-            className={`menu-popover ios-dropdown-menu ${className}`.trim()}
-            initial={{ opacity: 0, scale: 0.95, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: -4 }}
-            transition={{ type: 'spring', stiffness: 520, damping: 34 }}
-            style={{ width, ...(place ?? { visibility: 'hidden' as const }), transformOrigin: 'top right' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {children}
-          </motion.div>
-        </>
-      ))}
+            {title && <strong className="menu-sheet-title">{title}</strong>}
+          </div>
+          {children}
+        </motion.div>,
+      ] : [
+        <div key="shade" className="menu-shade" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} />,
+        <motion.div
+          key="popover" ref={ref} aria-label={label} data-testid={testId}
+          className={`menu-popover ios-dropdown-menu ${className}`.trim()}
+          initial={{ opacity: 0, scale: 0.95, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: -4 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+          style={{ width, ...(place ?? { visibility: 'hidden' as const }), transformOrigin: 'top right' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {children}
+        </motion.div>,
+      ])}
     </AnimatePresence>,
     document.body,
   );
 }
+
+type IconType = ComponentType<{ size?: number; strokeWidth?: number }>;
+
+interface MenuItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  icon?: IconType;
+  children: ReactNode;
+  /** Dato a la derecha: la hora de la última copia, la tecla… */
+  detail?: ReactNode;
+  danger?: boolean;
+  /** Con valor, la fila es un interruptor. */
+  checked?: boolean;
+  'data-testid'?: string;
+}
+
+/** Una línea de un menú: icono, qué hace y, si hace falta, un dato o un interruptor. */
+export function MenuItem({ icon: Icon, children, detail, danger, checked, className = '', ...rest }: MenuItemProps) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      {...(checked === undefined ? null : { role: 'switch', 'aria-checked': checked })}
+      className={`ios-dropdown-item${danger ? ' danger' : ''} ${className}`.trim()}
+    >
+      {Icon && <Icon size={19} strokeWidth={2} />}
+      <span className="menu-item-label">{children}</span>
+      {detail !== undefined && <span className="menu-item-detail">{detail}</span>}
+      {checked !== undefined && <span className="mini-switch" data-on={checked || undefined} aria-hidden="true" />}
+    </button>
+  );
+}
+
+export const MenuDivider = () => <div className="ios-dropdown-divider" />;

@@ -25,6 +25,10 @@
   transition: opacity 260ms ease;
 }
 .main-content[data-scrolled]::before { opacity: 0; }
+/* En el ordenador es una luz sobre el título: sin canto contra la columna de listas. */
+@media (min-width: 769px) {
+  .main-content::before { height: 152px; background: radial-gradient(58% 100% at 50% 0, color-mix(in srgb, var(--tint) 15%, transparent), color-mix(in srgb, var(--tint) 6%, transparent) 48%, transparent 100%); }
+}
 .content-scroll { position: relative; flex: 1; width: 100%; min-height: 0; overscroll-behavior: contain; }
 @media (min-width: 769px) {
   .content-scroll > div { width: 100%; max-width: var(--content-max-width); margin: 0 auto; }
