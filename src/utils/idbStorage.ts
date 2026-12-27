@@ -18,6 +18,11 @@ export type PersistenceRecovery = {
 
 const OPEN_TIMEOUT_MS = 3500;
 const WRITE_NOTICE_MS = 3500;
+// Si abrir IndexedDB se queda colgado (p. ej. bloqueado por otra pestaña), el drenaje
+// nunca terminaba y «Reintentar» no hacía nada: el aviso quedaba para siempre aunque
+// la nube ya hubiera sincronizado. Pasado este plazo se abandona esa apertura (aún no
+// se ha emitido ninguna escritura, así que es seguro) y el reintento abre de nuevo.
+const WRITE_OPEN_TIMEOUT_MS = 10000;
 let dbPromiseCache: ReturnType<typeof openDB> | null = null;
 let failure: PersistenceFailure | null = null;
 let recovery: PersistenceRecovery | null = null;
@@ -103,9 +108,26 @@ const withTimeout = async <T>(operation: Promise<T>): Promise<T> => {
   }
 };
 
+/** Abandon a hung database open so a later retry can open a fresh connection. */
+const withWriteOpenTimeout = async <T>(operation: Promise<T>): Promise<T> => {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      dbPromiseCache = null;
+      reject(new Error('IndexedDB tardó demasiado en abrirse'));
+    }, WRITE_OPEN_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([operation, timeout]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+};
+
 /** Notify on a slow write without releasing the serialized write lock. */
 const withWriteNotice = async <T>(operation: Promise<T>): Promise<T> => {
   const timeoutId = setTimeout(() => {
+    if (pendingWrites.size === 0) return;
     publish({ operation: 'write', message: 'IndexedDB sigue guardando los cambios', pendingWrites: pendingWrites.size });
   }, WRITE_NOTICE_MS);
   try {
@@ -123,7 +145,7 @@ const flushPendingWrites = (): Promise<void> => {
   if (!hasEligibleWrites) return Promise.resolve();
   drainPromise = (async () => {
     try {
-      const db = await withWriteNotice(getDb());
+      const db = await withWriteNotice(withWriteOpenTimeout(getDb()));
       while (pendingWrites.size > 0) {
         const eligibleWrite = Array.from(pendingWrites.entries()).find(([name]) => !primaryHydrationPending || name !== PRIMARY_STORAGE_KEY);
         if (!eligibleWrite) break;
@@ -145,8 +167,10 @@ const flushPendingWrites = (): Promise<void> => {
 /** Retry the latest serialized Zustand snapshots retained after a failed write. */
 export const retryPendingStorageWrites = async (): Promise<boolean> => {
   // Keep a timed-out IndexedDB operation serialized. Starting another write could
-  // let a late old snapshot overwrite a newer one.
-  if (drainPromise) return false;
+  // let a late old snapshot overwrite a newer one. But wait for the current drain
+  // and then flush again: returning immediately made «Reintentar» a no-op whenever
+  // a drain was still (or forever) in flight.
+  if (drainPromise) await drainPromise.catch(() => {});
   await flushPendingWrites();
   return pendingWrites.size === 0;
 };
