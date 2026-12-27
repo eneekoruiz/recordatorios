@@ -199,7 +199,6 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
     try { return localStorage.getItem('recordatorios_sections_open') === 'true'; } catch { return false; }
   });
   const [isScrolled, setIsScrolled] = useState(false);
-  const [scrollTop, setScrollTop] = useState(0);
   const [isListConfigOpen, setIsListConfigOpen] = useState(false);
   const [isGymRoutineModalOpen, setIsGymRoutineModalOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -3546,7 +3545,6 @@ const CORE_CYCLES = [
   useEffect(() => {
     if (parentRef.current) {
       parentRef.current.scrollTo({ top: 0, behavior: 'instant' as any });
-      setScrollTop(0);
       setIsScrolled(false);
     }
   }, [currentView]);
@@ -3673,7 +3671,7 @@ const CORE_CYCLES = [
   const viewSkipLabel = currentCycle ? currentCycle.name.toLowerCase() : currentList ? currentList.name : 'este período';
 
   return (
-    <main className="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', overflowX: 'hidden', overscrollBehaviorX: 'none', position: 'relative' }}>
+    <main className="main-content" data-smart={isSmartView || undefined} data-scrolled={isScrolled || undefined} style={{ ['--tint' as string]: viewColor }}>
       {/* Sticky Glass Top Bar */}
       <MainGlassHeader
         cycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? cycleViewLayout : undefined}
@@ -3704,7 +3702,6 @@ const CORE_CYCLES = [
           }
         }}
         isScrolled={isScrolled}
-        scrollTop={scrollTop}
         isMobile={isMobile}
         onBackToSidebar={onBackToSidebar}
         isSmartView={isSmartView}
@@ -3783,12 +3780,8 @@ const CORE_CYCLES = [
             ref={parentRef}
             className="content-scroll" 
             data-testid="content-scroll-container"
-            onScroll={(e) => {
-              const top = e.currentTarget.scrollTop;
-              const clamped = Math.min(80, Math.max(0, top));
-              setScrollTop(clamped);
-              setIsScrolled(top > 32);
-            }}
+            // Un solo cambio de estado al pasar el título: desplazarse no repinta la vista.
+            onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 44)}
             style={{
               flex: 1,
               overflowY: isActuallyEmpty ? 'hidden' : 'auto',
@@ -3828,16 +3821,14 @@ const CORE_CYCLES = [
                     return (
                       <div key={itemKey} data-index={index} style={{ ...itemStyle, padding: 0 }}>
                         <MainPageHeader
-                          scrollTop={scrollTop}
                           isMobile={isMobile}
                           onBackToSidebar={onBackToSidebar}
                           onNavigateView={onSelectView}
                           currentList={currentList}
-                          setIsListConfigOpen={setIsListConfigOpen}
+                          onOpenGymRoutineModal={() => setIsGymRoutineModalOpen(true)}
                           viewColor={viewColor}
                           CycleIcon={CycleIcon}
                           SmartIcon={SmartIcon}
-                          smartListInfo={smartListInfo}
                           isEditingCycle={isEditingCycle}
                           currentCycle={currentCycle}
                           cycleEditName={cycleEditName}

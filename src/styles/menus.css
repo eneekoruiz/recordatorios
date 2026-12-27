@@ -1,0 +1,77 @@
+/* Menús: hoja desde abajo con el dedo, desplegable con el ratón. Una sola pieza para toda la app. */
+
+.menu-shade { position: fixed; inset: 0; z-index: 999990; }
+.menu-scrim { position: fixed; inset: 0; z-index: 999990; background: var(--scrim); }
+.menu-popover { position: fixed; z-index: 999995; }
+.menu-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 999995;
+  box-sizing: border-box;
+  max-height: 86dvh;
+  padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  scrollbar-width: none;
+}
+/* Al tirar de más, la hoja no enseña un hueco por debajo. */
+.menu-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: inherit; }
+.sheet-grabber { display: block; width: 36px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--line-strong); }
+
+.ios-dropdown-menu {
+  box-sizing: border-box;
+  min-width: 230px;
+  max-height: calc(100dvh - 24px);
+  padding: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  scrollbar-width: none;
+}
+.ios-dropdown-menu::-webkit-scrollbar, .menu-sheet::-webkit-scrollbar { display: none; }
+.ios-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 450;
+  letter-spacing: -0.008em;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ios-dropdown-item > svg { flex: none; width: 19px; height: 19px; color: var(--ink-2); }
+.ios-dropdown-item:active:not(:disabled) { background: var(--fill-strong); }
+.ios-dropdown-item:disabled { opacity: 0.4; cursor: default; }
+.ios-dropdown-item:is(.danger, .delete), .ios-dropdown-item:is(.danger, .delete) > svg { color: var(--red); }
+@media (hover: hover) and (pointer: fine) {
+  .ios-dropdown-item:not(:disabled):hover { background: var(--fill); }
+  .ios-dropdown-item:is(.danger, .delete):not(:disabled):hover { background: color-mix(in srgb, var(--red) 10%, transparent); }
+}
+.ios-dropdown-divider { height: 1px; margin: 6px 12px; background: var(--hairline); }
+.menu-sheet .ios-dropdown-item { min-height: 48px; padding: 6px 14px; font-size: 1.0625rem; gap: 14px; }
+.menu-sheet .ios-dropdown-item > svg { width: 21px; height: 21px; }
+
+.list-menu-group + .list-menu-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--hairline); }
+.list-menu-title { margin: 6px 12px 2px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-3); }
+.menu-sheet .list-menu-title { margin: 8px 14px 2px; font-size: 0.875rem; }
+.list-menu-label { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.list-menu-label small { font-size: 0.8125rem; color: var(--ink-2); }
+.list-menu-count, .list-menu-type { flex: none; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.ios-dropdown-item > svg.list-menu-check { color: var(--accent); }

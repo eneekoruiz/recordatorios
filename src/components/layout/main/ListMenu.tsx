@@ -69,7 +69,7 @@ export function ListMenu(props: ListMenuProps) {
     {
       items: [
         isListView && { key: 'section', label: 'Nueva sección', icon: <FolderPlus size={17} />, run: props.onAddSection },
-        Boolean(props.onStartSequence) && { key: 'start', label: 'Empezar lista', icon: <Play size={16} fill="currentColor" style={{ color: props.accentColor }} />, run: props.onStartSequence! },
+        Boolean(props.onStartSequence) && { key: 'start', label: 'Empezar lista', icon: <Play size={16} fill="currentColor" />, run: props.onStartSequence! },
         isGym && Boolean(props.onOpenGymRoutineModal) && { key: 'routine', label: 'Cambiar de rutina', icon: <Dumbbell size={17} />, run: props.onOpenGymRoutineModal! },
       ],
     },

@@ -9,17 +9,6 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-:where(h1, h2, h3, .text-display, .view-title, .sheet-navbar-title) {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.content-header .text-display {
-  letter-spacing: -0.035em;
-  line-height: 1.08;
-}
-
 /* One material per group avoids a stack of expensive, competing blur layers. */
 .sidebar-container,
 [data-theme="dark"] .sidebar-container,
@@ -30,7 +19,6 @@ body.dark .sidebar-container {
 }
 
 .quick-add-shell,
-.ios-dropdown-menu,
 .premium-select-menu,
 .spotlight-panel {
   background: var(--glass) !important;
@@ -44,7 +32,8 @@ body.dark .sidebar-container {
   background: color-mix(in srgb, var(--form-bg, var(--canvas)) 82%, transparent);
 }
 
-.icon-btn, .btn-icon, .apple-nav-action-btn {
+.icon-btn,
+.btn-icon {
   min-width: 44px !important;
   min-height: 44px !important;
   box-shadow: inset 0 1px 0 var(--hairline), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
@@ -68,12 +57,12 @@ body.dark .sidebar-container {
   border-radius: var(--radius-md) !important;
 }
 
-.ios-dropdown-menu, .premium-select-menu {
+.premium-select-menu {
   padding: var(--control-inset);
   border-radius: var(--radius-lg) !important;
 }
 
-.ios-dropdown-item, .premium-select-menu [role="option"] {
+.premium-select-menu [role="option"] {
   border-radius: var(--radius-md);
 }
 
@@ -120,8 +109,6 @@ body.dark .sidebar-container {
   select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]) {
     min-height: 44px;
   }
-
-  .header-actions { gap: 6px !important; }
 }
 
 /* Legible solid fallback for browsers without materials and OS transparency preferences. */

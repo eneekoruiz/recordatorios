@@ -246,16 +246,18 @@
 .task-meta-line {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 2px;
+  /* El punto que separa va delante de cada dato; el del primero de cada línea queda recortado. */
+  margin: 2px 0 0 -14px;
+  clip-path: inset(-12px -12px -12px 14px);
   font-size: var(--type-footnote);
   line-height: 1.1875rem;
   color: var(--ink-2);
   cursor: pointer;
 }
-.task-meta-item { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.task-meta-item { position: relative; display: inline-block; max-width: 100%; box-sizing: border-box; padding-left: 14px; overflow-wrap: anywhere; }
 .task-meta-item > svg { vertical-align: -2px; margin-right: 3px; }
-.task-meta-item:first-child::first-letter { text-transform: uppercase; }
-.task-meta-item + .task-meta-item::before { content: '·'; margin: 0 6px; color: var(--ink-3); }
+.task-meta-item:first-child:not(.task-meta-tags, .apple-vibe-pill)::first-letter { text-transform: uppercase; }
+.task-meta-item::before { content: '·'; position: absolute; left: 0; width: 14px; text-align: center; font-weight: 400; color: var(--ink-3); }
 .task-meta-item.is-overdue { color: var(--red); font-weight: 550; }
 .task-meta-item.is-today { color: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
 .task-meta-item.is-warm { color: var(--orange); font-weight: 550; }
@@ -399,7 +401,9 @@
 }
 @media (hover: none), (pointer: coarse) {
   /* Con el dedo no hay «pasar por encima»: hasta que aparece, el botón de detalles no ocupa sitio. */
-  .task-info-btn:not([data-shown], :focus-visible) { width: 1px; margin-left: -9px; pointer-events: none; overflow: hidden; }
+  .task-info-btn:not([data-shown], :focus-visible) { width: 1px; margin-right: -9px; pointer-events: none; overflow: hidden; }
+  /* «Hoy», «Todos»…: ahí la sección es de otra lista; su menú sale manteniendo pulsado. */
+  .main-content[data-smart] .group-header[data-depth='nested'] .section-head-more { display: none; }
 }
 
 /* Descanso entre ejercicios */

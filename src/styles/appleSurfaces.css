@@ -170,39 +170,6 @@
   }
 }
 
-/* Emergency banner & header pill */
-.apple-emergency-pill {
-  min-height: 34px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 650;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.apple-emergency-pill.is-active {
-  border-color: color-mix(in oklab, var(--amber-ink) 55%, var(--hairline));
-  background: color-mix(in oklab, var(--orange) 13%, var(--surface));
-  color: var(--amber-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .apple-emergency-pill:hover {
-    background: var(--hover);
-  }
-  .apple-emergency-pill.is-active:hover {
-    background: color-mix(in oklab, var(--orange) 18%, var(--surface));
-  }
-}
-
 .apple-inline-banner {
   margin: 0 0 14px;
   padding: 13px 15px;
@@ -287,21 +254,6 @@
   }
 }
 
-/* Flashback card (sober grouped surface, no purple-orange AI wash) */
-.apple-flashback-card {
-  margin-top: 8px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
 /* Sync blocking recovery screen */
 .sync-blocking-overlay {
   position: fixed;
@@ -344,20 +296,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .apple-sheet-close,
-  .swap-option-btn,
-  .apple-btn,
-  .apple-emergency-pill,
-  .apple-chip-btn {
+.swap-option-btn,
+.apple-btn,
+.apple-chip-btn {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
   .apple-inline-banner,
-  .sync-blocking-card,
-  .swap-option-btn,
-  .apple-btn,
-  .apple-emergency-pill {
+.sync-blocking-card,
+.swap-option-btn,
+.apple-btn {
     border: 1px solid CanvasText;
   }
 }

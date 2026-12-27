@@ -53,7 +53,12 @@ input, textarea, [contenteditable="true"] {
    PHASE 13: PREVENT HORIZONTAL OVERSCROLL & BOUNCING
    & PROPER TOUCH-ACTION ON SCROLLABLE LISTS
 ======================================================== */
-html, body, #root, .app-container, .main-container, .main-content, .sidebar-container {
+html,
+body,
+#root,
+.app-container,
+.main-container,
+.sidebar-container {
   overflow-x: hidden !important;
 }
 
@@ -71,13 +76,6 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
 /* ========================================================
    GLASSMORPHISM UTILITIES
 ======================================================== */
-.glass-header {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 0.5px solid var(--hairline);
-  z-index: 100;
-}
 
 .glass-panel {
   background: rgba(255, 255, 255, 0.7);
@@ -156,13 +154,6 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
   height: 100dvh;
   overflow: hidden;
   position: relative;
-}
-
-.main-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
 }
 
 /* ========================================================
@@ -283,10 +274,6 @@ input:checked + .slider::before {
 /* ========================================================
    FAB (Floating Action Button)
 ======================================================== */
-.fab {
-  position: fixed;
-  z-index: 50;
-}
 
 /* ========================================================
    IOS PIXEL-PERFECT REDESIGN
@@ -461,131 +448,12 @@ body.dark .ios-list-item.active {
 /* ========================================================
    UNIFIED DROPDOWN MENUS (Apple HIG Aesthetics)
 ======================================================== */
-.ios-dropdown-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 230px;
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  box-sizing: border-box;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.ios-dropdown-menu::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-
-/* removed user-profile-menu */
-[data-theme="dark"] .ios-dropdown-menu {
-  background: rgba(28, 28, 30, 0.92) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.ios-dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: transparent;
-  border: none;
-  color: var(--ink);
-  font-size: 0.88rem;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-  white-space: nowrap;
-  user-select: none;
-  -webkit-user-select: none;
-  width: 100%;
-  box-sizing: border-box;
-}
 
 /* Hover solo con ratón: en pantallas táctiles se quedaba «pegado» tras tocar. */
-@media (hover: hover) and (pointer: fine) {
-  .ios-dropdown-item:hover {
-    background: var(--hover);
-    color: var(--accent);
-  }
-
-  .ios-dropdown-item:hover svg {
-    color: var(--accent);
-  }
-}
-
-/* Al pulsar (táctil y ratón), como las filas de iOS */
-.ios-dropdown-item:active:not(:disabled) {
-  background: var(--fill-strong);
-}
-
-.ios-dropdown-item svg {
-  color: var(--ink-2);
-  flex-shrink: 0;
-  transition: color 0.15s ease;
-}
-
-.ios-dropdown-item.danger {
-  color: var(--red);
-}
-
-.ios-dropdown-item.danger svg {
-  color: var(--red);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ios-dropdown-item.danger:hover {
-    background: rgba(255, 59, 48, 0.08);
-    color: var(--red);
-  }
-
-  .ios-dropdown-item.danger:hover svg {
-    color: var(--red);
-  }
-
-  [data-theme="dark"] .ios-dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
-}
-
-.ios-dropdown-divider {
-  height: 1px;
-  background: var(--hairline);
-  margin: 4px 6px;
-}
-
-[data-theme="dark"] .ios-dropdown-divider {
-  background: rgba(255, 255, 255, 0.1);
-}
 
 /* ========================================================
    APPLE SEGMENTED CONTROL (Ultra-sleek native iOS)
 ======================================================== */
-.apple-segmented-control {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(120, 120, 128, 0.12);
-  padding: 2px;
-  border-radius: 9999px;
-  gap: 2px;
-  border: 0.5px solid var(--hairline);
-  user-select: none;
-  -webkit-user-select: none;
-  box-shadow: inset 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
-}
-
-[data-theme="dark"] .apple-segmented-control {
-  background: rgba(118, 118, 128, 0.24);
-  border-color: rgba(255, 255, 255, 0.08);
-}
 
 
 /* ========================================================
@@ -623,13 +491,6 @@ button { -webkit-tap-highlight-color: transparent; }
   background: transparent;
 }
 
-.main-content {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
 .text-display { letter-spacing: 0 !important; }
 .surface-glass {
   backdrop-filter: blur(24px) saturate(1.22) !important;
@@ -659,20 +520,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .time-pill {
   background: rgba(20, 24, 38, 0.055) !important;
   border: 1px solid rgba(20, 24, 38, 0.055);
-}
-
-.fab {
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
-  right: max(28px, env(safe-area-inset-right)) !important;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease !important;
-}
-
-@media (max-width: 768px) {
-  .main-content { padding: 0 !important; }
-  .fab {
-    bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
-    right: max(16px, env(safe-area-inset-right)) !important;
-  }
 }
 
 [data-theme="dark"] body, body.dark {
@@ -856,7 +703,6 @@ button:disabled {
 .ios-list-item .title, .ios-smart-card h3 {
   display: block;
 }
-.header-actions { max-width: 100%; }
 
 /* More button on task card (chevron) */
 
@@ -939,13 +785,6 @@ button:disabled {
 .custom-select-trigger svg.is-open { transform: rotate(180deg); }
 .select-backdrop { position: fixed; inset: 0; z-index: 100001; }
 .premium-select-menu { padding: 6px !important; }
-.premium-select-menu .ios-dropdown-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
 .premium-select-menu [aria-selected="true"] {
   color: var(--accent);
   background: var(--accent-soft) !important;
@@ -977,7 +816,6 @@ button:disabled {
     border-radius: 999px;
     background: color-mix(in srgb, var(--ink-3) 42%, transparent);
   }
-  .premium-select-menu .ios-dropdown-item { min-height: 50px !important; padding-inline: 14px !important; }
 }
 
 
@@ -1063,7 +901,10 @@ html, body {
   padding: 0;
   box-sizing: border-box;
 }
-#root, .app-container, .main-container, .main-content, #main-scroll-area {
+#root,
+.app-container,
+.main-container,
+#main-scroll-area {
   overflow-x: hidden !important;
   overscroll-behavior-x: none !important;
   width: 100%;
@@ -1162,27 +1003,8 @@ html, body {
 }
 
 @media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
-  /* Prevent the glass header from clipping at narrow heights */
-  .glass-header {
-    min-height: calc(env(safe-area-inset-top, 0px) + 44px) !important;
-    flex-wrap: nowrap !important;
-    overflow: visible !important;
-  }
-  /* Prevent header action buttons from wrapping / overflowing */
-  .header-actions {
-    flex-wrap: nowrap !important;
-    overflow: visible !important;
-  }
   /* On landscape (short height), tighten the page header padding */
   @media (max-height: 500px) {
-    .content-header {
-      padding-top: 8px !important;
-      padding-bottom: 8px !important;
-    }
-    .glass-header {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
-      padding-bottom: 6px !important;
-    }
     .sidebar-header {
       padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
       padding-bottom: 6px !important;
@@ -1206,19 +1028,6 @@ html, body {
 @keyframes nav-pop-in {
   from { transform: translateX(-22%); opacity: 0.7; }
   to { transform: none; opacity: 1; }
-}
-
-
-/* Indicador «Nube»: el texto en color de etiqueta (contraste AA sobre la cápsula); el estado lo da el icono.
-   Va aquí, con !important, porque la regla genérica de los botones redondos de cabecera fuerza el azul. */
-.glass-header .sync-indicator-btn,
-.sync-indicator-btn {
-  color: var(--ink) !important;
-  width: auto !important;
-  min-width: 0 !important;
-  padding: 0 11px !important;
-  border-radius: 999px !important;
-  white-space: nowrap !important;
 }
 
 /* Doble toque sin zoom (iOS hacía zoom al tocar dos veces una fila y luego no se podía volver).

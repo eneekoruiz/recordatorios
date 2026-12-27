@@ -1381,6 +1381,33 @@ export const TaskCard = React.memo(function TaskCard({
             </div>
 
             <div className="task-row-trailing">
+              {/* Como en Recordatorios: con ratón aparece al pasar por encima; con el dedo, en la fila que se está
+                  editando. El lector de pantalla y el teclado lo encuentran siempre. */}
+              <button
+                type="button"
+                className="task-info-btn"
+                data-shown={showInfoButton || undefined}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => { e.stopPropagation(); HapticService.selection(); onEdit(task.id); }}
+                aria-label={`Detalles de «${task.title || 'recordatorio'}»`}
+                title="Detalles"
+              >
+                <Info size={19} strokeWidth={2} />
+              </button>
+              {!isMobile && Boolean(onReorderTasks) && (
+                <div
+                  className="task-drag-handle"
+                  role="img"
+                  draggable={!isEditingTitle && !isEditingNote && !contextMenuOpen}
+                  onDragStart={handleDragStart}
+                  onDragEnd={handleDragEnd}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  title="Arrastrar para reordenar o anidar"
+                  aria-label="Arrastrar para reordenar o anidar"
+                >
+                  <GripVertical size={16} />
+                </div>
+              )}
               {task.flagged && <Flag size={15} className="task-flag" aria-label="Con marca" />}
               {task.targetCount && task.targetCount > 1 && (
                 <TaskHabitCounter
@@ -1417,33 +1444,6 @@ export const TaskCard = React.memo(function TaskCard({
                   <ArrowLeftRight size={16} strokeWidth={2.1} aria-hidden="true" />
                   {!isMobile && <span>Cambiar</span>}
                 </button>
-              )}
-              {/* Como en Recordatorios: con ratón aparece al pasar por encima; con el dedo, en la fila que se está
-                  editando. El lector de pantalla y el teclado lo encuentran siempre. */}
-              <button
-                type="button"
-                className="task-info-btn"
-                data-shown={showInfoButton || undefined}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { e.stopPropagation(); HapticService.selection(); onEdit(task.id); }}
-                aria-label={`Detalles de «${task.title || 'recordatorio'}»`}
-                title="Detalles"
-              >
-                <Info size={19} strokeWidth={2} />
-              </button>
-              {!isMobile && Boolean(onReorderTasks) && (
-                <div
-                  className="task-drag-handle"
-                  role="img"
-                  draggable={!isEditingTitle && !isEditingNote && !contextMenuOpen}
-                  onDragStart={handleDragStart}
-                  onDragEnd={handleDragEnd}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  title="Arrastrar para reordenar o anidar"
-                  aria-label="Arrastrar para reordenar o anidar"
-                >
-                  <GripVertical size={16} />
-                </div>
               )}
             </div>
           </>

@@ -73,8 +73,6 @@ export function TrainingView({ onBack, initialView = 'routines' }: { onBack: () 
       <AppleSegmentedControl<'routines' | 'evolution'>
         ariaLabel="Entrenamiento"
         fullWidth
-        size="lg"
-        style={{ marginBottom: 16 }}
         options={[
           { value: 'routines', label: 'Rutinas', icon: <Dumbbell size={15} aria-hidden="true" /> },
           { value: 'evolution', label: 'Peso y medidas', icon: <Scale size={15} aria-hidden="true" /> },
