@@ -76,9 +76,9 @@ test('weekly history separates manual sections, completed tasks and skips', asyn
   await expect(kitchen).not.toContainText('Limpiar horno');
   await expect(kitchen).not.toContainText('Recoger cocina');
   await expect(kitchen.getByTestId('routine-group-summary')).toContainText(/1 hecha/);
-  await expect(kitchen.getByTestId('routine-group-summary')).toContainText('0 omitidas por ti');
+  await expect(kitchen.getByTestId('routine-group-summary')).not.toContainText('omitida');
   await expect(kitchen.getByTestId('routine-group-summary')).toContainText('1 sin marcar');
-  await expect(bathroom.getByTestId('routine-group-summary')).toContainText(/0 hecha/);
+  await expect(bathroom.getByTestId('routine-group-summary')).not.toContainText('hecha');
   await expect(bathroom.getByTestId('routine-group-summary')).toContainText(/1 omitida/);
   await expect(kitchen.locator('[data-task-id="analytics-done"]')).toHaveAttribute('data-status', 'completed');
   // Sin marcar (inferida) no es lo mismo que omitida por la persona.
@@ -96,7 +96,7 @@ test('skip and restore affect only the selected section, frequency and period', 
   await kitchen.locator('summary').click();
   await kitchen.getByRole('button', { name: 'Omitir sección', exact: true }).click();
   await expect(kitchen.locator('[data-task-id="analytics-pending"]')).toHaveAttribute('data-automatic', 'false');
-  await expect(kitchen.getByTestId('routine-group-summary')).toContainText('1 omitidas por ti');
+  await expect(kitchen.getByTestId('routine-group-summary')).toContainText('1 omitida');
   await expect(kitchen.getByTestId('routine-group-summary')).not.toContainText('sin marcar');
   const skipped = await histories(page);
   expect(skipped['analytics-pending'].skips).toHaveLength(2);
@@ -129,7 +129,7 @@ test('only closed periods infer omissions and viewing history never writes task 
   const unmarked = kitchen.locator('[data-task-id="analytics-day-pending"]');
   await expect(unmarked).toHaveAttribute('data-status', 'pending');
   await expect(unmarked).toHaveAttribute('data-automatic', 'false');
-  await expect(kitchen.getByTestId('routine-group-summary')).toContainText(/0 omitida/);
+  await expect(kitchen.getByTestId('routine-group-summary')).not.toContainText('omitida');
 
   await page.locator('[data-testid="routine-period"][data-period-start="2026-10-09"]').click();
   await expect(unmarked).toHaveAttribute('data-status', 'missed');
@@ -140,7 +140,7 @@ test('only closed periods infer omissions and viewing history never writes task 
   await page.locator('[data-testid="routine-period"][data-period-start="2026-10-11"]').click();
   await expect(unmarked).toHaveAttribute('data-status', 'unknown');
   await expect(unmarked).toHaveAttribute('data-automatic', 'false');
-  await expect(kitchen.getByTestId('routine-group-summary')).toContainText(/0 omitida/);
+  await expect(kitchen.getByTestId('routine-group-summary')).not.toContainText('omitida');
   await expect(kitchen.getByTestId('routine-group-summary')).toContainText(/2 sin datos/);
   expect(await page.evaluate(() => JSON.stringify((window as any).useAppStore.getState().tasks))).toBe(before);
 });

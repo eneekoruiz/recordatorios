@@ -203,7 +203,7 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
   const [isListConfigOpen, setIsListConfigOpen] = useState(false);
   const [isGymRoutineModalOpen, setIsGymRoutineModalOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [confirmProps, setConfirmProps] = useState<{ title: string; message: string; onConfirm: () => void }>({ title: '', message: '', onConfirm: () => {} });
+  const [confirmProps, setConfirmProps] = useState<{ title: string; message: string; confirmText?: string; onConfirm: () => void }>({ title: '', message: '', onConfirm: () => {} });
   // Orden fuera de una lista (vistas inteligentes y de frecuencia). Cada lista guarda el suyo.
   const [sortByState, setSortByState] = useState<TaskSortMode>('manual');
   const [isEditingCycle, setIsEditingCycle] = useState(false);
@@ -4249,6 +4249,7 @@ const CORE_CYCLES = [
         onConfirm={() => { confirmProps.onConfirm(); setIsConfirmOpen(false); }}
         title={confirmProps.title}
         message={confirmProps.message}
+        confirmText={confirmProps.confirmText}
       />
 
       {(() => {

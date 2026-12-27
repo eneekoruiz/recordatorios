@@ -170,7 +170,7 @@ test.describe('Modular Lists, Gym Substitution/CustomDB & Emergency Mode E2E', (
     const statsSection = page.getByTestId('gym-real-stats-section');
     await expect(statsSection).toBeVisible({ timeout: 10_000 });
     await expect(statsSection).toContainText('Remo Seal en banco E2E');
-    await expect(statsSection).toContainText('Planificado: Remo en polea → Hecho: Remo Seal en banco E2E');
+    await expect(statsSection).toContainText('en lugar de Remo en polea');
 
     // 6. Full page reload -> custom exercise persists inside swap modal catalog from server/IDB
     await page.reload();

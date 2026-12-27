@@ -7,9 +7,8 @@ import { HapticService } from '../../../services/HapticService';
 import type { PeriodicityType } from '../../../utils/sectionRoutine';
 import { AppleSegmentedControl } from '../../ui/AppleSegmentedControl';
 import { MenuSurface } from '../../ui/MenuSurface';
+import { MONTHS, shortMonth as short, weekRange } from '../../../utils/periodNames';
 
-const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-const short = (index: number) => MONTHS[index].slice(0, 3);
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const GRANULARITIES: { value: TemporalGranularity; label: string; testId: string }[] = [
   { value: 'day', label: 'Día', testId: 'apple-granularity-day' },
@@ -19,15 +18,6 @@ const GRANULARITIES: { value: TemporalGranularity; label: string; testId: string
 ];
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-/** «21–27 dic», o «28 dic – 3 ene» si cambia de mes. */
-function weekRange(start: Date): string {
-  const end = new Date(start);
-  end.setDate(start.getDate() + 6);
-  return start.getMonth() === end.getMonth()
-    ? `${start.getDate()}–${end.getDate()} ${short(end.getMonth()).toLowerCase()}`
-    : `${start.getDate()} ${short(start.getMonth()).toLowerCase()} – ${end.getDate()} ${short(end.getMonth()).toLowerCase()}`;
-}
 
 /** «‹ Hoy, 27 dic ›»: moverse a otro día, semana, mes o año de una vista de frecuencia. */
 export function ApplePeriodNavigator({ defaultPeriodicity = 'month', isMobile = false }: { defaultPeriodicity?: PeriodicityType | null; isMobile?: boolean }) {

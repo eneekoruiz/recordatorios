@@ -62,12 +62,12 @@ for (const width of [375, 768, 1440]) {
       await expandCompletedWeek(page);
       await expect(first(page).getByRole('button', { name: 'Marcar como pendiente', exact: true })).toBeVisible();
       await expect(weeklyHeader(page)).toContainText('se renuevan el lunes 26 oct');
-      await expect(duration).toHaveCount(0);
+      await expect(duration).not.toContainText(/\d+ (h|min)/);
 
       for (const date of ['2026-10-25T00:01:00+02:00', '2026-10-25T23:59:00+01:00']) {
         await changeDate(page, date);
         await expect(first(page).getByRole('button', { name: 'Marcar como pendiente', exact: true })).toBeVisible();
-        await expect(duration).toHaveCount(0);
+        await expect(duration).not.toContainText(/\d+ (h|min)/);
       }
 
       for (const theme of ['light', 'dark']) {

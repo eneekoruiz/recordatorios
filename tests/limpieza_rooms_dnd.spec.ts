@@ -93,7 +93,7 @@ test.describe('oscuro', () => {
     });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(colors).not.toBeNull();
-    expect(colors![0]).toBe('rgb(44, 44, 46)');
+    expect(colors![0]).toBe('rgb(42, 42, 45)');
     expect(colors![1]).not.toBe('rgb(0, 0, 0)');
   });
 });

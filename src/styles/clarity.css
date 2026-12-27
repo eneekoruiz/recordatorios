@@ -22,35 +22,6 @@
 
 /* ---------- Barra lateral ---------- */
 
-/* ---------- Estadísticas ---------- */
-.stats-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.stats-header-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--hover);
-  color: var(--accent);
-  font: inherit;
-  font-size: var(--type-subhead);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 150ms ease, transform 120ms ease;
-}
-.stats-header-btn::before { content: ""; position: absolute; inset: -4px 0; }
-.stats-header-btn:active { transform: scale(0.97); }
-.stats-header-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .stats-header-btn { transition: none; } }
-@media (max-width: 560px) {
-  .stats-page .stat-card { padding: 12px 14px; }
-  .stats-page .stat-card-value { font-size: 1.6rem; }
-  .stats-page .stat-card-hint { font-size: var(--type-caption); }
-}
-
 /* ---------- Asistente ---------- */
 /* Respuestas rápidas: texto en tono de acción sobre un relleno suave, sin borde ni flecha. */
 .ai-quick-reply {
@@ -93,7 +64,6 @@
 .stat-card,
 .duration-info-card,
 .routine-diagnostic-modal {
-  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 .spotlight-panel {
@@ -188,7 +158,6 @@
   z-index: 100000;
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;

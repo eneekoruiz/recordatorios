@@ -275,6 +275,7 @@ export function MainPageHeader({
           setConfirmProps({
             title: 'Eliminar frecuencia',
             message: `¿Eliminar la frecuencia «${name}»? Los recordatorios no se borran, solo dejan de repetirse.`,
+            confirmText: 'Eliminar',
             onConfirm: () => {
               deleteCycleWithUndo({
                 getCycleName: () => name,
@@ -379,7 +380,7 @@ export function MainPageHeader({
               )}
             </h1>
             {currentCycle ? (
-              <CycleStatusLine currentCycle={currentCycle} cycleRoutineMode={cycleRoutineMode} viewColor={viewColor} isMobile={isMobile} durationNode={durationNode} />
+              <CycleStatusLine currentCycle={currentCycle} cycleRoutineMode={cycleRoutineMode} viewColor={viewColor} durationNode={durationNode} />
             ) : shownParts.length > 0 && (
               <div className={`page-sub list-duration-meta${isExpiries ? ' cad-summary' : ''}`} aria-live="polite" aria-atomic="true">{shownParts}</div>
             )}

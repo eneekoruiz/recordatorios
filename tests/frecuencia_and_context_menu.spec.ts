@@ -72,7 +72,7 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
     await ensureAppUnlocked(page);
 
     // Check that Frecuencia header exists in sidebar
-    const frecuenciaHeader = page.locator('span:has-text("Frecuencia")');
+    const frecuenciaHeader = page.getByRole('heading', { name: 'Frecuencia' });
     await expect(frecuenciaHeader.first()).toBeVisible({ timeout: 10000 });
 
     // Check that Semanal, Diario, Mensual, and Anual are listed in the sidebar
@@ -125,7 +125,7 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
     expect(cardBoxShadow).not.toContain('rgb(0, 122, 255)');
 
     // Verify "Editar recordatorio" item exists
-    const editOption = contextMenu.locator('text=Editar recordatorio');
+    const editOption = contextMenu.getByRole('button', { name: 'Editar recordatorio' });
     await expect(editOption).toBeVisible();
 
     // Close context menu by pressing Escape
@@ -448,17 +448,16 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
     await addCycleBtn.click();
 
     // 2. Verificar que el modal se abre centrado con el título correcto
-    const modal = page.locator('.cycle-config-modal');
+    const modal = page.getByRole('dialog', { name: 'Nueva frecuencia' });
     await expect(modal).toBeVisible({ timeout: 5000 });
-    await expect(modal.locator('h3')).toHaveText('Nueva frecuencia');
 
     // 3. Seleccionar preset Trimestral (90d)
-    const presetTrimestral = modal.locator('button:has-text("Trimestral")');
+    const presetTrimestral = modal.getByRole('button', { name: /^Trimestral/ });
     await expect(presetTrimestral).toBeVisible();
     await presetTrimestral.click();
 
     // Verificar que el input de nombre se auto-rellena
-    const nameInput = modal.locator('input[placeholder*="Trimestral"]');
+    const nameInput = modal.getByRole('textbox', { name: 'Nombre de la frecuencia' });
     await expect(nameInput).toHaveValue('Trimestral');
 
     // 4. Crear el ciclo
@@ -474,12 +473,12 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
     await expect(cycleItem.first()).toBeVisible({ timeout: 5000 });
 
     // 6. Eliminar el ciclo desde la cabecera
-    const deleteBtn = page.locator('button:has-text("Eliminar Frecuencia")');
+    const deleteBtn = page.getByRole('button', { name: 'Eliminar frecuencia' });
     await expect(deleteBtn).toBeVisible({ timeout: 5000 });
     await deleteBtn.click();
 
     // Confirmar en el modal de confirmación
-    const confirmDeleteBtn = page.locator('.premium-sheet-actions button.danger, .premium-sheet-actions button:not(.secondary)').first();
+    const confirmDeleteBtn = page.getByRole('alertdialog').getByRole('button', { name: /^Eliminar/ });
     await expect(confirmDeleteBtn).toBeVisible({ timeout: 5000 });
     await confirmDeleteBtn.click();
 

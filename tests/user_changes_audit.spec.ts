@@ -60,7 +60,7 @@ for (const width of [375, 768, 1440]) {
       expect(await page.evaluate(() => (window as any).useAppStore.getState().tasks.audit_daily.completionHistory)).toEqual([]);
 
       await daily.getByRole('button', { name: 'Completar tarea', exact: true }).click();
-      await expect(page.locator('.premium-toast')).toContainText('completado');
+      await expect(page.locator('.toast')).toContainText('completado');
       await page.clock.setFixedTime(new Date('2026-10-26T00:00:05+01:00'));
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await page.keyboard.press('Control+z');
@@ -89,19 +89,10 @@ for (const width of [375, 768, 1440]) {
       const source = taskRow(page, 'drag_a');
       await expect(source).toBeVisible();
       await source.click({ button: 'right' });
-      await page.evaluate(() => {
-        (window as any).__originalScroll = HTMLElement.prototype.scrollIntoView;
-        (window as any).__scrollModes = [];
-        HTMLElement.prototype.scrollIntoView = function(options) {
-          (window as any).__scrollModes.push(typeof options === 'object' ? options?.behavior : undefined);
-          (window as any).__originalScroll.call(this, options);
-        };
-      });
-      await page.getByRole('button', { name: /^Más opciones/ }).click();
-      await expect.poll(() => page.evaluate(() => (window as any).__scrollModes.includes('instant'))).toBe(true);
-      await page.evaluate(() => { HTMLElement.prototype.scrollIntoView = (window as any).__originalScroll; });
+      const menu = page.getByRole('dialog', { name: /^Opciones de «/ });
+      await menu.getByRole('button', { name: 'Más opciones' }).click();
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('button', { name: /^Menos opciones/ })).toHaveCount(0);
+      await expect(menu).toHaveCount(0);
       const box = (await source.boundingBox())!;
       await page.evaluate(() => { document.body.style.overflow = 'hidden'; });
       const cdp = await page.context().newCDPSession(page);

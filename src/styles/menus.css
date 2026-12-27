@@ -4,7 +4,7 @@
 .menu-scrim { position: fixed; inset: 0; z-index: 999990; background: var(--scrim); }
 .menu-popover { position: fixed; z-index: 999995; }
 /* Menú de una fila: ella se queda nítida y levantada; lo demás, desenfocado. */
-.menu-blur { position: fixed; inset: 0; z-index: 999990; background: rgba(0, 0, 0, 0.16); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); touch-action: none; overscroll-behavior: contain; }
+.menu-blur { position: fixed; inset: 0; z-index: 999990; background: rgba(0, 0, 0, 0.16); backdrop-filter: blur(14px) saturate(140%); touch-action: none; overscroll-behavior: contain; }
 :root[data-theme='dark'] .menu-blur { background: rgba(0, 0, 0, 0.5); }
 .menu-lift { position: fixed; z-index: 999991; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16); pointer-events: none; }
 :root[data-theme='dark'] .menu-lift { box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5); }

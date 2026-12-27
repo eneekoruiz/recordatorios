@@ -37,24 +37,28 @@ test('task metadata is directly actionable without a redundant disclosure', asyn
   // …y la duración abre el editor en su campo.
   await meta.locator('[data-meta-field="duration"]').click();
   await expect(page.getByRole('dialog', { name: 'Detalles', exact: true })).toBeVisible();
-  await expect(page.locator('#drawer-duration-row')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Fecha y hora', exact: false })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#campo-duration')).toBeVisible();
+  await expect(page.locator('#campo-duration')).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('management discloses every row command and preserves pinning', async ({ page }) => {
   await seed(page);
   await event(page, 'open-manage-lists-modal');
   const row = page.getByTestId('manage-lists-item-hierarchy');
-  await expect(row.getByRole('button', { name: 'Fijar lista', exact: true })).not.toBeVisible();
   await row.getByLabel('Opciones de Casa tranquila', { exact: true }).click();
-  await expect(row.getByRole('button', { name: 'Subir orden' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Bajar orden' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Editar Casa tranquila' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Eliminar Casa tranquila' })).toBeVisible();
-  await row.getByRole('button', { name: 'Fijar lista', exact: true }).click();
-  await expect(row.getByRole('button', { name: 'Desfijar lista', exact: true })).toBeVisible();
+  const menu = page.getByRole('dialog', { name: 'Opciones de «Casa tranquila»' });
+  await expect(menu.getByRole('button', { name: 'Personalizar', exact: true })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Eliminar', exact: true })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^Mover (arriba|abajo)$/ })).toHaveCount(2);
+  await menu.getByRole('button', { name: 'Fijar arriba', exact: true }).click();
+  expect(await page.evaluate(() => (window as any).useAppStore.getState().lists.find((l: any) => l.id === 'hierarchy').isPinned)).toBe(true);
+  await expect(row).toContainText('fijada');
+
+  const sheet = page.getByRole('dialog', { name: 'Gestionar listas', exact: true });
+  await sheet.getByRole('button', { name: 'Seleccionar', exact: true }).click();
   await row.getByRole('checkbox').click();
   await expect(row.getByRole('checkbox')).toBeChecked();
+  await expect(sheet.getByRole('button', { name: 'Eliminar 1', exact: true })).toBeEnabled();
 });
 
 test('sheets contain keyboard focus and restore the trigger', async ({ page }) => {
@@ -88,7 +92,7 @@ test('mobile section options remain directly accessible', async ({ page }) => {
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
   }
   await options.click();
-  await expect(page.getByText('Renombrar sección', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cambiar nombre', exact: true })).toBeVisible();
 });
 
  test('empty tasks have no extra metadata row and use the existing editor', async ({ page }) => {
@@ -111,23 +115,20 @@ test('management and configuration reflow at narrow widths and enlarged text', a
     await expect(sheet).toBeVisible();
     await expect.poll(() => sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1), { message: `Management overflow at ${width}px and ${font}px text` }).toBe(true);
     const row=page.getByTestId('manage-lists-item-hierarchy');
-    await row.getByLabel('Opciones de Casa tranquila',{exact:true}).click();
-    await row.getByRole('button',{name:'Editar Casa tranquila',exact:true}).click();
+    await row.getByRole('button',{name:'Personalizar Casa tranquila',exact:true}).click();
     const config=page.getByRole('dialog',{name:'Editar lista',exact:true});
     await expect(config).toBeVisible();
     await expect.poll(() => config.evaluate(el => {
       const cancel = el.querySelector<HTMLElement>('.sheet-navbar-btn:not(.is-primary)')!.getBoundingClientRect();
       const save = el.querySelector<HTMLElement>('.sheet-navbar-btn.is-primary')!.getBoundingClientRect();
       const title = el.querySelector<HTMLElement>('.sheet-navbar-title')!.getBoundingClientRect();
-      return {
-        actionsSeparate: cancel.right <= save.left + 1 || save.right <= cancel.left + 1 || cancel.bottom <= save.top + 1 || save.bottom <= cancel.top + 1,
-        titleAboveActions: title.bottom <= Math.min(cancel.top, save.top) + 1
-      };
-    }), { message: `Configuration actions overlap at ${width}px and ${font}px text` }).toEqual({ actionsSeparate: true, titleAboveActions: true });
+      const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+      return { actions: apart(cancel, save), titleCancel: apart(title, cancel), titleSave: apart(title, save), titleReadable: title.width > 40 };
+    }), { message: `Configuration actions overlap at ${width}px and ${font}px text` }).toEqual({ actions: true, titleCancel: true, titleSave: true, titleReadable: true });
     expect(await config.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     await config.getByRole('button',{name:'Cancelar',exact:true}).click();
     const management=page.getByRole('dialog',{name:'Gestionar listas',exact:true});
-    if(await management.count()) await management.getByRole('button',{name:'Cerrar',exact:true}).click();
+    if(await management.count()) await management.getByRole('button',{name:'Listo',exact:true}).click();
   }
 });
 
@@ -137,8 +138,8 @@ test('batch sheets trap focus and Escape preserves selection and tasks', async (
   const expand=section.getByRole('button',{name:/^Desplegar /});
   if(await expand.count()) await expand.click();
   await event(page,'enter-selection-mode');
-  await page.locator('[data-task-id="hierarchy-task"]').first().dispatchEvent('pointerdown',{pointerType:'mouse',button:0});
-  for(const [label,name] of [['Mover todos a otra sección','Mover selección a una sección'],['Anidar todos como subtareas de otra tarea','Anidar selección en una tarea'],['Eliminar recordatorios seleccionados','Eliminar recordatorios seleccionados']]) {
+  await page.locator('[data-task-id="hierarchy-task"] .task-row').first().click();
+  for(const [label,name] of [['Mover todos a otra sección','Mover selección a una sección'],['Meter todos dentro de otro recordatorio','Meter la selección dentro de un recordatorio']]) {
     const trigger=page.getByRole('button',{name:label,exact:true});
     await trigger.click();
     const dialog=page.getByRole('dialog',{name,exact:true});

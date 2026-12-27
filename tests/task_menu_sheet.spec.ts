@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { bootApp } from './support/bootApp';
 
-// Menú de un recordatorio en el móvil: con «Más opciones» desplegado la hoja crece, pero no puede pasar de
-// la pantalla visible ni tapar la fila de arriba, y su contenido se desplaza (antes arrastrar la hoja
-// entera se llevaba el gesto y no se podía recorrer). «Empezar» queda en el icono cuando el título pasa a la barra.
+// Menú de un recordatorio en el móvil: ni la hoja ni su página «Más opciones» pueden pasar de la pantalla
+// visible ni tapar la fila de arriba, y se llega hasta la última opción.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 async function seed(page: any) {
@@ -20,14 +19,15 @@ async function seed(page: any) {
 test('la hoja con «Más opciones» cabe en la pantalla, se desplaza y deja ver la tarea', async ({ page }) => {
   await seed(page);
   await page.locator('.task-item-wrapper[data-task-id="m3"]').click({ button: 'right' });
-  const sheet = page.locator('.ios-dropdown-menu');
+  const sheet = page.getByRole('dialog', { name: /^Opciones de «/ });
   await expect(sheet).toBeVisible();
-  await page.getByText('Más opciones...').click();
-  const box = await sheet.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrollable: el.scrollHeight > el.clientHeight, vh: innerHeight }; });
+  await expect(sheet.getByRole('button', { name: 'Eliminar', exact: true })).toBeInViewport();
+  await sheet.getByRole('button', { name: 'Más opciones' }).click();
+  const box = await sheet.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
   expect(box.top, 'deja sitio arriba para ver la tarea').toBeGreaterThanOrEqual(110);
   expect(box.bottom).toBeLessThanOrEqual(box.vh + 1);
-  expect(box.scrollable, 'el contenido sobrante se desplaza').toBe(true);
-  await sheet.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  await expect(page.getByText('Eliminar recordatorio')).toBeInViewport();
+  const last = sheet.getByRole('button').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last, 'se llega hasta la última opción').toBeInViewport();
 });
 

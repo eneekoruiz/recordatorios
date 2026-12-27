@@ -344,7 +344,6 @@ button[aria-label="Opciones de sección"]::before {
   padding: 24px !important;
   background: rgba(0, 0, 0, 0.4) !important;
   backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 .app-alert {
   width: min(100%, 300px);
@@ -641,7 +640,6 @@ button[aria-label="Opciones de sección"]::before {
     box-shadow: none;
     background: #fff;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   [data-theme="dark"] .spotlight-panel { background: #000; }
   .spotlight-field { padding: 10px 16px; }
@@ -882,46 +880,6 @@ button[aria-label="Opciones de sección"]::before {
 }
 .view-header-sub { margin: 8px 0 0; color: var(--ink-2); font-size: 1rem; }
 
-/* ── Estadísticas ─────────────────────────────────────────────────────── */
-.stats-page { padding: 24px; max-width: 1000px; margin: 0 auto; overflow-y: auto; height: 100%; box-sizing: border-box; padding-bottom: 120px; }
-@media (max-width: 768px) { .stats-page { padding: 12px 16px 120px; } }
-.stat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.stat-card {
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 0.5px solid var(--hairline);
-  min-width: 0;
-}
-.stat-card-label { display: flex; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--ink-2); font-weight: 500; }
-.stat-card-value {
-  margin-top: 8px;
-  font-size: clamp(1.7rem, 5.5vw, 2.8rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
-}
-.stat-card-unit { font-size: 0.9rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
-.stat-card-hint { margin-top: 8px; font-size: 0.8rem; color: var(--ink-2); line-height: 1.3; }
-.week-chart { margin-top: 12px; padding: 18px 16px 14px; border-radius: 16px; background: var(--surface); border: 0.5px solid var(--hairline); }
-.week-chart-title { margin: 0 0 14px; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
-.week-chart-plot { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; height: 190px; }
-.week-chart-empty { position: absolute; inset: 0 0 26px; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); padding: 0 12px; }
-.week-bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
-.week-bar-count { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 1em; }
-.week-bar { width: 100%; max-width: 44px; flex: 0 0 auto; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--accent) 30%, transparent); }
-.week-bar.is-today { background: var(--accent); }
-.week-bar-label { font-size: 0.78rem; color: var(--ink-2); }
-.week-bar-label.is-today { color: var(--accent); font-weight: 700; }
-@media (max-width: 420px) {
-  .stat-card { padding: 12px; }
-  .stat-card-hint { font-size: 0.72rem; }
-  .week-chart-plot { gap: 4px; }
-}
-
-.week-bar-track { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
 @media (max-width: 768px) {
   main[aria-label="Importar y exportar"] { padding: 12px 16px 120px !important; }
   main[aria-label="Importar y exportar"] .surface-card { padding: 20px !important; }
@@ -956,28 +914,6 @@ button[aria-label="Opciones de sección"]::before {
 /* Conteo numérico vertical compacto en cabeceras de sección */
 
 
-.stats-page .stat-card-label,
-.stats-page .stat-card-unit,
-.stats-page .stat-card-hint {
-  color: #59595f;
-}
-[data-theme="dark"] .stats-page .stat-card-label,
-[data-theme="dark"] .stats-page .stat-card-unit,
-[data-theme="dark"] .stats-page .stat-card-hint,
-html.dark .stats-page .stat-card-label,
-html.dark .stats-page .stat-card-unit,
-html.dark .stats-page .stat-card-hint,
-body.dark .stats-page .stat-card-label,
-body.dark .stats-page .stat-card-unit,
-body.dark .stats-page .stat-card-hint {
-  color: #b8b8bd;
-}
-.manage-list-row { flex-wrap: wrap; }
-.manage-list-options { flex: 0 0 auto; }
-.manage-list-options[open] { flex: 1 0 100%; }
-.manage-list-options > summary { margin-left: auto; }
-.manage-list-commands { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; padding-top: 4px; border-top: 1px solid var(--hairline); }
-.manage-list-commands button { flex: 0 0 44px; }
 .widget-check { min-width: 44px !important; width: 44px !important; height: 44px !important; background: transparent; }
 .ai-card-row[role="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [role="checkbox"].ai-card-row { min-height: 44px; }
@@ -989,22 +925,10 @@ body.dark .stats-page .stat-card-hint {
   outline-offset: 2px;
 }
 
-.manage-header, .manage-footer { flex-wrap: wrap; gap: 12px; flex-shrink: 0; }
-.manage-header > div, .manage-footer > div { min-width: 0; flex-wrap: wrap; }
-.manage-header > div:first-child { flex: 1 1 10rem; }
-.manage-footer > div { flex: 1 1 auto; }
-.manage-list-identity { min-width: min(100%, 6rem) !important; }
-.manage-list-identity > div { flex-wrap: wrap; }
-.manage-list-identity > div > span:first-child { white-space: normal !important; overflow-wrap: anywhere; }
 @media (max-width: 340px) {
-  .manage-list-options { flex: 1 0 100%; }
   .cal { padding-left: 6px; padding-right: 6px; }
 }
 
-[data-testid="manage-lists-modal"] input { min-width: 0; max-width: 100%; }
-/* Como en iOS, también en el móvil: acciones a los lados y título centrado, que pasa a dos líneas
-   si es largo en lugar de empujar los botones a otra fila. */
-[data-testid="manage-lists-modal"] button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    Cabecera de sección (MainSectionHeader) — dos líneas como mucho.
@@ -1140,7 +1064,7 @@ body.dark .stats-page .stat-card-hint {
   scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none;
 }
 .board::-webkit-scrollbar { display: none; }
-.board-column { flex: 0 0 min(82vw, 300px); scroll-snap-align: start; padding: 12px 10px 8px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); transition: background-color 0.15s ease; }
+.board-column { flex: 1 0 min(82vw, 264px); min-width: 0; max-width: 360px; scroll-snap-align: start; padding: 12px 10px 8px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); transition: background-color 0.15s ease; }
 .board-column.is-over { background: color-mix(in srgb, var(--board) 18%, transparent); }
 .board-column h2 { display: flex; justify-content: space-between; margin: 0 6px 10px; font-size: 1rem; font-weight: 650; }
 .board-column h2 span { font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -1161,7 +1085,7 @@ body.dark .stats-page .stat-card-hint {
 .board-add input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; font: inherit; font-size: 0.95rem; color: var(--ink); }
 .board-add input:focus { outline: none; }
 .board-add:focus-within { color: var(--accent); }
-.board-new { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--ink) 5%, transparent); font: inherit; font-weight: 550; color: var(--accent); cursor: pointer; }
+.board-new { flex: 0 0 46px; display: grid; place-items: center; height: 46px; padding: 0; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--ink) 5%, transparent); font: inherit; font-weight: 550; color: var(--accent); cursor: pointer; }
 
 /* Presupuesto de la compra y objetivo del gimnasio */
 .list-progress { margin: 4px 16px 12px; padding: 13px 16px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline); }

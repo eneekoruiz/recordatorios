@@ -1,0 +1,42 @@
+/* Estadísticas: la semana arriba y, debajo, los mismos grupos y filas que en el resto de la app. */
+.week-card { padding: 18px 16px 0; }
+.week-card-head { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: var(--type-body); color: var(--ink-2); }
+.week-card-head strong { font-family: var(--font-display); font-size: 2.125rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.week-card-head > span { margin-left: auto; font-size: var(--type-subhead); color: var(--red); }
+.week-card-empty { margin: 14px 0 4px; font-size: var(--type-subhead); line-height: 1.45; color: var(--ink-2); }
+.week-plot { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 14px; }
+.week-day { display: grid; justify-items: center; gap: 8px; min-width: 0; }
+.week-track { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; width: 100%; height: 128px; box-shadow: 0 1px 0 var(--hairline); }
+.week-count { font-size: var(--type-footnote); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.week-bar { width: min(24px, 62%); height: calc(var(--share) * 104px); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--tint) 42%, var(--surface)); transform-origin: bottom; animation: week-grow 520ms var(--ease) calc(var(--i) * 34ms) both; }
+.week-bar[data-empty] { display: none; }
+.week-day[data-today] .week-bar { background: var(--tint); }
+.week-name { font-size: var(--type-footnote); color: var(--ink-2); }
+.week-day[data-today] :is(.week-name, .week-count) { font-weight: 700; color: var(--ink); }
+@keyframes week-grow { from { transform: scaleY(0); } }
+.week-card .stat-grid { margin: 18px -16px 0; border-top: 1px solid var(--hairline); }
+
+/* Rutinas que se despliegan */
+.routine-block { position: relative; }
+.routine-block + .routine-block::before { content: ''; position: absolute; top: 0; right: 0; left: 16px; height: 1px; background: var(--hairline); transform: scaleY(0.5); transform-origin: top; }
+.routine-block-chevron { flex: none; margin: 0 -3px 0 -5px; color: var(--ink-3); transition: transform 240ms var(--ease); }
+.routine-block-chevron[data-open] { transform: rotate(180deg); }
+.routine-block-list { margin: 0; padding: 0 0 8px; overflow: hidden; list-style: none; }
+.routine-block-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 16px; border: 0; background: none; font: inherit; font-size: var(--type-subhead); line-height: 1.3; text-align: left; color: var(--ink); cursor: pointer; }
+.routine-block-list button:disabled { cursor: default; }
+.routine-block-list button > span:nth-child(2) { flex: 1; min-width: 0; }
+.routine-block-list small { flex: 0 1 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-footnote); color: var(--ink-2); }
+.routine-mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ring); color: #ffffff; }
+.routine-mark[data-done] { background: var(--green); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .routine-block-list button:hover:not(:disabled) { background: var(--hover); } }
+
+.bar-row { min-height: 58px; }
+.bar-row .form-row-text { gap: 7px; }
+.bar-row .form-row-value { min-width: 2.6em; font-variant-numeric: tabular-nums; }
+.bar-row .progress-bar { height: 6px; }
+
+@media (prefers-reduced-motion: reduce) { .week-bar { animation: none; } }
+@media print {
+  .topbar, .page-controls, .dock, .sidebar { display: none !important; }
+  .main-content, .content-scroll { height: auto !important; overflow: visible !important; }
+}

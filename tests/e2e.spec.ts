@@ -674,17 +674,17 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await page.waitForTimeout(400);
 
     // Person Profile modal should open
-    const profileModal = page.locator('.person-profile-overlay').first();
+    const profileModal = page.getByTestId('person-profile-modal');
     await expect(profileModal).toBeVisible();
     await expect(profileModal.getByText('último plan')).toBeVisible();
     await expect(profileModal.getByText('primer recuerdo')).toBeVisible();
 
     // Check shared memory appears in the modal list
-    const modalMemory = page.locator('.person-profile-overlay :text("Tarde de surf y helados")').first();
+    const modalMemory = profileModal.getByText('Tarde de surf y helados').first();
     await expect(modalMemory).toBeVisible();
 
     // Close modal
-    const closeBtn = page.locator('.person-profile-overlay button[title="Cerrar"]').first();
+    const closeBtn = page.getByTestId('person-profile-modal').getByRole('button', { name: /^(Cerrar|Listo)$/ });
     await closeBtn.click();
     await page.waitForTimeout(300);
     await expect(profileModal).not.toBeVisible();
@@ -825,7 +825,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await expect(noSeeAlert).toContainText('Hace 45 días del último plan');
 
     // Close profile modal
-    const closeBtn = page.locator('.person-profile-overlay button[title="Cerrar"]').first();
+    const closeBtn = page.getByTestId('person-profile-modal').getByRole('button', { name: /^(Cerrar|Listo)$/ });
     await closeBtn.click();
     await page.waitForTimeout(300);
 
@@ -859,7 +859,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     // Verify back button is visible in header
     const backBtn = page.locator('[data-testid="content-back-btn"]').first();
     await expect(backBtn).toBeVisible();
-    await expect(backBtn).toContainText('Listas');
+    await expect(backBtn).toHaveAccessibleName('Listas');
 
     // Click back button
     await backBtn.click();
@@ -925,8 +925,8 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await expect(fab).toHaveCount(0);
   });
 
-  // 22. Collapsible Circular Search: starts folded as a circle and expands/collapses cleanly
-  test('22. Collapsible Circular Search: starts folded as a circle and expands/collapses cleanly', async ({ page }) => {
+  // 22. Circular search: one tap opens it ready to type and closing returns to the button
+  test('22. Circular search: one tap opens it ready to type and closing returns to the button', async ({ page }) => {
     await ensureAppUnlocked(page);
     await page.waitForLoadState('networkidle');
 
@@ -934,22 +934,15 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     const searchBtn = page.locator('[data-testid="sidebar-search-btn"]').first();
     await expect(searchBtn).toBeVisible();
 
-    // Click circular search button to expand
+    // One tap opens the search ready to type: no intermediate step
     await searchBtn.click();
-    await page.waitForTimeout(200);
+    const dialog = page.getByRole('dialog', { name: 'Buscar', exact: true });
+    await expect(dialog.getByRole('textbox', { name: 'Buscar', exact: true })).toBeFocused();
 
-    // Verify search bar expands with input and close button
-    const expandedInput = page.locator('.sidebar-header').locator('text=Buscar...').first();
-    await expect(expandedInput).toBeVisible();
-    const closeBtn = page.locator('[data-testid="sidebar-search-close-btn"]').first();
-    await expect(closeBtn).toBeVisible();
-
-    // Close it via close button
-    await closeBtn.click();
-    await page.waitForTimeout(200);
-
-    // Verify it is collapsed back to the circular button
-    await expect(searchBtn).toBeVisible();
+    // Closing it returns to the circle
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(searchBtn).toBeFocused();
   });
 
   // 23. Mobile Responsiveness & Empty View Scroll Suppression

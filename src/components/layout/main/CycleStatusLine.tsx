@@ -10,13 +10,12 @@ interface CycleStatusLineProps {
   currentCycle: CustomCycle;
   cycleRoutineMode: 'only_section' | 'full_routine';
   viewColor: string;
-  isMobile?: boolean;
   /** Duración de la vista: va detrás del progreso, en la misma línea. */
   durationNode?: ReactNode;
 }
 
 /** «3 de 8 hechas · 25 min» bajo el título de una frecuencia. Tocar el progreso enseña el detalle. */
-export function CycleStatusLine({ currentCycle, cycleRoutineMode, viewColor, isMobile = false, durationNode }: CycleStatusLineProps) {
+export function CycleStatusLine({ currentCycle, cycleRoutineMode, viewColor, durationNode }: CycleStatusLineProps) {
   const [detailOpen, setDetailOpen] = useState(false);
   const tasks = useAppStore((state) => state.tasks);
   const cycles = useAppStore((state) => state.cycles);
@@ -56,7 +55,6 @@ export function CycleStatusLine({ currentCycle, cycleRoutineMode, viewColor, isM
         cycleRoutineMode={cycleRoutineMode}
         viewColor={viewColor}
         referenceDate={referenceDate}
-        isMobile={isMobile}
       />
     </div>
   );

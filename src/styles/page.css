@@ -32,6 +32,8 @@
 .content-scroll { position: relative; flex: 1; width: 100%; min-height: 0; overscroll-behavior: contain; }
 @media (min-width: 769px) {
   .content-scroll > div { width: 100%; max-width: var(--content-max-width); margin: 0 auto; }
+  /* Un tablero aprovecha todo el ancho: sus columnas se ven a la vez. */
+  .content-scroll > div:has(.board) { max-width: 1240px; }
   .content-scroll > div:has(.cal) { max-width: 1240px; }
 }
 
@@ -98,6 +100,8 @@
 }
 .bar-btn::before { content: ''; position: absolute; inset: -4px; }
 .bar-btn[data-testid='content-back-btn'] { padding-right: 2px; }
+/* En el ordenador las listas ya están al lado: no hace falta volver a ellas. */
+@media (min-width: 769px) { .bar-btn.is-back { display: none; } }
 .bar-btn:active { transform: scale(0.94); background: var(--fill-strong); }
 .bar-start {
   position: relative;
@@ -356,3 +360,8 @@
 .segment[aria-checked='true'] { color: var(--ink); font-weight: 650; }
 .segment-thumb { position: absolute; inset: 0; z-index: -1; border-radius: 16px; background: var(--surface-raised); box-shadow: 0 1px 4px rgba(20, 24, 38, 0.14); }
 [data-theme='dark'] .segment-thumb { background: rgba(255, 255, 255, 0.18); box-shadow: none; }
+
+/* ── Pantallas que no son una lista ──────────────────── */
+.content-scroll.is-service { --sheet-card: var(--surface); overflow: hidden auto; }
+.service-body { padding: 0 var(--gutter) calc(40px + env(safe-area-inset-bottom, 0px)); }
+.form-group-label > button { min-height: 0; margin: -8px -8px -8px 0; padding: 8px; border: 0; background: none; font: inherit; font-size: var(--type-subhead); font-weight: 600; letter-spacing: 0; color: var(--accent); cursor: pointer; }

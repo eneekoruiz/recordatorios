@@ -1076,7 +1076,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
               transition={{ type: 'spring', damping: 28, stiffness: 320 }}
               style={{ flex: 1, minHeight: 0, width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 6 }}
             >
-              <h2 style={{
+              <h2 data-testid="sequence-title" style={{
                 fontSize: titleLength > 90 ? 'clamp(1.05rem, 2.4vh, 1.4rem)' : titleLength > 45 ? 'clamp(1.25rem, 3vh, 1.75rem)' : 'clamp(1.6rem, 3.6vh, 2.2rem)',
                 display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                 fontWeight: 700, lineHeight: 1.18, color: primaryText, fontFamily: 'var(--font-display)',

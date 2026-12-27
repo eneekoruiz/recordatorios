@@ -30,10 +30,10 @@ for (const width of [375, 768, 1440]) {
         window.dispatchEvent(new CustomEvent('select-view', { detail: 'ANALYTICS' }));
       });
       await page.getByRole('button', { name: 'Revisión semanal', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Agente de Revisión Semanal' });
+      const dialog = page.getByRole('dialog', { name: 'Revisión semanal' });
       await expect(dialog.getByText('Limpiar los estantes', { exact: true })).toBeVisible();
-      await expect(dialog.getByText('~30 min', { exact: true })).toBeVisible();
-      await expect(dialog.getByText('1', { exact: true })).toBeVisible();
+      await expect(dialog.getByText('30 min', { exact: true })).toBeVisible();
+      await expect(dialog.locator('.stat-grid strong').first()).toHaveText('1');
       await expect(dialog.getByText('Rutina omitida', { exact: true })).toHaveCount(0);
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => (window as any).useAppStore.getState().setTheme(theme), theme);
@@ -41,17 +41,13 @@ for (const width of [375, 768, 1440]) {
         expect(axe.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([]);
       }
       await dialog.screenshot({ path: testInfo.outputPath('weekly-review.png') });
-      await dialog.getByRole('button', { name: 'Continuar', exact: true }).click();
-      await expect(dialog.getByText('Limpiar los estantes', { exact: true })).toHaveCount(0);
-      await expect(dialog.getByText('Rutina omitida', { exact: true })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await page.clock.setFixedTime(new Date('2026-11-03T12:00:00+01:00'));
       await page.getByRole('button', { name: 'Revisión semanal', exact: true }).click();
-      await expect(dialog.getByText('Paso 1 de 4', { exact: false })).toBeVisible();
-      await expect(dialog.getByText('0', { exact: true })).toBeVisible();
-      await expect(dialog.getByText('~0 min', { exact: true })).toBeVisible();
+      await expect(dialog.locator('.stat-grid strong').first()).toHaveText('0');
+      await expect(dialog.getByText('0 min', { exact: true })).toBeVisible();
       await expect(dialog.getByText('Limpiar los estantes', { exact: true })).toHaveCount(0);
       expect(errors).toEqual([]);
     });

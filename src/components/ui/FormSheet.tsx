@@ -29,6 +29,8 @@ interface FormSheetProps {
   header?: ReactNode;
   /** Fijo abajo: la acción que decide. */
   footer?: ReactNode;
+  /** Solo se lee: el cuerpo recibe el foco para poder recorrerlo con el teclado. */
+  readOnly?: boolean;
   className?: string;
   testId?: string;
 }
@@ -38,7 +40,7 @@ interface FormSheetProps {
  * ordenador. Mismo fondo, misma barra y mismas filas, se edite lo que se edite.
  */
 export function FormSheet({
-  title, onClose, children, onConfirm, confirmLabel, confirmDisabled, confirmTitle, cancelLabel, onCancel, tint, wide, header, footer, className = '', testId,
+  title, onClose, children, onConfirm, confirmLabel, confirmDisabled, confirmTitle, cancelLabel, onCancel, tint, wide, header, footer, readOnly, className = '', testId,
 }: FormSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
@@ -73,7 +75,7 @@ export function FormSheet({
           />
           {header}
         </div>
-        <div className="form-sheet-body">{children}</div>
+        <div className="form-sheet-body" tabIndex={readOnly ? 0 : undefined}>{children}</div>
         {footer && <div className="form-sheet-footer">{footer}</div>}
       </motion.div>
     </motion.div>,

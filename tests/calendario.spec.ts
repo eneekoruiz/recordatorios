@@ -44,7 +44,7 @@ test.describe('Calendario', () => {
     await expect(agenda.locator('.cal-item', { hasText: 'Revisión del coche' })).toBeVisible();
 
     // La barra rápida crea el recordatorio en el día elegido
-    const input = page.locator('input[placeholder="Nuevo recordatorio"]:visible').first();
+    const input = page.locator('textarea[aria-label^="Nuevo recordatorio"]:visible').first();
     await input.fill('Pasar la ITV');
     await input.press('Enter');
     await expect(agenda.locator('.cal-item', { hasText: 'Pasar la ITV' })).toBeVisible();

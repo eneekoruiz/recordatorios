@@ -51,7 +51,6 @@ test.describe('Recordatorios Élite - Complete Suite & Quality Audit', () => {
     await page.waitForTimeout(300);
 
     // Verify task drawer or modal opened
-    const drawerTitle = page.locator('input[placeholder*="Nuevo recordatorio"], input[placeholder*="título"], input[placeholder*="tarea"]');
-    await expect(drawerTitle.first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Título del recordatorio' })).toBeFocused({ timeout: 5000 });
   });
 });

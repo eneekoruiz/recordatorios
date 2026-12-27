@@ -148,13 +148,11 @@ function App() {
     const handleOpenAI = () => setIsAIAssistantOpen(true);
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
-        const target = e.target as HTMLElement;
-        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && target.id !== 'quick-add-input') {
-          // Si está en un input normal, no interrumpir excepto que sea el quick-add
-        } else {
-          e.preventDefault();
-          setIsAIAssistantOpen(prev => !prev);
-        }
+        // Escribiendo en un campo no se interrumpe; la barra de abajo sí, porque desde ella se habla con el asistente.
+        const field = (e.target as HTMLElement | null)?.closest('input, textarea');
+        if (field && !field.closest('.dock')) return;
+        e.preventDefault();
+        setIsAIAssistantOpen(prev => !prev);
       }
     };
     window.addEventListener('open-ai-assistant', handleOpenAI);

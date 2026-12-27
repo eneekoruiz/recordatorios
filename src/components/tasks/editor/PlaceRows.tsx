@@ -28,16 +28,16 @@ export function PlaceRows({ form, set }: { form: TaskForm; set: (patch: Partial<
   const [results, setResults] = useState<{ lat: string; lon: string; display_name: string }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const chosen = near(location, saved('home')) ? 'home' : near(location, saved('work')) ? 'work' : location ? 'here' : undefined;
-  const use = (spot: Spot) => { set({ location: { ...spot, radius: location?.radius ?? 100 } }); setSearching(false); setResults(null); };
+  const choose = (spot: Spot) => { set({ location: { ...spot, radius: location?.radius ?? 100 } }); setSearching(false); setResults(null); };
 
   const pick = async (place: 'here' | 'home' | 'work') => {
     const known = place === 'here' ? null : saved(place);
-    if (known) { use(known); return; }
+    if (known) { choose(known); return; }
     setBusy(true);
     try {
       const spot = await whereAmI(place === 'here' ? 'Donde estoy ahora' : NAMES[place]);
       if (place !== 'here') { localStorage.setItem(KEYS[place], JSON.stringify(spot)); notify(`He guardado donde estás ahora como «${NAMES[place]}»`); }
-      use(spot);
+      choose(spot);
     } catch (error) { notify((error as Error).message); } finally { setBusy(false); }
   };
   const search = async () => {
@@ -69,7 +69,7 @@ export function PlaceRows({ form, set }: { form: TaskForm; set: (patch: Partial<
             </label>
           )}
           {searching && results && (results.length
-            ? <div className="form-results">{results.map((r) => <button key={r.display_name} type="button" className="ios-dropdown-item" onClick={() => use({ lat: Number(r.lat), lng: Number(r.lon), address: r.display_name })}>{r.display_name}</button>)}</div>
+            ? <div className="form-results">{results.map((r) => <button key={r.display_name} type="button" className="ios-dropdown-item" onClick={() => choose({ lat: Number(r.lat), lng: Number(r.lon), address: r.display_name })}>{r.display_name}</button>)}</div>
             : <p className="menu-empty">No sale nada con ese nombre</p>)}
         </div>
       )}

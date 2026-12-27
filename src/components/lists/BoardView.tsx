@@ -101,7 +101,7 @@ export function BoardView({ listId, columns, tasks, color, isDone, onToggle, onE
           </section>
         );
       })}
-      {onAddSection && <button type="button" className="board-new" onClick={onAddSection}><Plus size={17} /> Sección</button>}
+      {onAddSection && <button type="button" className="board-new" aria-label="Añadir sección" title="Añadir sección" onClick={onAddSection}><Plus size={19} /></button>}
     </div>
   );
 }

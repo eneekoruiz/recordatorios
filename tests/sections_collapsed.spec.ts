@@ -40,7 +40,8 @@ test('compra: el total baja al marcar lo de este mes, también lo que se repite'
     (window as any).useAppStore.setState((s: any) => ({ tasks: { ...s.tasks, ...T } }));
     window.dispatchEvent(new CustomEvent('select-view', { detail: 'list_compras' }));
   });
-  await expect(page.locator('.page-title-row, .main-page-header, header').first()).toBeVisible();
-  await expect(page.getByText('125,00 €')).toHaveCount(0);
+  await expect(page.locator('.content-header')).toBeVisible();
+  await expect(page.getByText('125,00 €', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.content-header')).toContainText('3,50 € de 125,00 €');
   await expect(page.getByText('3,50 €').first()).toBeVisible();
 });

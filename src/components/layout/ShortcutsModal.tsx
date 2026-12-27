@@ -61,7 +61,7 @@ export const ShortcutsModal: FC<ShortcutsModalProps> = ({ isOpen, onClose }) => 
   return (
     <AnimatePresence>
       {isOpen && (
-        <FormSheet title="Atajos de teclado" onClose={onClose} onConfirm={onClose} confirmLabel="Listo" cancelLabel={null} testId="shortcuts-modal">
+        <FormSheet readOnly title="Atajos de teclado" onClose={onClose} onConfirm={onClose} confirmLabel="Listo" cancelLabel={null} testId="shortcuts-modal">
           {groups.map((group) => (
             <FormGroup key={group.title} title={group.title}>
               {group.items.map((item) => (

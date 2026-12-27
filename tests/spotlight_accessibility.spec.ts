@@ -114,9 +114,10 @@ for (const width of [375, 768, 1440]) {
       await page.keyboard.press('Control+k');
       await input.fill('cafe');
       await dialog.getByRole('button', { name: /^Estantes café pendientes/ }).press('Enter');
-      const cancelEdit = page.getByRole('button', { name: 'Cancelar edición', exact: true });
-      await expect(cancelEdit).toBeVisible();
-      await cancelEdit.click();
+      const editor = page.getByRole('dialog', { name: 'Detalles', exact: true });
+      await expect(editor).toBeVisible();
+      await editor.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      await expect(editor).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   });

@@ -125,7 +125,7 @@ test('recovery navigation opens the current list and real statistics view', asyn
   await recoveryGroup(reopened, 'recovery-kitchen').getByRole('menuitem', { name: 'Ver historial', exact: true }).click();
   await expect(reopened).not.toBeVisible();
   await expect(page.getByTestId('routine-analytics')).toBeVisible();
-  await expect(page.getByTestId('routine-frequency-week')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('routine-frequency-week')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('[data-testid="routine-period"][data-period-start="2026-09-28"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('routine-group')).toHaveCount(1);
   await expect(page.getByTestId('routine-group')).toHaveAttribute('data-section-id', 'recovery-kitchen');

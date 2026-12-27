@@ -52,7 +52,7 @@ test.describe('Foco al seleccionar', () => {
     const backdrop = page.locator('[data-spotlight-backdrop]');
     await expect(backdrop).toHaveCount(1);
     // Un telón desenfocado con un hueco (recorte) sobre la tarea seleccionada
-    const style = await backdrop.evaluate((el: HTMLElement) => ({ clip: el.style.clipPath, blur: el.style.backdropFilter }));
+    const style = await backdrop.evaluate((el: HTMLElement) => ({ clip: el.style.clipPath, blur: getComputedStyle(el).backdropFilter }));
     expect(style.blur).toContain('blur');
     expect(style.clip).toContain('evenodd');
     await page.keyboard.press('Escape');
@@ -70,7 +70,7 @@ test.describe('En el móvil', () => {
     await card.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const before = await card.boundingBox();
     await card.click({ button: 'right' });
-    const sheet = page.locator('.ios-dropdown-menu');
+    const sheet = page.getByRole('dialog', { name: 'Opciones de «Tarea 6»' });
     await expect(sheet).toBeVisible();
     await expect.poll(async () => {
       const [c, s] = await Promise.all([card.boundingBox(), sheet.boundingBox()]);

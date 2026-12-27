@@ -51,7 +51,7 @@ test.describe('Pulido final', () => {
 
   test('nueva lista: «Crear» arriba, desactivado sin nombre, e Intro guarda', async ({ page }) => {
     await ensureAppUnlocked(page);
-    await page.getByText('Añadir lista').first().click();
+    await page.getByRole('button', { name: 'Añadir lista' }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Nueva lista' });
     await expect(sheet).toBeVisible();
     const create = sheet.getByRole('button', { name: 'Crear', exact: true });

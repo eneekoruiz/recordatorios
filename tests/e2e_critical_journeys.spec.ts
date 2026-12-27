@@ -250,7 +250,7 @@ test.describe('Critical E2E Journeys', () => {
     for (let i = 0; i < 2; i++) {
       await page.locator('.task-item-wrapper[data-task-id="ds_t4"]').click({ button: 'right' });
       await expect(page.locator('.ios-dropdown-menu')).toBeVisible();
-      await page.locator('.ios-dropdown-menu').getByText('Más opciones...').click();
+      await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Más opciones' }).click();
       await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover abajo' }).click();
       await page.waitForTimeout(180);
       await assertAllVisibleCardsHealthy(page, allTitles);
@@ -258,7 +258,7 @@ test.describe('Critical E2E Journeys', () => {
 
     // 3. Context menu -> Move Up once on ds_t4
     await page.locator('.task-item-wrapper[data-task-id="ds_t4"]').click({ button: 'right' });
-    await page.locator('.ios-dropdown-menu').getByText('Más opciones...').click();
+    await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Más opciones' }).click();
     await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover arriba' }).click();
     await page.waitForTimeout(180);
     await assertAllVisibleCardsHealthy(page, allTitles);
@@ -284,7 +284,7 @@ test.describe('Critical E2E Journeys', () => {
 
     // 7. One more Move Down on ds_t1
     await page.locator('.task-item-wrapper[data-task-id="ds_t1"]').click({ button: 'right' });
-    await page.locator('.ios-dropdown-menu').getByText('Más opciones...').click();
+    await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Más opciones' }).click();
     await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover abajo' }).click();
     await page.waitForTimeout(180);
     await assertAllVisibleCardsHealthy(page, allTitles);
@@ -319,7 +319,7 @@ test.describe('Critical E2E Journeys', () => {
 
     // Navigate to Rutina Libre and create a new reminder via UI quick-add
     await page.locator('.ios-list-item[data-list-id="rutina_libre"]').click();
-    const quickInput = page.getByPlaceholder('Nuevo recordatorio');
+    const quickInput = page.locator('textarea[aria-label^="Nuevo recordatorio"]:visible');
     await expect(quickInput).toBeVisible();
     await quickInput.fill('Viajero Maestro');
     await quickInput.press('Enter');
@@ -355,21 +355,19 @@ test.describe('Critical E2E Journeys', () => {
     await expect(page.locator(`.task-item-wrapper[data-task-id="${travelerId}"]`)).toBeVisible();
     await assertAllVisibleCardsHealthy(page, ['Viajero Maestro', 'Ancla Hogar']);
 
-    // Step D: Use "Trasladar a sección..." menu to jump directly to another list's section (Rutina Libre > Diarias)
+    // Step D: Use «Mover a otra lista» to jump directly to another list's section (Rutina Libre > Diarias)
     await page.locator(`.task-item-wrapper[data-task-id="${travelerId}"]`).click({ button: 'right' });
-    await page.locator('.ios-dropdown-menu').getByText('Más opciones...').click();
-    await page.locator('.ios-dropdown-menu').getByText('Trasladar a sección...').click();
-    await page.locator('.ios-dropdown-menu [style*="overflow-y"] > div').filter({ hasText: 'Rutina Libre' }).getByRole('button', { name: 'Diarias' }).click();
+    await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover a otra lista' }).click();
+    await page.locator('.ios-dropdown-menu').getByRole('group', { name: 'Rutina Libre' }).getByRole('button', { name: 'Diarias' }).click();
     await expect.poll(() => page.evaluate((id) => {
       const t = (window as any).useAppStore.getState().tasks[id!];
       return { cat: t.categoryId, sec: t.sectionId, cyc: t.cycle_id };
     }, travelerId)).toEqual({ cat: 'rutina_libre', sec: 'rl_diarias', cyc: 'cycle_day' });
 
-    // Step E: Use "Trasladar a lista..." -> Bandeja de entrada
+    // Step E: Use «Mover a otra lista» -> Bandeja de entrada
     await page.locator('.ios-list-item[data-list-id="rutina_libre"]').click();
     await page.locator(`.task-item-wrapper[data-task-id="${travelerId}"]`).click({ button: 'right' });
-    await page.locator('.ios-dropdown-menu').getByText('Más opciones...').click();
-    await page.locator('.ios-dropdown-menu').getByText('Trasladar a lista...').click();
+    await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover a otra lista' }).click();
     await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Bandeja de entrada' }).click();
     await expect.poll(() => page.evaluate((id) => {
       const t = (window as any).useAppStore.getState().tasks[id!];
@@ -384,8 +382,7 @@ test.describe('Critical E2E Journeys', () => {
 
     // Step G: Move to Limpieza > Cocina Diaria and drag onto Baño Mensual (room + frequency change!)
     await page.locator(`.task-item-wrapper[data-task-id="${travelerId}"]`).click({ button: 'right' });
-    await page.locator('.ios-dropdown-menu').getByText('Más opciones...').click();
-    await page.locator('.ios-dropdown-menu').getByText('Trasladar a lista...').click();
+    await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover a otra lista' }).click();
     await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Limpieza' }).click();
 
     await page.locator('.ios-list-item[data-list-id="limpieza"]').click();
@@ -399,11 +396,12 @@ test.describe('Critical E2E Journeys', () => {
 
     // Step H: Open TaskDrawer and change list to Compras, verify persistence across full page.reload()
     await page.locator(`.task-item-wrapper[data-task-id="${travelerId}"] .task-info-btn`).click({ force: true });
-    await expect(page.locator('.drawer-header')).toBeVisible();
-    await page.locator('.drawer-content .detail-row', { hasText: 'Lista' }).first().locator('.custom-select-trigger').click();
-    await page.getByRole('listbox').getByRole('option', { name: 'Compras' }).click();
-    await page.locator('.drawer-header .save-btn').click();
-    await expect(page.locator('.drawer-header')).toBeHidden();
+    const editor = page.getByRole('dialog', { name: 'Detalles', exact: true });
+    await expect(editor).toBeVisible();
+    await editor.getByRole('button', { name: /^Lista/ }).click();
+    await page.getByRole('dialog', { name: 'Elegir lista' }).getByRole('button', { name: 'Compras' }).click();
+    await editor.getByRole('button', { name: 'Listo', exact: true }).click();
+    await expect(editor).toHaveCount(0);
 
     await page.reload();
     await page.waitForFunction(() => (window as any).useAppStore?.getState().hasHydrated === true);
@@ -414,7 +412,7 @@ test.describe('Critical E2E Journeys', () => {
     expect(errors).toEqual([]);
   });
 
-  test('4. Batch selection and Section "Mover tareas a..." move across lists and auto-update frequencies', async ({ page }) => {
+  test('4. Batch selection and Section «Mover todo a» move across lists and auto-update frequencies', async ({ page }) => {
     test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -438,7 +436,7 @@ test.describe('Critical E2E Journeys', () => {
     await page.locator('.task-item-wrapper[data-task-id="bt1"]').click({ modifiers: ['Control'] });
     await page.locator('.task-item-wrapper[data-task-id="bt2"]').click({ modifiers: ['Control'] });
     await page.getByRole('button', { name: 'Mover todos a otra sección' }).click();
-    await page.getByRole('dialog', { name: 'Mover selección a una sección' }).locator('[style*="overflow-y"] > div').filter({ hasText: 'Destino Batch' }).getByRole('button', { name: 'Mensuales' }).click();
+    await page.getByRole('dialog', { name: 'Mover selección a una sección' }).getByRole('group', { name: 'Destino Batch' }).getByRole('button', { name: 'Mensuales' }).click();
 
     await expect.poll(() => page.evaluate(() => {
       const st = (window as any).useAppStore.getState();
@@ -451,10 +449,10 @@ test.describe('Critical E2E Journeys', () => {
     await page.locator('.ios-list-item[data-list-id="batch_dst"]').click();
     await assertAllVisibleCardsHealthy(page, ['Batch Uno', 'Batch Dos']);
 
-    // Use SectionContextMenu "Mover tareas a..." back to Origen Batch > Diarias
+    // Use SectionContextMenu «Mover todo a» back to Origen Batch > Diarias
     await page.locator('.group-header[data-section-drag-key="bd_m"] .section-more-btn').click();
-    await page.locator('.ios-dropdown-menu').getByText('Mover tareas a...').click();
-    await page.locator('.ios-dropdown-menu [style*="overflow-y"] > div').filter({ hasText: 'Origen Batch' }).getByRole('button', { name: 'Diarias' }).click();
+    await page.locator('.ios-dropdown-menu').getByRole('button', { name: 'Mover todo a' }).click();
+    await page.locator('.ios-dropdown-menu').getByRole('group', { name: 'Origen Batch' }).getByRole('button', { name: 'Diarias' }).click();
 
     await expect.poll(() => page.evaluate(() => {
       const st = (window as any).useAppStore.getState();

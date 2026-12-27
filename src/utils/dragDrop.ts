@@ -47,9 +47,9 @@ export function getVisibleListBounds(scroller: HTMLElement | Window): { top: num
     ? { top: 0, bottom: window.innerHeight }
     : (scroller as HTMLElement).getBoundingClientRect();
   let { top, bottom } = base;
-  const bar = document.querySelector<HTMLElement>('.dock > *');
-  const barRect = bar?.getBoundingClientRect();
-  if (barRect && barRect.height > 0 && barRect.top < bottom && barRect.top > top + (bottom - top) / 2) {
+  // Hay una barra en la pantalla de inicio y otra en la lista: cuenta la que se ve.
+  const barRect = Array.from(document.querySelectorAll<HTMLElement>('.dock > *'), (bar) => bar.getBoundingClientRect()).find((rect) => rect.height > 0);
+  if (barRect && barRect.top < bottom && barRect.top > top + (bottom - top) / 2) {
     bottom = barRect.top;
   }
   const header = document.querySelector<HTMLElement>('.glass-header');

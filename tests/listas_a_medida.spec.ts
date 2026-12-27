@@ -24,7 +24,7 @@ async function start(page: Page, ...templates: string[]) {
 
 const openList = (page: Page, name: string) => page.locator('[data-list-id]').filter({ hasText: name }).first().click();
 const quickAdd = async (page: Page, text: string) => {
-  const input = page.getByPlaceholder('Nuevo recordatorio');
+  const input = page.locator('textarea[aria-label^="Nuevo recordatorio"]:visible');
   await input.fill(text);
   await input.press('Enter');
   await expect(input).toHaveValue('');

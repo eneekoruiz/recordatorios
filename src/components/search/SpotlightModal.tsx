@@ -110,7 +110,8 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onOp
     // si no, un Intro rápido en «Cancelar» caía en el campo y ejecutaba el primer resultado.
     const timer = window.setTimeout(() => {
       const active = document.activeElement;
-      if (active && active !== document.body && focusSheetRef.current?.contains(active)) return;
+      const sheet = focusSheetRef.current;
+      if (active !== sheet && sheet?.contains(active)) return;
       inputRef.current?.focus({ preventScroll: true });
     }, 50);
     return () => window.clearTimeout(timer);

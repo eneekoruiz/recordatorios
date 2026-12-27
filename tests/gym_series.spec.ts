@@ -91,7 +91,7 @@ test('«Empezar»: la cuenta atrás manda, el peso de cada serie se guarda al ma
     return [t.currentCount, (t.weightLogs || []).filter((l: any) => new Date(l.date).toDateString() === new Date().toDateString()).map((l: any) => [l.set, l.weightKg, l.reps])];
   });
   const goToBanca = async () => {
-    const title = page.locator('h2').first();
+    const title = page.getByTestId('sequence-title');
     for (let i = 0; i < 6; i++) {
       await expect(title).not.toHaveText('');
       const current = await title.textContent();

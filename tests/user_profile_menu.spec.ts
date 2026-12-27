@@ -78,7 +78,7 @@ test.describe('Menú del Perfil & Modal de Integraciones (Auditoría)', () => {
     await expect(modal).toBeVisible({ timeout: 4000 });
     await expect(modal.locator('text=Gestionar listas')).toBeVisible();
 
-    const doneBtn = modal.locator('[data-testid="manage-lists-done-btn"]');
+    const doneBtn = modal.getByRole('button', { name: 'Listo', exact: true });
     await expect(doneBtn).toBeVisible();
     await doneBtn.click();
     await expect(modal).not.toBeVisible();
@@ -94,7 +94,7 @@ test.describe('Menú del Perfil & Modal de Integraciones (Auditoría)', () => {
 
     // Debe mostrar la página de estadísticas
     await expect(page.locator('.stats-page')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('.stats-page').getByText('Estadísticas', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Estadísticas', exact: true })).toBeVisible();
   });
 
   test('Conexiones e Integraciones funciona perfectamente en vista móvil (iPhone)', async ({ page }) => {
