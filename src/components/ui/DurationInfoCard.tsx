@@ -75,7 +75,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
 
     return parts.map(p => {
       const partColor = p.periodicity === 'none'
-        ? 'var(--text-secondary, #8e8e93)'
+        ? 'var(--ink-2)'
         : getReservedFrequencyColor(p.periodicity);
       const label = routinePeriodLabel(p.periodicity);
       const capitalized = label ? label.charAt(0).toUpperCase() + label.slice(1) : 'General';
@@ -161,12 +161,12 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
               width: '100%',
               maxWidth: 'min(410px, calc(100vw - 28px))',
               borderRadius: '26px',
-              background: 'var(--bg-material, rgba(255, 255, 255, 0.84))',
+              background: 'var(--glass)',
               backdropFilter: 'blur(28px) saturate(160%)',
               WebkitBackdropFilter: 'blur(28px) saturate(160%)',
-              color: 'var(--text-primary, #1c1c1e)',
+              color: 'var(--ink)',
               boxShadow: '0 28px 70px rgba(0, 0, 0, 0.32), 0 4px 16px rgba(0, 0, 0, 0.08)',
-              border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+              border: '1px solid var(--hairline)',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -179,7 +179,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                 width: 36,
                 height: 4.5,
                 borderRadius: 999,
-                background: 'var(--border-subtle, rgba(0,0,0,0.18))',
+                background: 'var(--hairline)',
                 margin: '10px auto 0',
                 flexShrink: 0
               }}
@@ -192,7 +192,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '14px 22px 14px',
-                borderBottom: '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
+                borderBottom: '1px solid var(--hairline)',
                 flexShrink: 0
               }}
             >
@@ -230,7 +230,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                     style={{
                       margin: '1px 0 0',
                       fontSize: '0.78rem',
-                      color: 'var(--text-secondary, #8e8e93)',
+                      color: 'var(--ink-2)',
                       fontWeight: 500
                     }}
                   >
@@ -248,8 +248,8 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                   height: 44,
                   borderRadius: '50%',
                   border: 'none',
-                  background: 'var(--bg-tertiary, rgba(0,0,0,0.06))',
-                  color: 'var(--text-secondary, #8e8e93)',
+                  background: 'var(--fill-strong)',
+                  color: 'var(--ink-2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -267,11 +267,11 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
               {/* Bloque principal de progreso: Anillo Apple Fitness + métricas */}
               <div
                 style={{
-                  background: 'var(--bg-secondary, rgba(0,0,0,0.03))',
+                  background: 'var(--fill)',
                   borderRadius: '20px',
                   padding: '16px',
                   marginBottom: '18px',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.05))',
+                  border: '1px solid var(--hairline)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 16
@@ -285,7 +285,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                       cy="36"
                       r="30"
                       fill="none"
-                      stroke="var(--border-subtle, rgba(0,0,0,0.08))"
+                      stroke="var(--hairline)"
                       strokeWidth="7"
                     />
                     <circle
@@ -312,7 +312,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                       fontSize: '0.80rem',
                       fontWeight: 800,
                       fontVariantNumeric: 'tabular-nums',
-                      color: progressPercent > 0 ? '#30d158' : 'var(--text-secondary)'
+                      color: progressPercent > 0 ? '#30d158' : 'var(--ink-2)'
                     }}
                   >
                     {progressPercent}%
@@ -321,13 +321,13 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
 
                 {/* Métricas al lado del anillo */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-tertiary, #8e8e93)' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--ink-3)' }}>
                     Tiempo activo restante
                   </span>
                   <div style={{ fontSize: '1.55rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: color, letterSpacing: '-0.03em', lineHeight: 1.15, marginTop: 1 }}>
                     ~{totalSummary.formattedActive}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                     <span>{pendingCount ? `${pendingCount} pendientes` : 'Pendientes'}</span>
                     {completedMinutes > 0 && (
                       <>
@@ -347,7 +347,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                       margin: '0 0 8px 12px',
                       fontSize: '0.82rem',
                       fontWeight: 600,
-                      color: 'var(--text-secondary, #8e8e93)'
+                      color: 'var(--ink-2)'
                     }}
                   >
                     Desglose por frecuencia
@@ -375,35 +375,35 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                               }}
                             />
                             <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: '0.98rem', fontWeight: 500, color: 'var(--text-primary)' }}>
+                              <div style={{ fontSize: '0.98rem', fontWeight: 500, color: 'var(--ink)' }}>
                                 {row.label}
                               </div>
-                              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                                 {row.count} {row.count === 1 ? 'tarea' : 'tareas'}
                               </div>
                             </div>
                           </div>
 
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                            <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
                               {row.formatted || '0 min'}
                             </div>
                             {row.percent > 0 && (
-                              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                                 {row.percent}% del total
                               </div>
                             )}
                           </div>
                         </div>
                         {i < breakdownRows.length - 1 && (
-                          <div style={{ height: 1, background: 'var(--border-subtle)', marginLeft: 40 }} />
+                          <div style={{ height: 1, background: 'var(--hairline)', marginLeft: 40 }} />
                         )}
                       </React.Fragment>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary, #8e8e93)', lineHeight: 1.5, textAlign: 'center', padding: '12px 0' }}>
+                <div style={{ fontSize: '0.86rem', color: 'var(--ink-2)', lineHeight: 1.5, textAlign: 'center', padding: '12px 0' }}>
                   Todas las tareas de esta vista están programadas con la misma periodicidad.
                 </div>
               )}
@@ -423,7 +423,7 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
                   }}
                 >
                   <Zap size={18} color="#007aff" style={{ flexShrink: 0 }} />
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-primary, #1c1c1e)', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--ink)', lineHeight: 1.4 }}>
                     <strong>{totalSummary.parallelTasksCount} {totalSummary.parallelTasksCount === 1 ? 'tarea' : 'tareas'} en segundo plano</strong> (lavadora, lavavajillas...): suman <strong>~{totalSummary.formattedParallel}</strong> pasivos que transcurren en paralelo sin bloquear tu tiempo activo.
                   </div>
                 </div>
@@ -435,8 +435,8 @@ export const DurationInfoCard: React.FC<DurationInfoCardProps> = ({
               <div
                 style={{
                   padding: '14px 22px 20px',
-                  borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
-                  background: 'var(--bg-elevated, #ffffff)'
+                  borderTop: '1px solid var(--hairline)',
+                  background: 'var(--surface)'
                 }}
               >
                 <button

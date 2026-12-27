@@ -30,18 +30,18 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
         <div className="apple-inline-banner-info">
           <div
             className={`apple-sheet-badge-icon ${isMonthSaved ? '' : 'apple-sheet-badge-icon--amber'}`}
-            style={isMonthSaved ? { background: 'color-mix(in oklab, var(--accent-green) 14%, transparent)', color: 'var(--accent-green)' } : undefined}
+            style={isMonthSaved ? { background: 'color-mix(in oklab, var(--green) 14%, transparent)', color: 'var(--green)' } : undefined}
             aria-hidden="true"
           >
             {isMonthSaved ? <PartyPopper size={17} /> : <ShieldAlert size={17} />}
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--text-primary)', lineHeight: 1.25 }}>
+            <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--ink)', lineHeight: 1.25 }}>
               {isMonthSaved
                 ? '¡Mes salvado! Has cumplido tus imprescindibles'
                 : `Plan de Emergencia activo (${done}/${total} imprescindibles)`}
             </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2, lineHeight: 1.35 }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--ink-2)', marginTop: 2, lineHeight: 1.35 }}>
               {isMonthSaved
                 ? 'Puedes descansar o volver a la lista completa cuando quieras.'
                 : `Mostrando solo ${total} tareas imprescindibles (las otras ${Math.max(0, evaluation.monthlyTasks.length - total)} siguen guardadas).`}
@@ -83,7 +83,7 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
           height: 6,
           width: '100%',
           borderRadius: 999,
-          background: 'color-mix(in oklab, var(--text-secondary) 18%, transparent)',
+          background: 'color-mix(in oklab, var(--ink-2) 18%, transparent)',
           overflow: 'hidden',
         }}
       >
@@ -92,7 +92,7 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
             height: '100%',
             width: `${progressPct}%`,
             borderRadius: 999,
-            background: isMonthSaved ? 'var(--accent-green)' : 'var(--accent-amber-bg, #b85d00)',
+            background: isMonthSaved ? 'var(--green)' : 'var(--amber-bg)',
             transition: 'width 0.25s ease',
           }}
         />
@@ -101,7 +101,7 @@ export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
       {configuring && (
         <div
           style={{
-            borderTop: '1px solid var(--border-subtle)',
+            borderTop: '1px solid var(--hairline)',
             paddingTop: 10,
             display: 'flex',
             flexWrap: 'wrap',

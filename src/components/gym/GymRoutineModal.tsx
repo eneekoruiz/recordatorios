@@ -90,7 +90,7 @@ export function GymRoutineModal({ isOpen, onClose, listId }: GymRoutineModalProp
                       <span className="form-row-title">Automático</span>
                       <span className="form-row-sub">Sigue el orden de la rutina según lo que ya has entrenado.</span>
                     </span>
-                    {!pickedDayId && <Check size={18} strokeWidth={2.6} color="var(--accent-blue, #007aff)" aria-hidden="true" />}
+                    {!pickedDayId && <Check size={18} strokeWidth={2.6} color="var(--accent)" aria-hidden="true" />}
                   </button>
                   {daySections.map(sec => {
                     const isSelected = pickedDayId === sec.id;
@@ -101,7 +101,7 @@ export function GymRoutineModal({ isOpen, onClose, listId }: GymRoutineModalProp
                           <span className="form-row-title">{name.label ? `${name.label} · ${name.focus}` : sec.name}</span>
                           {name.detail && <span className="form-row-sub">{name.detail}</span>}
                         </span>
-                        {isSelected && <Check size={18} strokeWidth={2.6} color="var(--accent-blue, #007aff)" aria-hidden="true" />}
+                        {isSelected && <Check size={18} strokeWidth={2.6} color="var(--accent)" aria-hidden="true" />}
                       </button>
                     );
                   })}
@@ -131,7 +131,7 @@ export function GymRoutineModal({ isOpen, onClose, listId }: GymRoutineModalProp
                           <span className="form-row-sub">{getGymSplitDaysLabel(split)} · {getGymSplitTagline(split)}</span>
                         </span>
                         {isCurrent && <span className="form-row-sub" style={{ marginTop: 0 }}>En uso</span>}
-                        <ChevronRight size={17} strokeWidth={2.4} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} aria-hidden="true" />
+                        <ChevronRight size={17} strokeWidth={2.4} style={{ color: 'var(--ink-3)', flexShrink: 0 }} aria-hidden="true" />
                       </button>
                     );
                   })}
@@ -157,7 +157,7 @@ export function GymRoutineModal({ isOpen, onClose, listId }: GymRoutineModalProp
                         width: 51,
                         height: 31,
                         borderRadius: 16,
-                        background: showRestPeriods ? '#34c759' : 'var(--fill-tertiary, rgba(120, 120, 128, 0.16))',
+                        background: showRestPeriods ? '#34c759' : 'var(--fill)',
                         position: 'relative',
                         border: 'none',
                         cursor: 'pointer',

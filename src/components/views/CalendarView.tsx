@@ -212,9 +212,9 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
       const plan = getWeeklyScheduleForDate(date, split, gymSections, Object.values(tasks));
       if (plan) {
         if (!plan.isRest) {
-          colors.push('var(--accent-blue, #2997ff)'); // Entrenamiento
+          colors.push('var(--accent)'); // Entrenamiento
         } else {
-          colors.push('var(--accent-orange, #ff9f0a)'); // Descanso
+          colors.push('var(--orange)'); // Descanso
         }
       }
     }
@@ -256,9 +256,9 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
         const plan = getWeeklyScheduleForDate(date, split, gymSections);
         if (plan) {
           if (plan.isRest) {
-            all.push({ key: `rest-${dayKey(date)}`, label: '💤 Descanso', color: 'var(--accent-orange, #ff9f0a)' });
+            all.push({ key: `rest-${dayKey(date)}`, label: '💤 Descanso', color: 'var(--orange)' });
           } else {
-            all.push({ key: `gym-${dayKey(date)}`, label: `🏋️ ${plan.shortLabel}`, color: 'var(--accent-blue, #2997ff)' });
+            all.push({ key: `gym-${dayKey(date)}`, label: `🏋️ ${plan.shortLabel}`, color: 'var(--accent)' });
           }
         }
       }
@@ -348,11 +348,11 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
           {/* Leyenda visual Apple HIG para clarificar los puntos del calendario */}
           <div className="cal-legend" role="note" aria-label="Leyenda de puntos de actividad">
             <span className="cal-legend-item">
-              <span className="cal-legend-dot" style={{ background: 'var(--accent-blue, #2997ff)' }} aria-hidden="true" />
+              <span className="cal-legend-dot" style={{ background: 'var(--accent)' }} aria-hidden="true" />
               <span>Gimnasio</span>
             </span>
             <span className="cal-legend-item">
-              <span className="cal-legend-dot" style={{ background: 'var(--accent-orange, #ff9f0a)' }} aria-hidden="true" />
+              <span className="cal-legend-dot" style={{ background: 'var(--orange)' }} aria-hidden="true" />
               <span>Descanso</span>
             </span>
             <span className="cal-legend-item">
@@ -457,8 +457,8 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                 style={{
                   padding: '12px 14px',
                   borderRadius: 14,
-                  background: 'var(--bg-surface, #ffffff)',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--hairline)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -494,12 +494,12 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                   padding: '12px 14px',
                   borderRadius: 14,
                   background: scheduledWeeklyDay.isRest
-                    ? 'color-mix(in srgb, var(--accent-orange, #ff9f0a) 10%, var(--bg-surface, #ffffff))'
-                    : 'color-mix(in srgb, var(--accent-blue, #2997ff) 10%, var(--bg-surface, #ffffff))',
+                    ? 'color-mix(in srgb, var(--orange) 10%, var(--surface))'
+                    : 'color-mix(in srgb, var(--accent) 10%, var(--surface))',
                   border: `1px solid ${
                     scheduledWeeklyDay.isRest
-                      ? 'color-mix(in srgb, var(--accent-orange, #ff9f0a) 28%, transparent)'
-                      : 'color-mix(in srgb, var(--accent-blue, #2997ff) 28%, transparent)'
+                      ? 'color-mix(in srgb, var(--orange) 28%, transparent)'
+                      : 'color-mix(in srgb, var(--accent) 28%, transparent)'
                   }`,
                   display: 'flex',
                   flexDirection: 'column',
@@ -514,12 +514,12 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                         height: 32,
                         borderRadius: 10,
                         background: scheduledWeeklyDay.isRest
-                          ? 'color-mix(in srgb, var(--accent-orange, #ff9f0a) 20%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-blue, #2997ff) 20%, transparent)',
+                          ? 'color-mix(in srgb, var(--orange) 20%, transparent)'
+                          : 'color-mix(in srgb, var(--accent) 20%, transparent)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: scheduledWeeklyDay.isRest ? 'var(--accent-orange, #ff9f0a)' : 'var(--accent-blue, #2997ff)',
+                        color: scheduledWeeklyDay.isRest ? 'var(--orange)' : 'var(--accent)',
                         flexShrink: 0
                       }}
                     >
@@ -527,7 +527,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)' }}>
                           {scheduledWeeklyDay.fullWeekday} · {scheduledWeeklyDay.shortLabel}
                         </span>
                         {scheduledWeeklyDay.isRest && (
@@ -537,7 +537,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                               fontWeight: 600,
                               padding: '1px 6px',
                               borderRadius: 6,
-                              background: 'var(--accent-orange, #ff9f0a)',
+                              background: 'var(--orange)',
                               color: '#ffffff'
                             }}
                           >
@@ -545,7 +545,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                           </span>
                         )}
                       </div>
-                      <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'block', marginTop: 2 }}>
+                      <span style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'block', marginTop: 2 }}>
                         {scheduledWeeklyDay.title}
                         {scheduledWeeklyDay.meta ? ` · ${scheduledWeeklyDay.meta}` : ''}
                       </span>
@@ -563,7 +563,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                       style={{
                         padding: '6px 12px',
                         borderRadius: 8,
-                        background: 'var(--accent-primary, #2997ff)',
+                        background: 'var(--accent)',
                         border: 'none',
                         color: '#ffffff',
                         fontSize: '0.78rem',
@@ -579,8 +579,8 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
 
                 {/* Desglose de ejercicios de la sesión para días de entreno */}
                 {!scheduledWeeklyDay.isRest && scheduledWeeklyDay.sectionId && (
-                  <div style={{ borderTop: '0.5px solid color-mix(in srgb, var(--accent-blue, #2997ff) 20%, transparent)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                  <div style={{ borderTop: '0.5px solid color-mix(in srgb, var(--accent) 20%, transparent)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--ink-2)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                       Ejercicios de la sesión:
                     </span>
                     {Object.values(tasks)
@@ -589,11 +589,11 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
                       .map(t => {
                         const done = isCompletedInCurrentPeriod(t, cycles, listSections, lists, selected);
                         return (
-                          <div key={t.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem', color: done ? 'var(--text-tertiary)' : 'var(--text-primary)', padding: '2px 0' }}>
+                          <div key={t.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem', color: done ? 'var(--ink-3)' : 'var(--ink)', padding: '2px 0' }}>
                             <span style={{ textDecoration: done ? 'line-through' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               • {t.title}
                             </span>
-                            <span style={{ fontSize: '0.72rem', opacity: done ? 0.6 : 0.85, flexShrink: 0, marginLeft: 8, color: done ? 'var(--accent-green, #34c759)' : 'var(--text-secondary)', fontWeight: done ? 600 : 400 }}>
+                            <span style={{ fontSize: '0.72rem', opacity: done ? 0.6 : 0.85, flexShrink: 0, marginLeft: 8, color: done ? 'var(--green)' : 'var(--ink-2)', fontWeight: done ? 600 : 400 }}>
                               {done ? '✓ Completado' : `${t.targetCount || 1} series`}
                             </span>
                           </div>
@@ -604,8 +604,8 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
 
                 {/* Si es día de descanso, sugerencia de movilidad activa y hábitos */}
                 {scheduledWeeklyDay.isRest && (
-                  <div style={{ borderTop: '0.5px solid color-mix(in srgb, var(--accent-orange, #ff9f0a) 20%, transparent)', paddingTop: 8 }}>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+                  <div style={{ borderTop: '0.5px solid color-mix(in srgb, var(--orange) 20%, transparent)', paddingTop: 8 }}>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Día de descanso muscular. Recomendado para recuperación activa y movilidad diaria:
                     </span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

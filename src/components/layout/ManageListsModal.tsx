@@ -282,10 +282,10 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
             maxWidth: '560px',
             maxHeight: '90vh',
             borderRadius: '26px',
-            background: 'var(--bg-elevated, #ffffff)',
-            color: 'var(--text-primary, #1c1c1e)',
+            background: 'var(--surface)',
+            color: 'var(--ink)',
             boxShadow: '0 24px 60px rgba(0, 0, 0, 0.28), 0 4px 16px rgba(0, 0, 0, 0.08)',
-            border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+            border: '1px solid var(--hairline)',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -298,7 +298,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '18px 22px 14px',
-              borderBottom: '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
+              borderBottom: '1px solid var(--hairline)',
             }}
           >
             <div>
@@ -316,7 +316,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                 style={{
                   margin: '3px 0 0',
                   fontSize: '0.82rem',
-                  color: 'var(--text-secondary, #8e8e93)',
+                  color: 'var(--ink-2)',
                 }}
               >
                 {activeLists.length} {activeLists.length === 1 ? 'lista' : 'listas'} · Selecciona para acciones en lote
@@ -332,7 +332,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: 'var(--accent-primary, #007aff)',
+                    color: 'var(--accent)',
                     fontSize: '0.88rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -352,8 +352,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   height: 32,
                   borderRadius: '50%',
                   border: 'none',
-                  background: 'var(--bg-tertiary, rgba(0,0,0,0.06))',
-                  color: 'var(--text-secondary, #8e8e93)',
+                  background: 'var(--fill-strong)',
+                  color: 'var(--ink-2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -369,11 +369,11 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
           <div
             style={{
               padding: '12px 20px',
-              borderBottom: '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
+              borderBottom: '1px solid var(--hairline)',
               display: 'flex',
               flexDirection: 'column',
               gap: 10,
-              background: 'var(--bg-card, rgba(0,0,0,0.02))',
+              background: 'var(--surface)',
             }}
           >
             <div
@@ -381,13 +381,13 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                background: 'var(--bg-base, #ffffff)',
-                border: '1px solid var(--border-subtle, rgba(0,0,0,0.1))',
+                background: 'var(--canvas)',
+                border: '1px solid var(--hairline)',
                 borderRadius: 12,
                 padding: '6px 12px',
               }}
             >
-              <Search size={16} color="var(--text-tertiary, #8e8e93)" style={{ flexShrink: 0 }} />
+              <Search size={16} color="var(--ink-3)" style={{ flexShrink: 0 }} />
               <input
                 type="text"
                 placeholder="Buscar listas por nombre..."
@@ -399,7 +399,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   border: 'none',
                   outline: 'none',
                   fontSize: '0.88rem',
-                  color: 'var(--text-primary)',
+                  color: 'var(--ink)',
                 }} aria-label="Buscar listas"
               />
               {searchQuery && (
@@ -410,7 +410,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                     background: 'transparent',
                     border: 'none',
                     cursor: 'pointer',
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ink-3)',
                     padding: 2,
                   }}
                 >
@@ -431,8 +431,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   fontWeight: 600,
                   border: 'none',
                   cursor: 'pointer',
-                  background: filterType === 'all' ? 'var(--accent-primary, #007aff)' : 'var(--bg-elevated)',
-                  color: filterType === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                  background: filterType === 'all' ? 'var(--accent)' : 'var(--surface)',
+                  color: filterType === 'all' ? '#ffffff' : 'var(--ink-2)',
                   boxShadow: filterType === 'all' ? '0 2px 6px rgba(0,122,255,0.25)' : 'none',
                 }}
               >
@@ -448,8 +448,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   fontWeight: 600,
                   border: 'none',
                   cursor: 'pointer',
-                  background: filterType === 'pinned' ? 'var(--accent-primary, #007aff)' : 'var(--bg-elevated)',
-                  color: filterType === 'pinned' ? '#ffffff' : 'var(--text-secondary)',
+                  background: filterType === 'pinned' ? 'var(--accent)' : 'var(--surface)',
+                  color: filterType === 'pinned' ? '#ffffff' : 'var(--ink-2)',
                   boxShadow: filterType === 'pinned' ? '0 2px 6px rgba(0,122,255,0.25)' : 'none',
                 }}
               >
@@ -465,8 +465,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   fontWeight: 600,
                   border: 'none',
                   cursor: 'pointer',
-                  background: filterType === 'folders' ? 'var(--accent-primary, #007aff)' : 'var(--bg-elevated)',
-                  color: filterType === 'folders' ? '#ffffff' : 'var(--text-secondary)',
+                  background: filterType === 'folders' ? 'var(--accent)' : 'var(--surface)',
+                  color: filterType === 'folders' ? '#ffffff' : 'var(--ink-2)',
                   boxShadow: filterType === 'folders' ? '0 2px 6px rgba(0,122,255,0.25)' : 'none',
                 }}
               >
@@ -495,7 +495,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   padding: '40px 16px',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ink-3)',
                   gap: 10,
                   textAlign: 'center',
                 }}
@@ -522,10 +522,10 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                       gap: 12,
                       padding: '10px 14px',
                       borderRadius: 14,
-                      background: isSelected ? 'rgba(0, 122, 255, 0.08)' : 'var(--bg-card, rgba(0,0,0,0.02))',
+                      background: isSelected ? 'rgba(0, 122, 255, 0.08)' : 'var(--surface)',
                       border: isSelected
-                        ? '1.5px solid var(--accent-primary, #007aff)'
-                        : '1px solid var(--border-subtle, rgba(0,0,0,0.05))',
+                        ? '1.5px solid var(--accent)'
+                        : '1px solid var(--hairline)',
                       transition: 'background-color 0.15s ease, border-color 0.15s ease',
                     }} className="manage-list-row"
                   >
@@ -539,8 +539,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                         width: 22,
                         height: 22,
                         borderRadius: 6,
-                        border: isSelected ? 'none' : '2px solid var(--border-subtle, #8e8e93)',
-                        background: isSelected ? 'var(--accent-primary, #007aff)' : 'transparent',
+                        border: isSelected ? 'none' : '2px solid var(--hairline)',
+                        background: isSelected ? 'var(--accent)' : 'transparent',
                         color: '#ffffff',
                         display: 'flex',
                         alignItems: 'center',
@@ -560,7 +560,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                         width: 32,
                         height: 32,
                         borderRadius: 8,
-                        background: list.color || 'var(--accent-primary)',
+                        background: list.color || 'var(--accent)',
                         color: '#ffffff',
                         display: 'flex',
                         alignItems: 'center',
@@ -622,7 +622,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                       <span
                         style={{
                           fontSize: '0.78rem',
-                          color: 'var(--text-tertiary, #8e8e93)',
+                          color: 'var(--ink-3)',
                         }}
                       >
                         {count} {count === 1 ? 'tarea pendiente' : 'tareas pendientes'}
@@ -643,7 +643,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                                                   borderRadius: 6,
                                                   border: 'none',
                                                   background: 'transparent',
-                                                  color: index === 0 ? 'var(--border-subtle)' : 'var(--text-secondary)',
+                                                  color: index === 0 ? 'var(--hairline)' : 'var(--ink-2)',
                                                   display: 'flex',
                                                   alignItems: 'center',
                                                   justifyContent: 'center',
@@ -667,8 +667,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                                                   background: 'transparent',
                                                   color:
                                                     index === displayedLists.length - 1
-                                                      ? 'var(--border-subtle)'
-                                                      : 'var(--text-secondary)',
+                                                      ? 'var(--hairline)'
+                                                      : 'var(--ink-2)',
                                                   display: 'flex',
                                                   alignItems: 'center',
                                                   justifyContent: 'center',
@@ -692,7 +692,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                                                   borderRadius: 6,
                                                   border: 'none',
                                                   background: 'transparent',
-                                                  color: list.isPinned ? '#ff9500' : 'var(--text-tertiary)',
+                                                  color: list.isPinned ? '#ff9500' : 'var(--ink-3)',
                                                   display: 'flex',
                                                   alignItems: 'center',
                                                   justifyContent: 'center',
@@ -719,7 +719,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                                                     borderRadius: 6,
                                                     border: 'none',
                                                     background: 'transparent',
-                                                    color: 'var(--text-secondary)',
+                                                    color: 'var(--ink-2)',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
@@ -742,7 +742,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                                                   borderRadius: 6,
                                                   border: 'none',
                                                   background: 'transparent',
-                                                  color: 'var(--accent-red, #ff3b30)',
+                                                  color: 'var(--red)',
                                                   display: 'flex',
                                                   alignItems: 'center',
                                                   justifyContent: 'center',
@@ -768,8 +768,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                 exit={{ opacity: 0, y: 20 }}
                 style={{
                   padding: '12px 20px',
-                  borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                  background: 'var(--bg-elevated)',
+                  borderTop: '1px solid var(--hairline)',
+                  background: 'var(--surface)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -791,9 +791,9 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                       gap: 6,
                       padding: '7px 12px',
                       borderRadius: 10,
-                      background: 'var(--bg-secondary, rgba(0,0,0,0.05))',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.1))',
+                      background: 'var(--fill)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -812,7 +812,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                       gap: 6,
                       padding: '7px 14px',
                       borderRadius: 10,
-                      background: 'var(--accent-red, #ff3b30)',
+                      background: 'var(--red)',
                       color: '#ffffff',
                       border: 'none',
                       fontSize: '0.82rem',
@@ -832,11 +832,11 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
           <div className="manage-footer"
             style={{
               padding: '12px 20px',
-              borderTop: selectedIds.size > 0 ? 'none' : '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
+              borderTop: selectedIds.size > 0 ? 'none' : '1px solid var(--hairline)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: 'var(--bg-card, rgba(0,0,0,0.02))',
+              background: 'var(--surface)',
             }}
           >
             <div style={{ display: 'flex', gap: 8 }}>
@@ -857,8 +857,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                       padding: '7px 12px',
                       borderRadius: 10,
                       background: 'transparent',
-                      color: 'var(--accent-primary, #007aff)',
-                      border: '1px solid var(--accent-primary, #007aff)',
+                      color: 'var(--accent)',
+                      border: '1px solid var(--accent)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer',
@@ -880,8 +880,8 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
                       padding: '7px 12px',
                       borderRadius: 10,
                       background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      color: 'var(--ink-2)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -900,7 +900,7 @@ export const ManageListsModal: React.FC<ManageListsModalProps> = ({
               style={{
                 padding: '7px 18px',
                 borderRadius: 10,
-                background: 'var(--accent-primary, #007aff)',
+                background: 'var(--accent)',
                 color: '#ffffff',
                 border: 'none',
                 fontSize: '0.86rem',

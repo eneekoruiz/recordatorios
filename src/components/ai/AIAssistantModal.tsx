@@ -832,7 +832,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
               position: 'absolute',
               inset: 0,
               background: 'rgba(0, 122, 255, 0.1)',
-              border: '2px dashed var(--accent-primary)',
+              border: '2px dashed var(--accent)',
               borderRadius: 20,
               zIndex: 60,
               pointerEvents: 'none',
@@ -845,25 +845,25 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
             }}>
               <div style={{
                 width: 52, height: 52, borderRadius: '50%',
-                background: 'var(--accent-primary)',
+                background: 'var(--accent)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: '#fff',
                 boxShadow: '0 4px 16px rgba(0, 122, 255, 0.4)'
               }}>
                 <FileText size={26} />
               </div>
-              <span style={{ fontSize: '0.96rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              <span style={{ fontSize: '0.96rem', fontWeight: 600, color: 'var(--ink)' }}>
                 Suelta el documento aquí para extraer los recordatorios
               </span>
-              <span style={{ fontSize: '0.80rem', color: 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: '0.80rem', color: 'var(--ink-3)' }}>
                 Compatible con PDF, CSV, TXT, MD y JSON
               </span>
             </div>
           )}
 
           {/* iOS sheet grab handle (visible en móvil) */}
-          <div className="mobile-sheet-handle" style={{ display: 'none', justifyContent: 'center', paddingTop: 8, paddingBottom: 4, background: 'var(--bg-surface)' }}>
-            <div style={{ width: 36, height: 4.5, borderRadius: 3, background: 'var(--text-tertiary)', opacity: 0.35 }} />
+          <div className="mobile-sheet-handle" style={{ display: 'none', justifyContent: 'center', paddingTop: 8, paddingBottom: 4, background: 'var(--surface)' }}>
+            <div style={{ width: 36, height: 4.5, borderRadius: 3, background: 'var(--ink-3)', opacity: 0.35 }} />
           </div>
 
           {/* Barra de navegación: ajustes · título · Listo */}
@@ -928,7 +928,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                 {tempProvider !== 'auto' && (
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      <label style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                         Clave de {tempProvider === 'gemini' ? 'Gemini' : 'OpenAI'}
                       </label>
                       {tempProvider === 'gemini' && (
@@ -937,9 +937,9 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                           onClick={handleTestConnection}
                           disabled={testingConnection || !tempApiKey.trim()}
                           style={{
-                            background: 'var(--accent-glow)',
-                            color: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)',
+                            background: 'var(--accent-soft)',
+                            color: 'var(--accent)',
+                            border: '1px solid var(--accent)',
                             borderRadius: 6,
                             padding: '2px 8px',
                             fontSize: '0.74rem',
@@ -979,13 +979,13 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                         width: '100%',
                         padding: '8px 12px',
                         borderRadius: 8,
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--bg-surface)',
-                        color: 'var(--text-primary)',
+                        border: '1px solid var(--hairline)',
+                        background: 'var(--surface)',
+                        color: 'var(--ink)',
                         fontSize: '0.85rem'
                       }}
                     />
-                    <p style={{ margin: '6px 0 0', fontSize: '0.72rem', lineHeight: 1.4, color: 'var(--text-tertiary)' }}>
+                    <p style={{ margin: '6px 0 0', fontSize: '0.72rem', lineHeight: 1.4, color: 'var(--ink-3)' }}>
                       La clave se guarda solo en este navegador (sin cifrar) y no se sincroniza. Tus mensajes y los datos que
                       menciones se envían directamente a {tempProvider === 'gemini' ? 'Google' : 'OpenAI'}.
                     </p>
@@ -1010,20 +1010,20 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                 )}
 
                 {settingsSaveError && (
-                  <div role="alert" style={{ fontSize: '0.78rem', color: 'var(--accent-red, #c62828)' }}>
+                  <div role="alert" style={{ fontSize: '0.78rem', color: 'var(--red)' }}>
                     {settingsSaveError}
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
                   <button
                     onClick={() => setShowSettings(false)}
-                    style={{ padding: '6px 14px', borderRadius: 8, background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.85rem' }}
+                    style={{ padding: '6px 14px', borderRadius: 8, background: 'transparent', border: 'none', color: 'var(--ink-2)', cursor: 'pointer', fontSize: '0.85rem' }}
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={handleSaveSettings}
-                    style={{ padding: '6px 16px', borderRadius: 8, background: 'var(--accent-primary)', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                    style={{ padding: '6px 16px', borderRadius: 8, background: 'var(--accent)', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
                   >
                     Guardar
                   </button>
@@ -1062,8 +1062,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                     <div style={{
                       padding: '9px 14px',
                       borderRadius: 18,
-                      background: msg.sender === 'user' ? 'var(--accent-blue, #007aff)' : 'color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                      color: msg.sender === 'user' ? '#ffffff' : 'var(--text-primary)',
+                      background: msg.sender === 'user' ? 'var(--accent)' : 'color-mix(in srgb, var(--ink) 8%, transparent)',
+                      color: msg.sender === 'user' ? '#ffffff' : 'var(--ink)',
                       fontSize: '0.94rem',
                       lineHeight: '1.42',
                       whiteSpace: 'pre-wrap',
@@ -1095,9 +1095,9 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                         data-testid="ai-tts-btn"
                         onClick={() => toggleSpeak(msg.id, msg.text)}
                         style={{
-                          background: speakingMsgId === msg.id ? 'var(--accent-primary)' : 'transparent',
+                          background: speakingMsgId === msg.id ? 'var(--accent)' : 'transparent',
                           border: 'none',
-                          color: speakingMsgId === msg.id ? 'white' : 'var(--text-tertiary)',
+                          color: speakingMsgId === msg.id ? 'white' : 'var(--ink-3)',
                           borderRadius: '50%',
                           width: 28,
                           height: 28,
@@ -1134,12 +1134,12 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                       gap: 6
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent-primary)', fontSize: '0.80rem', fontWeight: 700 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent)', fontSize: '0.80rem', fontWeight: 700 }}>
                       <HelpCircle size={15} />
                       <span>Para asegurarme y hacerlo exacto:</span>
                     </div>
                     {msg.batch.clarificationQuestions.map((q, qIdx) => (
-                      <div key={qIdx} style={{ fontSize: '0.86rem', color: 'var(--text-primary)', paddingLeft: 4 }}>
+                      <div key={qIdx} style={{ fontSize: '0.86rem', color: 'var(--ink)', paddingLeft: 4 }}>
                         • {q}
                       </div>
                     ))}
@@ -1205,8 +1205,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                       width: '100%',
                       maxWidth: '88%',
                       marginLeft: 0,
-                      background: 'var(--bg-card)',
-                      border: '0.5px solid var(--separator)',
+                      background: 'var(--surface)',
+                      border: '0.5px solid var(--hairline)',
                       borderRadius: 14,
                       padding: '10px 14px 14px',
                       display: 'flex',
@@ -1214,18 +1214,18 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                       gap: 8
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--separator)', paddingBottom: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--accent-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Edit3 size={14} color="var(--accent-primary)" />
+                        <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Edit3 size={14} color="var(--accent)" />
                         </div>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink)' }}>
                           {msg.batch.taskUpdates.filter(u => u.selected).length} de {msg.batch.taskUpdates.length} modificaciones propuestas
                         </span>
                       </div>
                       <button
                         onClick={() => handleToggleAllTaskUpdates(msg.id)}
-                        style={{ background: 'transparent', border: 'none', color: 'var(--accent-primary)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
                       >
                         {msg.batch.taskUpdates.every(u => u.selected) ? 'Ninguno' : 'Todos'}
                       </button>
@@ -1247,8 +1247,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                         >
                           <div style={{
                             width: 20, height: 20, borderRadius: '50%',
-                            border: u.selected ? '1.5px solid var(--accent-blue, #007aff)' : '1.5px solid var(--text-tertiary)',
-                            background: u.selected ? 'var(--accent-blue, #007aff)' : 'transparent',
+                            border: u.selected ? '1.5px solid var(--accent)' : '1.5px solid var(--ink-3)',
+                            background: u.selected ? 'var(--accent)' : 'transparent',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             flexShrink: 0,
                             marginTop: 2
@@ -1258,7 +1258,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
 
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink)' }}>
                                 {u.originalTitle}
                               </span>
                               {u.deleted && (
@@ -1277,23 +1277,23 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                                 </span>
                               )}
                               {u.weightKg !== undefined && (
-                                <span style={{ fontSize: '0.70rem', color: 'var(--accent-primary, #0a84ff)', background: 'rgba(10, 132, 255, 0.12)', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
+                                <span style={{ fontSize: '0.70rem', color: 'var(--accent)', background: 'rgba(10, 132, 255, 0.12)', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
                                   🏋️ {u.weightKg} kg {u.reps ? `× ${u.reps} reps` : ''}
                                 </span>
                               )}
                               {u.newTitle && (
-                                <span style={{ fontSize: '0.70rem', color: 'var(--accent-primary)', background: 'var(--accent-glow)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
+                                <span style={{ fontSize: '0.70rem', color: 'var(--accent)', background: 'var(--accent-soft)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
                                   → {u.newTitle}
                                 </span>
                               )}
                               {u.listName && (
-                                <span style={{ fontSize: '0.70rem', color: 'var(--text-secondary)', background: 'var(--bg-surface)', padding: '1px 6px', borderRadius: 4 }}>
+                                <span style={{ fontSize: '0.70rem', color: 'var(--ink-2)', background: 'var(--surface)', padding: '1px 6px', borderRadius: 4 }}>
                                   Mover a: {u.listName}
                                 </span>
                               )}
                             </div>
                             {u.reason && (
-                              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--ink-2)', marginTop: 2 }}>
                                 {u.reason}
                               </div>
                             )}
@@ -1309,7 +1309,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                         width: '100%',
                         padding: '10px 16px',
                         borderRadius: 12,
-                        background: 'var(--accent-primary)',
+                        background: 'var(--accent)',
                         border: 'none',
                         color: 'white',
                         fontWeight: 650,
@@ -1337,8 +1337,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                       width: '100%',
                       maxWidth: '88%',
                       marginLeft: 0,
-                      background: 'var(--bg-card)',
-                      border: '0.5px solid var(--separator)',
+                      background: 'var(--surface)',
+                      border: '0.5px solid var(--hairline)',
                       borderRadius: 14,
                       padding: '10px 14px 14px',
                       display: 'flex',
@@ -1347,20 +1347,20 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
                     }}
                   >
                     {/* Con varios, cuáles se añaden; con uno solo no hay nada que elegir. */}
-                    {(msg.batch.tasks.length > 1 || msg.batch.suggestedList) && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--separator)', paddingBottom: 8 }}>
+                    {(msg.batch.tasks.length > 1 || msg.batch.suggestedList) && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink)' }}>
                           {msg.batch.tasks.filter(t => t.selected).length} de {msg.batch.tasks.length} elegidos
                         </span>
                         {msg.batch.suggestedList && (
-                          <span style={{ fontSize: '0.75rem', background: 'var(--accent-glow)', color: 'var(--accent-primary)', padding: '2px 8px', borderRadius: 999, fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.75rem', background: 'var(--accent-soft)', color: 'var(--accent)', padding: '2px 8px', borderRadius: 999, fontWeight: 600 }}>
                             Nueva lista: {msg.batch.suggestedList.name}
                           </span>
                         )}
                       </div>
                       <button
                         onClick={() => handleToggleAllTasks(msg.id)}
-                        style={{ background: 'transparent', border: 'none', color: 'var(--accent-primary)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
                       >
                         {msg.batch.tasks.every(t => t.selected) ? 'Ninguno' : 'Todos'}
                       </button>
@@ -1407,8 +1407,8 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                           {several && (
                             <div style={{
                               width: 20, height: 20, borderRadius: '50%',
-                              border: t.selected ? '1.5px solid var(--accent-blue, #007aff)' : '1.5px solid var(--text-tertiary)',
-                              background: t.selected ? 'var(--accent-blue, #007aff)' : 'transparent',
+                              border: t.selected ? '1.5px solid var(--accent)' : '1.5px solid var(--ink-3)',
+                              background: t.selected ? 'var(--accent)' : 'transparent',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               flexShrink: 0, marginTop: 1
                             }}>
@@ -1416,11 +1416,11 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                             </div>
                           )}
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '0.98rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+                            <div style={{ fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>
                               {t.title}
                             </div>
                             {meta.length > 0 && (
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', marginTop: 3, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', marginTop: 3, fontSize: '0.82rem', color: 'var(--ink-2)' }}>
                                 {meta.map(item => <span key={item}>{item}</span>)}
                               </div>
                             )}
@@ -1439,7 +1439,7 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                         width: '100%',
                         padding: '10px 16px',
                         borderRadius: 12,
-                        background: 'var(--accent-primary)',
+                        background: 'var(--accent)',
                         border: 'none',
                         color: 'white',
                         fontWeight: 650,
@@ -1469,8 +1469,8 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                       width: '100%',
                       maxWidth: '90%',
                       marginLeft: 0,
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border-subtle)',
+                      background: 'var(--surface)',
+                      border: '1px solid var(--hairline)',
                       borderRadius: 16,
                       padding: '16px',
                       boxShadow: '0 4px 18px rgba(0,0,0,0.06)',
@@ -1479,24 +1479,24 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                       gap: 12
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--separator)', paddingBottom: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--accent-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Sparkles size={16} color="var(--accent-primary)" />
+                        <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Sparkles size={16} color="var(--accent)" />
                         </div>
-                        <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--ink)' }}>
                           Unificar en tarea madre
                         </span>
                       </div>
                       {msg.batch.action.listName && (
-                        <span style={{ fontSize: '0.76rem', background: 'var(--bg-hover)', color: 'var(--text-secondary)', padding: '3px 9px', borderRadius: 999, fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.76rem', background: 'var(--hover)', color: 'var(--ink-2)', padding: '3px 9px', borderRadius: 999, fontWeight: 600 }}>
                           Lista: {msg.batch.action.listName}
                         </span>
                       )}
                     </div>
 
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', display: 'block', marginBottom: 5, fontWeight: 600 }}>
+                      <label style={{ fontSize: '0.78rem', color: 'var(--ink-3)', display: 'block', marginBottom: 5, fontWeight: 600 }}>
                         Título de la tarea madre:
                       </label>
                       <input
@@ -1507,9 +1507,9 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                           width: '100%',
                           padding: '9px 12px',
                           borderRadius: 10,
-                          border: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-surface)',
-                          color: 'var(--text-primary)',
+                          border: '1px solid var(--hairline)',
+                          background: 'var(--surface)',
+                          color: 'var(--ink)',
                           fontSize: '0.92rem',
                           fontWeight: 600,
                           boxSizing: 'border-box',
@@ -1519,7 +1519,7 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--ink-3)', fontWeight: 600 }}>
                         Subtareas seleccionadas ({msg.batch.action.children.filter(c => c.selected).length} de {msg.batch.action.children.length}):
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
@@ -1533,8 +1533,8 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                               gap: 10,
                               padding: '8px 10px',
                               borderRadius: 8,
-                              background: child.selected ? 'var(--bg-hover, rgba(0,0,0,0.04))' : 'transparent',
-                              border: '1px solid var(--border-subtle)',
+                              background: child.selected ? 'var(--hover)' : 'transparent',
+                              border: '1px solid var(--hairline)',
                               cursor: 'pointer',
                               opacity: child.selected ? 1 : 0.6,
                               transition: 'transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease'
@@ -1542,21 +1542,21 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                           >
                             <div style={{
                               width: 18, height: 18, borderRadius: 5,
-                              border: `1.5px solid ${child.selected ? 'var(--accent-primary)' : 'var(--text-tertiary)'}`,
-                              background: child.selected ? 'var(--accent-primary)' : 'transparent',
+                              border: `1.5px solid ${child.selected ? 'var(--accent)' : 'var(--ink-3)'}`,
+                              background: child.selected ? 'var(--accent)' : 'transparent',
                               display: 'flex', alignItems: 'center', justifyContent: 'center'
                             }}>
                               {child.selected && <Check size={12} color="#fff" strokeWidth={3} />}
                             </div>
-                            <span style={{ flex: 1, fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: child.selected ? 600 : 400 }}>
+                            <span style={{ flex: 1, fontSize: '0.88rem', color: 'var(--ink)', fontWeight: child.selected ? 600 : 400 }}>
                               {child.title}
                             </span>
                             {child.isExisting ? (
-                              <span style={{ fontSize: '0.70rem', color: 'var(--accent-primary)', background: 'var(--accent-glow)', padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>
+                              <span style={{ fontSize: '0.70rem', color: 'var(--accent)', background: 'var(--accent-soft)', padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>
                                 Existente
                               </span>
                             ) : (
-                              <span style={{ fontSize: '0.70rem', color: 'var(--text-tertiary)', background: 'var(--bg-surface)', padding: '2px 6px', borderRadius: 4 }}>
+                              <span style={{ fontSize: '0.70rem', color: 'var(--ink-3)', background: 'var(--surface)', padding: '2px 6px', borderRadius: 4 }}>
                                 Nuevo
                               </span>
                             )}
@@ -1572,7 +1572,7 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                         width: '100%',
                         padding: '11px 16px',
                         borderRadius: 12,
-                        background: 'var(--accent-primary)',
+                        background: 'var(--accent)',
                         color: '#ffffff',
                         border: 'none',
                         fontWeight: 600,
@@ -1595,8 +1595,8 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
             ))}
 
             {loading && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-2)', fontSize: '0.85rem' }}>
+                <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Sparkles size={13} className="animate-spin" />
                 </div>
                 <span>Organizando recordatorios…</span>
@@ -1637,15 +1637,15 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
           {isExtractingFile && (
             <div style={{
               padding: '8px 18px',
-              background: 'var(--bg-elevated)',
-              borderTop: '1px solid var(--border-subtle)',
+              background: 'var(--surface)',
+              borderTop: '1px solid var(--hairline)',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               fontSize: '0.82rem',
-              color: 'var(--text-secondary)'
+              color: 'var(--ink-2)'
             }}>
-              <Loader2 size={15} className="animate-spin" color="var(--accent-primary)" />
+              <Loader2 size={15} className="animate-spin" color="var(--accent)" />
               <span>Extrayendo y procesando documento...</span>
             </div>
           )}
@@ -1653,8 +1653,8 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
           {attachedFile && !isExtractingFile && (
             <div style={{
               padding: '8px 18px',
-              background: 'var(--bg-elevated)',
-              borderTop: '1px solid var(--border-subtle)',
+              background: 'var(--surface)',
+              borderTop: '1px solid var(--hairline)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -1666,19 +1666,19 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                   background: 'rgba(0, 122, 255, 0.12)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
-                  <FileText size={15} color="var(--accent-primary)" />
+                  <FileText size={15} color="var(--accent)" />
                 </div>
                 <span style={{
                   fontSize: '0.84rem',
                   fontWeight: 600,
-                  color: 'var(--text-primary)',
+                  color: 'var(--ink)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap'
                 }}>
                   {attachedFile.name}
                 </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--ink-3)', flexShrink: 0 }}>
                   ({Math.round(attachedFile.size / 1024) || 1} KB)
                 </span>
               </div>
@@ -1688,7 +1688,7 @@ t.alerts && t.alerts.length > 0 ? `🔔 Aviso ${t.alerts[0].time || ''}`.trim() 
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ink-3)',
                   cursor: 'pointer',
                   padding: 4,
                   borderRadius: '50%',

@@ -30,7 +30,7 @@ export function WidgetDashboard() {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.9, height: 0 }}
-              style={{ background: 'var(--card-bg)', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid var(--border-color)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+              style={{ background: 'var(--surface)', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid var(--hairline)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
             >
               <button
                 onClick={() => {
@@ -42,7 +42,7 @@ export function WidgetDashboard() {
               <div style={{ flex: 1, overflow: 'hidden' }}>
                 <div style={{ fontSize: '0.9rem', fontWeight: 500, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{task.title}</div>
                 {(task.alerts?.length || 0) > 0 && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{task.alerts?.join(', ')}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-2)' }}>{task.alerts?.join(', ')}</div>
                 )}
               </div>
             </motion.div>
@@ -50,7 +50,7 @@ export function WidgetDashboard() {
         </AnimatePresence>
 
         {topTasks.length === 0 && (
-          <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '20px' }}>
+          <div style={{ textAlign: 'center', color: 'var(--ink-2)', fontSize: '0.85rem', marginTop: '20px' }}>
             Estás al día.
           </div>
         )}

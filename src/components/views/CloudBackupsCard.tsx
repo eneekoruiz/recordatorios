@@ -171,8 +171,8 @@ export function CloudBackupsCard() {
       data-testid="cloud-backups-card"
       style={{
         padding: 'clamp(18px, 3vw, 28px)',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
+        background: 'var(--surface)',
+        border: '1px solid var(--hairline)',
         borderRadius: 'var(--radius-lg)',
         gridColumn: '1 / -1',
         display: 'flex',
@@ -184,7 +184,7 @@ export function CloudBackupsCard() {
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 6, color: 'var(--text-secondary)', fontSize: '0.78rem', fontWeight: 650 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 6, color: 'var(--ink-2)', fontSize: '0.78rem', fontWeight: 650 }}>
             <ShieldCheck size={14} aria-hidden="true" />
             <span>Protección automática diaria y pre-borrado</span>
           </div>
@@ -216,9 +216,9 @@ export function CloudBackupsCard() {
           style={{
             padding: '12px 14px',
             borderRadius: 12,
-            background: 'var(--bg-base)',
-            border: '1px solid var(--border-subtle)',
-            color: 'var(--text-secondary)',
+            background: 'var(--canvas)',
+            border: '1px solid var(--hairline)',
+            color: 'var(--ink-2)',
             fontSize: '0.85rem',
           }}
         >
@@ -232,9 +232,9 @@ export function CloudBackupsCard() {
               style={{
                 padding: '10px 12px',
                 borderRadius: 10,
-                border: '1px solid color-mix(in oklab, var(--accent-red) 35%, var(--border-subtle))',
-                background: 'color-mix(in oklab, var(--accent-red) 8%, var(--bg-surface))',
-                color: 'var(--accent-red)',
+                border: '1px solid color-mix(in oklab, var(--red) 35%, var(--hairline))',
+                background: 'color-mix(in oklab, var(--red) 8%, var(--surface))',
+                color: 'var(--red)',
                 fontSize: '0.84rem',
                 fontWeight: 600,
               }}
@@ -244,7 +244,7 @@ export function CloudBackupsCard() {
           )}
 
           {loading ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-2)', fontSize: '0.86rem' }}>
               <Loader2 size={15} className="animate-spin" />
               <span>Consultando copias guardadas…</span>
             </div>
@@ -253,9 +253,9 @@ export function CloudBackupsCard() {
               style={{
                 padding: '12px 14px',
                 borderRadius: 12,
-                background: 'var(--bg-base)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-secondary)',
+                background: 'var(--canvas)',
+                border: '1px solid var(--hairline)',
+                color: 'var(--ink-2)',
                 fontSize: '0.85rem',
               }}
             >
@@ -279,22 +279,22 @@ export function CloudBackupsCard() {
                       flexWrap: 'wrap',
                       padding: '11px 13px',
                       borderRadius: 12,
-                      background: 'var(--bg-base)',
-                      border: '1px solid var(--border-subtle)',
+                      background: 'var(--canvas)',
+                      border: '1px solid var(--hairline)',
                       minWidth: 0,
                     }}
                   >
                     <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <History size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} aria-hidden="true" />
-                        <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                        <History size={14} style={{ color: 'var(--ink-2)', flexShrink: 0 }} aria-hidden="true" />
+                        <strong style={{ fontSize: '0.88rem', color: 'var(--ink)' }}>
                           {formatBackupDate(item.createdAt)}
                         </strong>
-                        <span className="swap-pill-badge" style={{ color: 'var(--text-primary)' }}>
+                        <span className="swap-pill-badge" style={{ color: 'var(--ink)' }}>
                           {reasonLabel}
                         </span>
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)', marginTop: 3 }}>
                         {item.taskCount} recordatorios · {item.listCount} listas · {item.sectionCount} secciones
                         {item.summary ? ` — ${item.summary}` : ''}
                       </div>

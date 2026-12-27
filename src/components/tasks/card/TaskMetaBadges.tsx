@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode, type MouseEvent } from 'react';
-import { Calendar, CalendarX2, Sun, Clock, Moon, LayoutList, ChevronRight, Link2, Repeat, FolderOpen, Flame, Bot, Sparkles, Dumbbell, TrendingUp, TrendingDown } from 'lucide-react';
+import { Link2, FolderOpen, TrendingUp, TrendingDown } from 'lucide-react';
 import type { TaskItem, CustomList } from '../../../models/Task';
+import type { ExpirationStatus } from '../../../services/TaskService';
 import { useAppStore } from '../../../store/useAppStore';
 import { HapticService } from '../../../services/HapticService';
 import { getTaskDuration, formatDuration, formatSeriesDuration, formatSummaryDuration } from '../../../utils/taskDuration';
@@ -26,7 +27,32 @@ export interface TaskMetaBadgesProps {
   frequencyAsLabel?: boolean;
   /** Racha de un hábito (≥ 2): un dato más de la línea, no una etiqueta junto al título. */
   streak?: { count: number; unit: string } | null;
+  expiration?: ExpirationStatus | null;
+  /** Omitida este periodo: tocarlo la vuelve a dejar pendiente. */
+  onUnskip?: () => void;
+  onPersonClick?: (person: string) => void;
 }
+
+/** La fecha como se diría: «Hoy», «Mañana», «Ayer», «Jueves»; y ya más lejos, «3 feb». */
+function sayDate(due: Date): string {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(due) - day(new Date())) / 86_400_000);
+  if (days === 0) return 'Hoy';
+  if (days === 1) return 'Mañana';
+  if (days === -1) return 'Ayer';
+  if (days > 1 && days < 7) {
+    const name = due.toLocaleDateString('es-ES', { weekday: 'long' });
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+  const far = Math.abs(days) > 300;
+  return due.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(far ? { year: 'numeric' } : null) }).replace('.', '');
+}
+
+const FREQUENCY_WORDS: Record<string, string> = { Diaria: 'cada día', Semanal: 'cada semana', Mensual: 'cada mes', Anual: 'cada año' };
+const TIME_WORDS = { morning: 'por la mañana', afternoon: 'por la tarde', night: 'por la noche' } as const;
+/** Tareas de ordenador que un asistente conectado (MCP) puede hacer solo. */
+const AI_CAN_DO = /winget\b|upgrade\s+all|cach[eé]|temporales|temp\b|egela|moodle|dependabot|icloud\b|fotos\b|descargas\b|download\b/i;
+const joinNames = (names: string[]) => names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
 
 export function TaskMetaBadges({
   task,
@@ -41,6 +67,9 @@ export function TaskMetaBadges({
   lists,
   onOpenFrequencyPicker,
   streak,
+  expiration,
+  onUnskip,
+  onPersonClick,
   frequencyAsLabel = false
 }: TaskMetaBadgesProps) {
   const updateTask = useAppStore(state => state.updateTask);
@@ -128,176 +157,105 @@ export function TaskMetaBadges({
     ? `${formatEuro(totalPrice)}: ${formatEuro(ownPrice)} propio y ${formatEuro(subtasksPrice)} en subtareas`
     : formatEuro(totalPrice);
 
-  /* Una sola línea secundaria con lo que ayuda a actuar. Los datos no son botones sueltos de 44 px: toda la
-     fila es la zona táctil y TaskCard abre el editor en el campo tocado (data-meta-field). El desglose
-     (propio/subtareas, paralelo) se queda en el título accesible y en el editor. */
+  /* Una sola línea, en palabras y sin iconos: «Hoy, 17:30 · 30 min · cada semana». Los datos no son botones
+     sueltos: toda la fila es la zona táctil y se abre el editor en el campo tocado (data-meta-field). */
   const items: ReactNode[] = [];
-  let hasExactTime = false;
-  let hasDateText = false;
-  if (showListName && taskList) {
-    items.push(<span key="list-name" className="task-meta-item task-meta-list" style={{ color: taskList.color || undefined }}>{taskList.name}</span>);
+  const add = (key: string, field: string | null, text: ReactNode, className = '', more: Record<string, unknown> = {}) => items.push(
+    <span key={key} className={`task-meta-item${className ? ` ${className}` : ''}`} data-meta-field={field ?? undefined} {...more}>{text}</span>
+  );
+
+  if (onUnskip) {
+    add('skipped', 'unskip', `Omitida${task.consecutiveSkipCount && task.consecutiveSkipCount > 1 ? ` ${task.consecutiveSkipCount} veces seguidas` : ''}`, 'apple-skip-pill is-warm', { title: 'Tocar para volver a dejarla pendiente' });
   }
+  let hasExactTime = false;
   if (task.dueDate && !dateIsRedundant) {
     const due = new Date(task.dueDate);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-    const dueZero = new Date(due); dueZero.setHours(0, 0, 0, 0);
-    let dueText = due.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
-    if (dueZero.getTime() === today.getTime()) dueText = 'Hoy';
-    else if (dueZero.getTime() === tomorrow.getTime()) dueText = 'Mañana';
-    const hasTime = due.getHours() !== 0 || due.getMinutes() !== 0;
-    const timeText = hasTime ? due.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
-    hasExactTime = hasTime;
-    hasDateText = true;
-    items.push(
-      <span key="due-date" className={`task-meta-item${isRed ? ' is-overdue' : isBlue ? ' is-today' : ''}`} data-meta-field="date" title="Fecha · toca para editar">
-        {isRed ? <CalendarX2 size={13} aria-hidden="true" /> : <Calendar size={13} aria-hidden="true" />}
-        {isRed && <span className="sr-only">Vencida: </span>}
-        <span>{dueText}{timeText ? `, ${timeText}` : ''}</span>
-      </span>
-    );
+    hasExactTime = due.getHours() !== 0 || due.getMinutes() !== 0;
+    const time = hasExactTime ? `, ${due.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : '';
+    add('due-date', 'date', <>{isRed && <span className="sr-only">Vencida: </span>}{sayDate(due)}{time}</>, isRed ? 'is-overdue' : isBlue ? 'is-today' : '', { title: 'Fecha: tocar para cambiarla' });
   }
-  // Con hora exacta, el momento del día sobra (y «Hoy, 14:55 · Mañana» se contradecía). Junto a una
-  // fecha se escribe «por la mañana»: a secas, «Mañana» se leía como el día siguiente.
+  // Con hora exacta, el momento del día sobra (y «Hoy, 14:55, por la mañana» se contradecía).
   if (timeOfDayInfo && !hasExactTime) {
-    const timeOfDayText = hasDateText ? `por la ${timeOfDayInfo.label.toLowerCase()}` : timeOfDayInfo.label;
-    const TimeIcon = timeOfDayInfo.tag === 'morning' ? Sun : timeOfDayInfo.tag === 'afternoon' ? Clock : Moon;
-    items.push(
-      <span key="time-of-day" className="task-meta-item" data-meta-field="time-of-day" data-next-time={timeOfDayInfo.next}
-        title={`${timeOfDayInfo.label} · toca para cambiar el momento del día`}>
-        <TimeIcon size={13} aria-hidden="true" /><span>{timeOfDayText}</span>
-      </span>
-    );
+    add('time-of-day', 'time-of-day', TIME_WORDS[timeOfDayInfo.tag], '', { title: 'Tocar para cambiar el momento del día' });
   }
-  // Ejercicio por series (sin subtareas con tiempo): «4 × 2 min · descanso 90 s · 14 min». Antes se
-  // leía «14 min (4×2m +6m desc)», con el descanso sumado, y no se entendía cuánto se descansa entre series.
-  const seriesBreakdown = hasDuration && !subtasksDuration.hasSubtasksDuration && !isParallel ? getSeriesBreakdown(task) : null;
-  if (seriesBreakdown) {
-    // En la lista basta con el total: las series ya las dice el contador (3/4) y el descanso entre series
-    // se ve en el entreno. El desglose completo queda en el título y para VoiceOver.
-    const text = formatSeriesDuration(seriesBreakdown);
-    items.push(
-      <span key="duration" className="task-meta-item task-meta-num" data-meta-field="duration" data-testid="series-duration" title={`Duración: ${text.description}`}>
-        <Clock size={13} aria-hidden="true" />
-        <span className="sr-only">{text.description}</span>
-        <span aria-hidden="true">{formatSummaryDuration(seriesBreakdown.totalMinutes)}</span>
-      </span>
-    );
-    // Repeticiones objetivo («12–15 reps»): con el contador de series (0/4) dice el entreno entero.
-    const repRange = parseRepRange(task);
-    if (repRange) {
-      const repsText = repRange.min === repRange.max ? `${repRange.min} reps` : `${repRange.min}–${repRange.max} reps`;
-      items.push(
-        <span key="reps" className="task-meta-item task-meta-num" data-testid="rep-range" title={`Objetivo: ${repsText} por serie`}>
-          <span className="sr-only">Objetivo por serie: </span>{repsText}
-        </span>
-      );
+  if (expiration) {
+    add('expiration', 'expiration', expiration.label, `apple-expiration-pill${expiration.status === 'expired' || expiration.daysRemaining === 0 ? ' is-overdue' : expiration.status !== 'safe' ? ' is-warm' : ''}`, { title: 'Caducidad: tocar para cambiarla' });
+  }
+  if (showListName && taskList) add('list-name', 'list-name', taskList.name, 'task-meta-list');
+
+  // Ejercicio por series: en la lista basta el total; las series las dice el contador y el descanso, el entreno.
+  const series = hasDuration && !subtasksDuration.hasSubtasksDuration && !isParallel ? getSeriesBreakdown(task) : null;
+  if (series) {
+    const text = formatSeriesDuration(series);
+    add('duration', 'duration', <><span className="sr-only">{text.description}</span><span aria-hidden="true">{formatSummaryDuration(series.totalMinutes)}</span></>, 'task-meta-num', { 'data-testid': 'series-duration', title: `Duración: ${text.description}` });
+    const reps = parseRepRange(task);
+    if (reps) {
+      const repsText = reps.min === reps.max ? `${reps.min} reps` : `${reps.min}–${reps.max} reps`;
+      add('reps', null, <><span className="sr-only">Objetivo por serie: </span>{repsText}</>, 'task-meta-num', { 'data-testid': 'rep-range', title: `Objetivo: ${repsText} por serie` });
     }
-    // Lo de la última vez (peso × reps de la primera serie), para planificar sin abrir el entreno. Si
-    // la doble progresión dice que toca subir o bajar, se dice aquí el peso nuevo.
-    const [lastSession] = previousSessions(task);
-    const lastSet = lastSession?.sets[0];
+    // Lo de la última vez, para planificar sin abrir el entreno; si toca subir o bajar, el peso nuevo.
+    const lastSet = previousSessions(task)[0]?.sets[0];
     if (lastSet && lastSet.weightKg > 0) {
-      const kgText = (kg: number) => `${String(Math.round(kg * 10) / 10).replace('.', ',')} kg`;
+      const kg = (n: number) => `${String(Math.round(n * 10) / 10).replace('.', ',')} kg`;
       const suggestion = suggestLoad(task);
       const change = (suggestion.kind === 'up' || suggestion.kind === 'down') && suggestion.weightKg ? suggestion : null;
-      items.push(
-        <span
-          key="last-load"
-          className={`task-meta-item task-meta-num gym-load${change ? ` is-${change.kind}` : ''}`}
-          data-testid="last-load"
-          title={change ? change.reason : 'La última vez'}
-        >
-          {change?.kind === 'up' ? <TrendingUp size={13} aria-hidden="true" /> : change?.kind === 'down' ? <TrendingDown size={13} aria-hidden="true" /> : <Dumbbell size={12} aria-hidden="true" />}
-          <span className="sr-only">{change ? (change.kind === 'up' ? 'Hoy toca subir a ' : 'Hoy toca bajar a ') : 'La última vez: '}</span>
-          <span>{change ? kgText(change.weightKg!) : `${kgText(lastSet.weightKg)}${lastSet.reps ? ` × ${lastSet.reps}` : ''}`}</span>
-        </span>
-      );
+      add('last-load', null, <>
+        {change?.kind === 'up' ? <TrendingUp size={14} aria-hidden="true" /> : change ? <TrendingDown size={14} aria-hidden="true" /> : null}
+        <span className="sr-only">{change ? (change.kind === 'up' ? 'Hoy toca subir a ' : 'Hoy toca bajar a ') : 'La última vez: '}</span>
+        {change ? kg(change.weightKg!) : `${kg(lastSet.weightKg)}${lastSet.reps ? ` × ${lastSet.reps}` : ''}`}
+      </>, `task-meta-num gym-load${change ? ` is-${change.kind}` : ''}`, { 'data-testid': 'last-load', title: change ? change.reason : 'La última vez' });
     }
   } else if (hasDuration) {
-    items.push(
-      <span key="duration" className="task-meta-item task-meta-num" data-meta-field="duration" title={`Duración: ${durationDescription}${isParallel ? `, más ${formatDuration(totalParallelMinutes)} de espera en segundo plano` : ''}`}>
-        <Clock size={13} aria-hidden="true" />
-        <span className="sr-only">Duración: </span>
-        <span>{formatDuration(totalActiveMinutes)}</span>
-        {/* «+2 h» a secas no se entendía: es el tiempo que la tarea sigue sola (lavadora, horno…). */}
-        {isParallel && <span className="task-meta-aside">+ {formatDuration(totalParallelMinutes)} de espera</span>}
-      </span>
-    );
+    // «+ 2 h de espera»: el tiempo que la tarea sigue sola (lavadora, horno…).
+    add('duration', 'duration', <><span className="sr-only">Duración: </span>{formatDuration(totalActiveMinutes)}{isParallel && <span className="task-meta-aside"> + {formatDuration(totalParallelMinutes)} de espera</span>}</>, 'task-meta-num', { title: `Duración: ${durationDescription}${isParallel ? `, más ${formatDuration(totalParallelMinutes)} de espera` : ''}` });
   }
   if (hasPrice) {
-    items.push(
-      <span key="price" className="task-meta-item task-meta-num" data-meta-field="price" title={`Precio: ${priceDescription}`}>
-        <span className="sr-only">Precio: </span>
-        {task.quantity && task.quantity > 1 && subtasksPrice === 0
-          ? <span>{task.quantity} × {formatEuro(task.price || 0)}</span>
-          : <span>{formatEuro(totalPrice)}</span>}
-      </span>
-    );
+    add('price', 'price', <><span className="sr-only">Precio: </span>{task.quantity && task.quantity > 1 && subtasksPrice === 0 ? `${task.quantity} × ${formatEuro(task.price || 0)}` : formatEuro(totalPrice)}</>, 'task-meta-num', { title: `Precio: ${priceDescription}` });
   }
-  const renderFrequency = (withLabel: boolean) => cycleBadge && (
-    <span key="frequency" className="task-meta-item task-meta-glyph" data-meta-field="frequency" title={`Se repite: ${cycleBadge.label}`}>
-      <Repeat size={13} aria-hidden="true" />
-      {withLabel ? <span>{cycleBadge.label}</span> : <span className="sr-only">Se repite: {cycleBadge.label}</span>}
-    </span>
-  );
-  // Con racha («3 días») ya se ve que se repite: el icono suelto de repetición sobra.
+  if (task.isRest) add('rest-badge', null, 'Descanso', 'is-warm');
+
+  // Con racha ya se ve que se repite: la frecuencia sobra (salvo donde la lista mezcla frecuencias).
   const hasStreak = Boolean(streak && streak.count >= 2);
-  if (task.completedBy === 'ai') {
-    items.push(
-      <span key="completed-by-ai" className="task-meta-item" style={{ color: 'var(--accent-purple, #af52de)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }} title="Completada automáticamente por la IA">
-        <Bot size={13} aria-hidden="true" />
-        <span>Hecha por IA</span>
-      </span>
-    );
-  } else if (task.canAiExecute || /winget\b|upgrade\s+all|cach[eé]|temporales|temp\b|egela|moodle|dependabot|icloud\b|fotos\b|descargas\b|download\b/i.test(`${task.title} ${task.description || ''}`)) {
-    if (task.status !== 'completed') {
-      items.push(
-        <span key="can-ai-assist" className="task-meta-item" style={{ color: 'var(--accent-blue, #0a84ff)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '3px' }} title="La IA puede automatizar o adelantar esta tarea">
-          <Sparkles size={12} aria-hidden="true" />
-          <span>Delegable a IA</span>
-        </span>
-      );
-    }
-  }
-  if (task.isRest) {
-    items.push(
-      <span key="rest-badge" className="task-meta-item" style={{ color: 'var(--accent-orange, #ff9500)', fontWeight: 600 }}>
-        Descanso
-      </span>
-    );
-  }
   const isGym = isGymList(task.categoryId, taskList);
   if (cycleBadge && (!isGym || (cycleBadge.label !== 'Semanal' && cycleBadge.type !== 'week')) && (frequencyAsLabel || !hasStreak)) {
-    items.push(renderFrequency(frequencyAsLabel));
+    add('frequency', 'frequency', <><span className="sr-only">Se repite </span>{FREQUENCY_WORDS[cycleBadge.label] ?? cycleBadge.label}</>, 'task-meta-glyph', { title: `Se repite: ${cycleBadge.label}` });
   }
   if (streak && hasStreak) {
+    add('streak', 'streak', `${streak.count} ${streak.unit} seguid${streak.unit.startsWith('semana') ? 'as' : 'os'}`, 'task-meta-num task-meta-streak', { title: `Racha: ${streak.count} ${streak.unit}` });
+  }
+  if (task.people?.length) {
+    const names = joinNames(task.people);
     items.push(
-      <span key="streak" className="task-meta-item task-meta-num task-meta-streak" data-meta-field="streak"
-        title={`Racha: ${streak.count} ${streak.unit} seguidos`}>
-        <Flame size={13} aria-hidden="true" /><span className="sr-only">Racha: </span><span>{streak.count} {streak.unit}</span>
+      <span key="people" className="task-meta-item">
+        con {onPersonClick
+          ? task.people.map((person, i) => (
+            <span key={person}>{i > 0 && (i === task.people!.length - 1 ? ' y ' : ', ')}<span className="apple-person-pill" data-meta-field="person" data-person={person} title={`Lo que has compartido con ${person}`}>{person}</span></span>
+          ))
+          : names}
       </span>
     );
   }
+  if (task.locationName) add('place', 'location', `en ${task.locationName}`, 'apple-location-pill');
+  if (task.vibe) add('vibe', null, task.vibe, 'apple-vibe-pill');
+  if (task.issuerMask) add('issuer', 'expiration', task.issuerMask, 'apple-card-chip task-meta-num', { title: `Tarjeta o documento: ${task.issuerMask}` });
   if (task.tags?.length) {
-    items.push(
-      <span key="tags" className="task-meta-item task-meta-tags" data-meta-field="tags" title="Etiquetas">
-        <span className="sr-only">Etiquetas: </span>{task.tags.map(tag => `#${tag}`).join(' ')}
-      </span>
-    );
+    add('tags', 'tags', <><span className="sr-only">Etiquetas: </span>{task.tags.map(tag => `#${tag}`).join(' ')}</>, 'task-meta-tags');
+  }
+  if (task.completedBy === 'ai') {
+    add('completed-by-ai', null, 'la hizo la IA', '', { title: 'Completada por la IA' });
+  } else if (task.status !== 'completed' && (task.canAiExecute || AI_CAN_DO.test(`${task.title} ${task.description || ''}`))) {
+    add('can-ai-assist', null, 'la puede hacer la IA', '', { title: 'Un asistente conectado puede encargarse de esta tarea' });
   }
   if (inAppListTarget) {
+    add('in-app-list', 'in-app-list', `Ver ${inAppListTarget.name}`, 'task-meta-link', { 'data-target-view': `list_${inAppListTarget.id}` });
+  }
+  if (task.managementUrl) {
     items.push(
-      <span key="in-app-list" className="task-meta-item task-meta-link" data-meta-field="in-app-list" data-target-view={`list_${inAppListTarget.id}`} title={`Ir a ${inAppListTarget.name}`}>
-        <LayoutList size={13} aria-hidden="true" /><span>{inAppListTarget.name}</span><ChevronRight size={12} aria-hidden="true" />
-      </span>
+      <a key="manage" className="task-meta-item task-meta-link apple-manage-url-btn" href={task.managementUrl.startsWith('http') ? task.managementUrl : `https://${task.managementUrl}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Gestionar o cancelar en su web">Gestionar</a>
     );
   }
-  // Una línea entera solo para el icono de repetición no decía nada: si va sola, lleva su nombre («Diaria»).
-  if (cycleBadge && (!isGym || (cycleBadge.label !== 'Semanal' && cycleBadge.type !== 'week')) && !frequencyAsLabel && items.length === 1) {
-    items[0] = renderFrequency(true);
-  }
-  // Tocar un dato abre su edición (como en la versión original); el teclado llega por el (i) y el menú contextual.
+
+  // Tocar un dato abre su edición; el teclado llega por el botón de detalles y el menú contextual.
   const handleMetaClick = (event: MouseEvent<HTMLDivElement>) => {
     const item = (event.target as HTMLElement).closest<HTMLElement>('[data-meta-field]');
     event.stopPropagation();
@@ -305,6 +263,10 @@ export function TaskMetaBadges({
     if (field === 'time-of-day' && timeOfDayInfo) {
       updateTask(task.id, { timeOfDay: timeOfDayInfo.next });
       HapticService.selection();
+    } else if (field === 'unskip') {
+      onUnskip?.();
+    } else if (field === 'person' && item?.dataset.person) {
+      onPersonClick?.(item.dataset.person);
     } else if (field === 'in-app-list' && item?.dataset.targetView) {
       onNavigateView?.(item.dataset.targetView);
     } else if (field === 'frequency' && onOpenFrequencyPicker) {

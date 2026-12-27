@@ -2,8 +2,8 @@
 .mood-card {
   margin: 8px 16px 14px;
   border-radius: 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
   overflow: hidden;
 }
 
@@ -21,7 +21,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.mood-card-row:active { background: var(--fill-tertiary, rgba(120, 120, 128, 0.08)); }
+.mood-card-row:active { background: var(--fill); }
 
 .mood-card-face {
   font-size: 26px;
@@ -40,12 +40,12 @@
 .mood-card-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--label-1, var(--text-primary));
+  color: var(--ink);
 }
 
 .mood-card-sub {
   font-size: 13px;
-  color: var(--label-2, var(--text-secondary));
+  color: var(--ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,15 +61,15 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--fill-tertiary, rgba(120, 120, 128, 0.18));
+  background: var(--fill);
 }
 
 .mood-week-dot.is-today {
-  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 3px var(--label-3, rgba(120, 120, 128, 0.5));
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink-3);
 }
 
 .mood-card-chevron {
-  color: var(--label-3, var(--text-tertiary));
+  color: var(--ink-3);
   flex-shrink: 0;
   transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -96,7 +96,7 @@
 .mood-energy-value {
   font-size: 13px;
   font-weight: 600;
-  color: var(--label-2, var(--text-secondary));
+  color: var(--ink-2);
 }
 
 .mood-energy-value { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -122,7 +122,7 @@
   position: absolute;
   inset: 12px 0;
   border-radius: 4px;
-  background: var(--fill-tertiary, rgba(120, 120, 128, 0.16));
+  background: var(--fill);
   transition: background-color 0.18s ease;
 }
 
@@ -134,20 +134,20 @@
   padding: 11px 12px;
   border: 0;
   border-radius: 12px;
-  background: var(--fill-tertiary, rgba(120, 120, 128, 0.1));
-  color: var(--label-1, var(--text-primary));
+  background: var(--fill);
+  color: var(--ink);
   font-size: 16px; /* 16px: iOS no hace zoom al enfocar */
   font-family: inherit;
 }
 
-.mood-note::placeholder { color: var(--label-3, var(--text-tertiary)); }
-.mood-note:focus { outline: 2px solid var(--accent-primary); outline-offset: 0; }
+.mood-note::placeholder { color: var(--ink-3); }
+.mood-note:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 
 .mood-save {
   height: 44px;
   border: 0;
   border-radius: 12px;
-  background: var(--accent-primary);
+  background: var(--accent);
   color: #fff;
   font-size: 15px;
   font-weight: 600;

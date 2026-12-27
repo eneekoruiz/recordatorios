@@ -73,7 +73,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
     fontSize: '1rem',
     background: 'transparent',
     border: 'none',
-    color: 'var(--text-primary)',
+    color: 'var(--ink)',
     textAlign: 'left' as const,
     cursor: 'pointer',
     borderRadius: 10,
@@ -213,7 +213,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
             {/* Header Title / Logo */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1, overflow: 'hidden' }}>
               <AppLogo size={24} />
-              <span style={{ fontSize: '1.20rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span style={{ fontSize: '1.20rem', fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 Recordatorios
               </span>
             </div>
@@ -230,7 +230,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                   border: 'none',
                   padding: '4px 4px',
                   minHeight: 32,
-                  color: 'var(--accent-primary)',
+                  color: 'var(--accent)',
                   fontSize: '0.96rem',
                   fontWeight: isEditMode ? 600 : 400,
                   cursor: 'pointer'
@@ -249,13 +249,13 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                   width: 32,
                   height: 32,
                   borderRadius: '50%',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--hairline)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--ink-2)',
                   transition: 'background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, fill 0.18s ease, opacity 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease',
                   overflow: 'hidden'
                 }}
@@ -301,7 +301,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                     width: 32,
                     height: 32,
                     borderRadius: '50%',
-                    background: 'var(--accent-blue)',
+                    background: 'var(--accent)',
                     color: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
@@ -321,7 +321,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                     height: 8,
                     borderRadius: '50%',
                     background: syncStatus === 'synced' ? '#34c759' : syncStatus === 'syncing' ? '#0a84ff' : syncStatus === 'error' ? '#ff3b30' : '#8e8e93',
-                    border: '2px solid var(--bg-base)'
+                    border: '2px solid var(--canvas)'
                   }} />
                 </div>
               </div>
@@ -337,8 +337,8 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
+                background: 'var(--surface)',
+                border: '1px solid var(--hairline)',
                 borderRadius: 10,
                 padding: '6px 12px',
                 cursor: 'pointer'
@@ -348,18 +348,18 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                 setIsSearchExpanded(false);
               }}
             >
-              <Search size={15} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
-              <span style={{ flex: 1, fontSize: '0.88rem', color: 'var(--text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <Search size={15} color="var(--ink-3)" style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, fontSize: '0.88rem', color: 'var(--ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 Buscar...
               </span>
               <kbd style={{
                 fontSize: '0.7rem',
                 fontWeight: 650,
-                color: 'var(--text-tertiary)',
-                background: 'var(--bg-card)',
+                color: 'var(--ink-3)',
+                background: 'var(--surface)',
                 padding: '2px 5px',
                 borderRadius: 4,
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--hairline)',
                 flexShrink: 0
               }}>{modShortcut('K')}</kbd>
             </div>
@@ -375,13 +375,13 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                 width: 34,
                 height: 34,
                 borderRadius: '50%',
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
+                background: 'var(--surface)',
+                border: '1px solid var(--hairline)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                color: 'var(--text-secondary)',
+                color: 'var(--ink-2)',
                 flexShrink: 0
               }}
               title="Cerrar búsqueda"
@@ -455,7 +455,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
         {/* MIS LISTAS */}
         <div className="categories-section" style={{ flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0 8px 0' }}>
-            <span style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Mis listas</span>
+            <span style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em' }}>Mis listas</span>
             <button
               type="button"
               onClick={() => {
@@ -465,7 +465,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--accent-primary)',
+                color: 'var(--accent)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
@@ -495,7 +495,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                   <Rocket size={17} color="white" strokeWidth={2.2} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span className="title" style={{ fontWeight: 600, fontSize: '1.05rem', color: 'var(--text-primary)' }}>Primeros pasos</span>
+                  <span className="title" style={{ fontWeight: 600, fontSize: '1.05rem', color: 'var(--ink)' }}>Primeros pasos</span>
                 </div>
                 <span className="count">
                   {getTaskCount('smart_primeros_pasos')}
@@ -519,7 +519,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                     }
                   }}
                   onPointerDown={(e) => e.stopPropagation()}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', padding: 4, marginLeft: 4 }}
+                  style={{ background: 'none', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', padding: 4, marginLeft: 4 }}
                   title="Opciones de Guía"
                 >
                   <MoreHorizontal size={14} />
@@ -555,8 +555,8 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                   className={isMobile ? undefined : "ios-dropdown-menu"}
                   style={isMobile ? { 
                     position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 99999,
-                    background: 'var(--bg-elevated, #1c1c1e)',
-                    borderTop: '1px solid var(--border-subtle, rgba(255,255,255,0.1))',
+                    background: 'var(--surface)',
+                    borderTop: '1px solid var(--hairline)',
                     borderRadius: '20px 20px 0 0', padding: '16px 16px max(24px, env(safe-area-inset-bottom))',
                     boxShadow: '0 -10px 40px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', gap: 8
                   } : { 
@@ -564,7 +564,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                     top: Math.min(menuCoords.top + 4, window.innerHeight - 200),
                     left: Math.max(12, Math.min(menuCoords.left, window.innerWidth - 220)),
                     zIndex: 99999, width: 220,
-                    background: 'var(--bg-material, rgba(255,255,255,0.75))',
+                    background: 'var(--glass)',
                     backdropFilter: 'blur(30px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(30px) saturate(180%)',
                     borderRadius: '14px',
@@ -623,7 +623,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                 <Inbox size={17} color="white" strokeWidth={2.2} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                <span className="title" style={{ fontSize: '1.05rem', fontWeight: currentView === 'list_inbox' ? 600 : 500, color: currentView === 'list_inbox' ? 'var(--accent-primary)' : 'var(--text-primary)' }}>Bandeja de entrada</span>
+                <span className="title" style={{ fontSize: '1.05rem', fontWeight: currentView === 'list_inbox' ? 600 : 500, color: currentView === 'list_inbox' ? 'var(--accent)' : 'var(--ink)' }}>Bandeja de entrada</span>
               </div>
               <span className="count">
                 {Object.values(tasks || {}).filter(t => {
@@ -717,7 +717,7 @@ export function Sidebar({ currentView, onSelectView }: SidebarProps) {
                 <Trash2 size={17} color="white" strokeWidth={2.2} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                <span className="title" style={{ fontSize: '1.05rem', fontWeight: currentView === 'TRASH' ? 600 : 500, color: currentView === 'TRASH' ? 'var(--accent-primary)' : 'var(--text-primary)' }}>Papelera</span>
+                <span className="title" style={{ fontSize: '1.05rem', fontWeight: currentView === 'TRASH' ? 600 : 500, color: currentView === 'TRASH' ? 'var(--accent)' : 'var(--ink)' }}>Papelera</span>
               </div>
               <span className="count">
                 {Object.values(tasks || {}).filter(t => t.deleted_at).length}

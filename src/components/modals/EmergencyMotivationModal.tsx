@@ -33,7 +33,7 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
 
   const isCriticalStage = evaluation.stage === 3;
 
-  const tint = isCriticalStage ? 'var(--accent-red, #ff3b30)' : 'var(--accent-orange, #ff9500)';
+  const tint = isCriticalStage ? 'var(--red)' : 'var(--orange)';
 
   return (
     <FormSheet title={stageBadge} testId="emergency-motivation-modal" onClose={onDismiss} cancelLabel="Cerrar">
@@ -85,7 +85,7 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
             </span>
           </button>
         )}
-        <button type="button" data-testid="dismiss-emergency-modal-btn" onClick={onDismiss} className="form-row" style={{ color: 'var(--text-secondary)', paddingLeft: 16 }}>
+        <button type="button" data-testid="dismiss-emergency-modal-btn" onClick={onDismiss} className="form-row" style={{ color: 'var(--ink-2)', paddingLeft: 16 }}>
           Ahora no, recuérdamelo más tarde
         </button>
       </div>

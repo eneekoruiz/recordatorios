@@ -145,7 +145,7 @@ export function CustomSelect({ id, value, onChange, options, placeholder = 'Sele
                         setIsOpen(false);
                       }}
                       onMouseEnter={() => setHighlightedIndex(idx)}
-                      style={{ background: highlighted ? 'var(--bg-hover)' : 'transparent', minHeight: 44, textWrap: 'pretty' }}
+                      style={{ background: highlighted ? 'var(--hover)' : 'transparent', minHeight: 44, textWrap: 'pretty' }}
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                         {option.color && (

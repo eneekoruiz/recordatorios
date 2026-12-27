@@ -128,10 +128,10 @@ export function TaskContextMenu({
               right: 0,
               bottom: 0,
               zIndex: 999995,
-              background: 'var(--bg-material, rgba(255,255,255,0.85))',
+              background: 'var(--glass)',
               backdropFilter: 'blur(30px) saturate(180%)',
               WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-              borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+              borderTop: '1px solid var(--hairline)',
               borderRadius: '20px 20px 0 0',
               padding: '12px 16px max(24px, env(safe-area-inset-bottom))',
               boxShadow: '0 -10px 40px rgba(0,0,0,0.3)',
@@ -152,12 +152,12 @@ export function TaskContextMenu({
               left: Math.max(12, Math.min(position.x, window.innerWidth - 265)),
               width: 250,
               minWidth: 240,
-              background: 'var(--bg-material, rgba(255,255,255,0.85))',
+              background: 'var(--glass)',
               backdropFilter: 'blur(30px) saturate(180%)',
               WebkitBackdropFilter: 'blur(30px) saturate(180%)',
               borderRadius: '14px',
               boxShadow: '0 10px 32px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.06)',
-              border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+              border: '1px solid var(--hairline)',
               padding: 6,
               display: 'flex',
               flexDirection: 'column',
@@ -178,11 +178,11 @@ export function TaskContextMenu({
                 style={{ touchAction: 'none', padding: '4px 0 12px', margin: '-4px 0 0', flexShrink: 0, cursor: 'grab' }}
                 aria-hidden="true"
               >
-                <div style={{ width: 36, height: 5, borderRadius: 3, background: 'var(--border-subtle, rgba(142, 142, 147, 0.4))', margin: '0 auto' }} />
+                <div style={{ width: 36, height: 5, borderRadius: 3, background: 'var(--hairline)', margin: '0 auto' }} />
               </div>
             )}
             {isMobile && (
-              <div style={{ padding: '0 8px 8px', fontSize: '0.82rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <div style={{ padding: '0 8px 8px', fontSize: '0.82rem', color: 'var(--ink-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {task.title}
               </div>
             )}
@@ -327,13 +327,13 @@ function MenuActions({
                   alignItems: 'center',
                   gap: 10,
                   width: '100%',
-                  color: isCurrent ? 'var(--accent-primary)' : 'var(--text-primary)',
+                  color: isCurrent ? 'var(--accent)' : 'var(--ink)',
                   fontWeight: isCurrent ? 600 : 500,
                 }}
               >
                 <span style={{ width: 10, height: 10, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
                 <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.listName}</span>
-                {isCurrent && <CheckCircle size={15} color="var(--accent-primary)" />}
+                {isCurrent && <CheckCircle size={15} color="var(--accent)" />}
               </button>
             );
           })}
@@ -363,9 +363,9 @@ function MenuActions({
                 boxSizing: 'border-box',
                 padding: '6px 10px',
                 borderRadius: 8,
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-surface, var(--bg-base))',
-                color: 'var(--text-primary)',
+                border: '1px solid var(--hairline)',
+                background: 'var(--surface)',
+                color: 'var(--ink)',
                 fontSize: '0.84rem',
               }}
             />
@@ -386,12 +386,12 @@ function MenuActions({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
-                color: !task.sectionId && !task.cycle_id ? 'var(--accent-primary)' : 'var(--text-primary)',
+                color: !task.sectionId && !task.cycle_id ? 'var(--accent)' : 'var(--ink)',
                 fontWeight: !task.sectionId && !task.cycle_id ? 600 : 500,
               }}
             >
               <span>Sin sección (en esta lista)</span>
-              {!task.sectionId && !task.cycle_id && <CheckCircle size={15} color="var(--accent-primary)" />}
+              {!task.sectionId && !task.cycle_id && <CheckCircle size={15} color="var(--accent)" />}
             </button>
           )}
           {allDestinationGroups.map(group => {
@@ -406,7 +406,7 @@ function MenuActions({
                   padding: '4px 10px 2px',
                   fontSize: '0.72rem',
                   fontWeight: 700,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ink-3)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
@@ -441,7 +441,7 @@ function MenuActions({
                         justifyContent: 'space-between',
                         width: '100%',
                         paddingLeft: sec.isChild ? '22px' : '12px',
-                        color: isCurrent ? 'var(--accent-primary)' : 'var(--text-primary)',
+                        color: isCurrent ? 'var(--accent)' : 'var(--ink)',
                         fontWeight: isCurrent ? 600 : sec.isChild ? 450 : 550,
                       }}
                     >
@@ -450,7 +450,7 @@ function MenuActions({
                         <span>{formatSectionTitle(sec.label)}</span>
                         {sec.parentName && <span style={{ fontSize: '0.75rem', opacity: 0.55, marginLeft: 4 }}>({formatSectionTitle(sec.parentName)})</span>}
                       </span>
-                      {isCurrent && <CheckCircle size={15} color="var(--accent-primary)" />}
+                      {isCurrent && <CheckCircle size={15} color="var(--accent)" />}
                     </button>
                   );
                 })}
@@ -520,16 +520,16 @@ function MenuActions({
             <>
               <div className="ios-dropdown-divider" />
               <ActionRow 
-                icon={<CalendarX size={16} color="var(--accent-red)" />} 
+                icon={<CalendarX size={16} color="var(--red)" />} 
                 label="Sin fecha límite" 
-                labelColor="var(--accent-red)"
+                labelColor="var(--red)"
                 onClick={() => handleSetDueDate(undefined)} 
               />
             </>
           )}
           <div className="ios-dropdown-divider" />
           <ActionRow 
-            icon={<Edit3 size={16} color="var(--accent-primary)" />} 
+            icon={<Edit3 size={16} color="var(--accent)" />} 
             label="Personalizar fecha..." 
             onClick={() => {
               setContextMenuOpen(false);
@@ -544,7 +544,7 @@ function MenuActions({
   // Submenu: Prioridad
   if (currentSubmenu === 'priority') {
     const priorities: { value: 'none' | 'low' | 'medium' | 'high'; label: string; marks: string; color: string }[] = [
-      { value: 'none', label: 'Ninguna', marks: '', color: 'var(--text-primary)' },
+      { value: 'none', label: 'Ninguna', marks: '', color: 'var(--ink)' },
       { value: 'low', label: 'Baja', marks: '!', color: '#34c759' },
       { value: 'medium', label: 'Media', marks: '!!', color: '#ff9500' },
       { value: 'high', label: 'Alta (Urgente)', marks: '!!!', color: '#ff3b30' },
@@ -571,7 +571,7 @@ function MenuActions({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   width: '100%',
-                  color: isCurrent ? 'var(--accent-primary)' : 'var(--text-primary)',
+                  color: isCurrent ? 'var(--accent)' : 'var(--ink)',
                   fontWeight: isCurrent ? 600 : 500,
                 }}
               >
@@ -579,7 +579,7 @@ function MenuActions({
                   {p.marks && <span style={{ fontWeight: 800, color: p.color, width: 22 }}>{p.marks}</span>}
                   <span>{p.label}</span>
                 </div>
-                {isCurrent && <CheckCircle size={15} color="var(--accent-primary)" />}
+                {isCurrent && <CheckCircle size={15} color="var(--accent)" />}
               </button>
             );
           })}
@@ -596,11 +596,11 @@ function MenuActions({
           <button 
             type="button"
             onClick={() => setCurrentSubmenu('main')}
-            style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, padding: 0 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, padding: 0 }}
           >
             <ArrowLeft size={16} /> Volver
           </button>
-          <span style={{ flex: 1, textAlign: 'center', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginRight: 20 }}>
+          <span style={{ flex: 1, textAlign: 'center', fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink-2)', marginRight: 20 }}>
             Precio / Coste
           </span>
         </div>
@@ -608,7 +608,7 @@ function MenuActions({
         
         {/* Input numérico directo */}
         <div style={{ padding: '6px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', flex: 1 }}>Importe (€):</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--ink-2)', flex: 1 }}>Importe (€):</span>
           <input
             type="number"
             step="0.01"
@@ -631,9 +631,9 @@ function MenuActions({
               width: 90,
               padding: '5px 8px',
               borderRadius: 8,
-              border: '1px solid var(--border-subtle)',
-              background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              border: '1px solid var(--hairline)',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               fontSize: '0.92rem',
               fontWeight: 600,
               textAlign: 'right'
@@ -656,11 +656,11 @@ function MenuActions({
                 justifyContent: 'center',
                 padding: '6px 0',
                 borderRadius: 8,
-                background: task.price === amt ? 'rgba(0, 122, 255, 0.15)' : 'var(--bg-hover, rgba(0,0,0,0.04))',
-                color: task.price === amt ? 'var(--accent-primary)' : 'var(--text-primary)',
+                background: task.price === amt ? 'rgba(0, 122, 255, 0.15)' : 'var(--hover)',
+                color: task.price === amt ? 'var(--accent)' : 'var(--ink)',
                 fontWeight: 600,
                 fontSize: '0.82rem',
-                border: '1px solid var(--border-subtle)'
+                border: '1px solid var(--hairline)'
               }}
             >
               {amt} €
@@ -680,7 +680,7 @@ function MenuActions({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-red, #ff3b30)',
+              color: 'var(--red)',
               fontSize: '0.82rem',
               fontWeight: 500,
               padding: '6px 8px'
@@ -699,7 +699,7 @@ function MenuActions({
     return (
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <ActionRow 
-          icon={<RotateCcw size={16} color="var(--accent-primary, #007aff)" />} 
+          icon={<RotateCcw size={16} color="var(--accent)" />} 
           label="Restaurar recordatorio" 
           onClick={() => {
             setContextMenuOpen(false);
@@ -733,7 +733,7 @@ function MenuActions({
         <div style={{ padding: '4px 0' }}>
           {/* Opción rápida: Desactivar o Activar duración */}
           <ActionRow 
-            icon={<Clock size={16} color={isDurationDisabled ? 'var(--text-tertiary)' : '#ff3b30'} />} 
+            icon={<Clock size={16} color={isDurationDisabled ? 'var(--ink-3)' : '#ff3b30'} />} 
             label={isDurationDisabled ? "Activar duración" : "Desactivar duración"}
             subtitle={isDurationDisabled ? "Permitir estimar o asignar minutos" : "No estimar ni sumar tiempo"}
             onClick={() => {
@@ -749,7 +749,7 @@ function MenuActions({
 
           <div className="ios-dropdown-divider" />
 
-          <div style={{ padding: '6px 12px 2px', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-tertiary)', }}>
+          <div style={{ padding: '6px 12px 2px', fontSize: '0.72rem', fontWeight: 600, color: 'var(--ink-3)', }}>
             Preajustes rápidos
           </div>
 
@@ -758,9 +758,9 @@ function MenuActions({
             return (
               <ActionRow
                 key={mins}
-                icon={<Clock size={16} color={isSelected ? 'var(--accent-primary)' : 'var(--text-secondary)'} />}
+                icon={<Clock size={16} color={isSelected ? 'var(--accent)' : 'var(--ink-2)'} />}
                 label={`${mins} minutos`}
-                trailing={isSelected ? <CheckCircle size={15} color="var(--accent-primary)" /> : undefined}
+                trailing={isSelected ? <CheckCircle size={15} color="var(--accent)" /> : undefined}
                 onClick={() => {
                   setContextMenuOpen(false);
                   updateTask(task.id, { disableDuration: undefined, duration: mins });
@@ -772,7 +772,7 @@ function MenuActions({
 
           <div className="ios-dropdown-divider" />
           <ActionRow 
-            icon={<Edit3 size={16} color="var(--accent-primary)" />} 
+            icon={<Edit3 size={16} color="var(--accent)" />} 
             label="Personalizar temporizador..." 
             onClick={() => {
               setContextMenuOpen(false);
@@ -801,7 +801,7 @@ function MenuActions({
       {/* Omitir este período */}
       {onSkipTask && (
         <ActionRow 
-          icon={<SkipForward size={16} color={isSkipped ? 'var(--text-tertiary)' : '#ff9500'} />} 
+          icon={<SkipForward size={16} color={isSkipped ? 'var(--ink-3)' : '#ff9500'} />} 
           label={isSkipped ? "Deshacer omisión" : "Omitir este período"} 
           sublabel={task.consecutiveSkipCount && task.consecutiveSkipCount > 0 ? `Llevas ${task.consecutiveSkipCount} omitida${task.consecutiveSkipCount > 1 ? 's' : ''} seguida${task.consecutiveSkipCount > 1 ? 's' : ''}` : undefined}
           onClick={() => { 
@@ -815,7 +815,7 @@ function MenuActions({
 
       {/* Marcar o cambiar autoría de ejecución: Usuario vs IA */}
       <ActionRow 
-        icon={<Bot size={16} color="var(--accent-purple, #af52de)" />} 
+        icon={<Bot size={16} color="var(--purple)" />} 
         label={task.completedBy === 'ai' ? "Cambiar a hecha por ti (manual)" : "Marcar como realizada por la IA"} 
         subtitle={task.completedBy === 'ai' ? "Registrada como completada por la IA" : "Registra que esta tarea la hizo o adelantó la IA"}
         onClick={() => { 
@@ -851,7 +851,7 @@ function MenuActions({
       {/* Empezar esta tarea sola (solo en listas con duración: rutinas) */}
       {onStartTask && !isCompleted && (
         <ActionRow
-          icon={<Play size={16} fill="var(--accent-primary)" color="var(--accent-primary)" />}
+          icon={<Play size={16} fill="var(--accent)" color="var(--accent)" />}
           label="Empezar"
           onClick={() => {
             setContextMenuOpen(false);
@@ -863,7 +863,7 @@ function MenuActions({
       {/* Seleccionar recordatorios */}
       {onToggleSelect && (
         <ActionRow
-          icon={<CheckSquare size={16} color="var(--accent-primary)" />}
+          icon={<CheckSquare size={16} color="var(--accent)" />}
           label="Seleccionar..."
           onClick={() => {
             setContextMenuOpen(false);
@@ -879,7 +879,7 @@ function MenuActions({
         icon={<Calendar size={16} />} 
         label="Fecha límite"
         sublabel={task.dueDate ? new Date(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : undefined}
-        trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+        trailing={<ChevronRight size={14} color="var(--ink-3)" />}
         onClick={() => setCurrentSubmenu('due_date')} 
       />
 
@@ -887,7 +887,7 @@ function MenuActions({
       <ActionRow 
         icon={<AlertCircle size={16} color={isUrgent ? '#ff3b30' : undefined} />} 
         label={isUrgent ? "Quitar urgencia" : "Marcar como urgente"}
-        trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+        trailing={<ChevronRight size={14} color="var(--ink-3)" />}
         onClick={() => setCurrentSubmenu('priority')} 
       />
 
@@ -897,7 +897,7 @@ function MenuActions({
           icon={<Coins size={16} />} 
           label="Precio / Coste"
           sublabel={task.price !== undefined && task.price > 0 ? formatEuro(task.price) : undefined}
-          trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+          trailing={<ChevronRight size={14} color="var(--ink-3)" />}
           onClick={() => setCurrentSubmenu('price')} 
         />
       )}
@@ -914,10 +914,10 @@ function MenuActions({
 
       {/* 7. Duración */}
       <ActionRow 
-        icon={<Clock size={16} color={isTaskDurationDisabled(task) ? 'var(--text-tertiary)' : 'var(--accent-primary)'} />} 
+        icon={<Clock size={16} color={isTaskDurationDisabled(task) ? 'var(--ink-3)' : 'var(--accent)'} />} 
         label="Duración"
         sublabel={isTaskDurationDisabled(task) ? "Desactivada" : (typeof task.duration === 'number' && task.duration > 0 ? `${task.duration} min` : "Auto")}
-        trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+        trailing={<ChevronRight size={14} color="var(--ink-3)" />}
         onClick={() => setCurrentSubmenu('duration')} 
       />
 
@@ -938,14 +938,14 @@ function MenuActions({
           alignItems: 'center',
           justifyContent: 'space-between',
           width: '100%',
-          background: showMoreActions ? 'var(--bg-hover)' : 'transparent',
+          background: showMoreActions ? 'var(--hover)' : 'transparent',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <SlidersHorizontal size={16} />
           <span>{showMoreActions ? 'Menos opciones' : 'Más opciones...'}</span>
         </div>
-        <ChevronDown size={14} style={{ transform: showMoreActions ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: 'var(--text-tertiary)' }} />
+        <ChevronDown size={14} style={{ transform: showMoreActions ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: 'var(--ink-3)' }} />
       </button>
 
       {showMoreActions && (
@@ -969,9 +969,9 @@ function MenuActions({
                   gap: 5,
                   padding: '6px 8px',
                   borderRadius: 8,
-                  background: canMoveUp ? 'var(--bg-hover, rgba(0,0,0,0.06))' : 'transparent',
-                  color: canMoveUp ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                  border: '1px solid var(--border-subtle)',
+                  background: canMoveUp ? 'var(--hover)' : 'transparent',
+                  color: canMoveUp ? 'var(--ink)' : 'var(--ink-3)',
+                  border: '1px solid var(--hairline)',
                   fontSize: '0.80rem',
                   fontWeight: 600,
                   cursor: canMoveUp ? 'pointer' : 'default',
@@ -999,9 +999,9 @@ function MenuActions({
                   gap: 5,
                   padding: '6px 8px',
                   borderRadius: 8,
-                  background: canMoveDown ? 'var(--bg-hover, rgba(0,0,0,0.06))' : 'transparent',
-                  color: canMoveDown ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                  border: '1px solid var(--border-subtle)',
+                  background: canMoveDown ? 'var(--hover)' : 'transparent',
+                  color: canMoveDown ? 'var(--ink)' : 'var(--ink-3)',
+                  border: '1px solid var(--hairline)',
                   fontSize: '0.80rem',
                   fontWeight: 600,
                   cursor: canMoveDown ? 'pointer' : 'default',
@@ -1019,7 +1019,7 @@ function MenuActions({
           {/* Sangrar / Anular sangría de recordatorio */}
           {task.parentId ? (
             <ActionRow 
-              icon={<IndentDecrease size={16} color="var(--accent-primary)" />} 
+              icon={<IndentDecrease size={16} color="var(--accent)" />} 
               label="Anular sangría" 
               subtitle="Convertir en principal"
               onClick={() => { 
@@ -1029,7 +1029,7 @@ function MenuActions({
             />
           ) : previousTaskId ? (
             <ActionRow 
-              icon={<IndentIncrease size={16} color="var(--accent-primary)" />} 
+              icon={<IndentIncrease size={16} color="var(--accent)" />} 
               label="Sangrar recordatorio" 
               sublabel="Hacer subtarea"
               onClick={() => { 
@@ -1043,7 +1043,7 @@ function MenuActions({
           <ActionRow 
             icon={<FolderInput size={16} />} 
             label="Trasladar a lista..." 
-            trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+            trailing={<ChevronRight size={14} color="var(--ink-3)" />}
             onClick={() => setCurrentSubmenu('move_list')} 
           />
 
@@ -1051,7 +1051,7 @@ function MenuActions({
           <ActionRow 
             icon={<LayoutList size={16} />} 
             label="Trasladar a sección..." 
-            trailing={<ChevronRight size={14} color="var(--text-tertiary)" />}
+            trailing={<ChevronRight size={14} color="var(--ink-3)" />}
             onClick={() => setCurrentSubmenu('move_section')} 
           />
 
@@ -1086,7 +1086,7 @@ function MenuActions({
           {/* Modo Enfoque Zen (opcional) */}
           {onOpenZenMode && (
             <ActionRow 
-              icon={<Play size={16} color="var(--accent-primary)" fill="var(--accent-primary)" />} 
+              icon={<Play size={16} color="var(--accent)" fill="var(--accent)" />} 
               label="Modo Enfoque Zen" 
               onClick={() => { setContextMenuOpen(false); onOpenZenMode(task.id); }} 
             />
@@ -1094,7 +1094,7 @@ function MenuActions({
 
           {/* Integración Google Calendar */}
           <ActionRow 
-            icon={<Calendar size={16} color="var(--accent-primary)" />} 
+            icon={<Calendar size={16} color="var(--accent)" />} 
             label="Añadir a Google Calendar" 
             onClick={() => { 
               setContextMenuOpen(false); 
@@ -1143,7 +1143,7 @@ function SubmenuHeader({ title, onBack }: { title: string; onBack: () => void })
           gap: 4,
           background: 'transparent',
           border: 'none',
-          color: 'var(--accent-primary)',
+          color: 'var(--accent)',
           cursor: 'pointer',
           fontSize: '0.88rem',
           fontWeight: 600,
@@ -1153,7 +1153,7 @@ function SubmenuHeader({ title, onBack }: { title: string; onBack: () => void })
       >
         <ArrowLeft size={16} /> Volver
       </button>
-      <span style={{ flex: 1, textAlign: 'center', fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-secondary)', marginRight: 24 }}>
+      <span style={{ flex: 1, textAlign: 'center', fontSize: '0.86rem', fontWeight: 600, color: 'var(--ink-2)', marginRight: 24 }}>
         {title}
       </span>
     </div>
@@ -1199,7 +1199,7 @@ function ActionRow({
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
           {subtitle && (
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 1 }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 1 }}>
               {subtitle}
             </span>
           )}
@@ -1208,7 +1208,7 @@ function ActionRow({
       {(sublabel || trailing) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 'auto' }}>
           {sublabel && (
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
               {sublabel}
             </span>
           )}

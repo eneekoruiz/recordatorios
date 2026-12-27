@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
-import { MoreHorizontal, ChevronDown, Check, Plus, Play, SkipForward } from 'lucide-react';
+import { MoreHorizontal, ChevronDown, Check, Plus, Play } from 'lucide-react';
 import { DurationInfoCard } from '../../ui/DurationInfoCard';
 import { HapticService } from '../../../services/HapticService';
 import type { SectionMenuState } from './SectionContextMenu';
@@ -92,7 +92,6 @@ interface MainSectionHeaderProps {
   isMobile?: boolean;
   sectionMenu?: SectionMenuState;
   isPrevHeader?: boolean;
-  isFirstAfterPageHeader?: boolean;
   isRoutine?: boolean;
   hidePeriodContext?: boolean;
   referenceDate?: Date;
@@ -148,7 +147,6 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   isMobile,
   sectionMenu,
   isPrevHeader: _isPrevHeader = false,
-  isFirstAfterPageHeader = false,
   isRoutine: _isRoutine = false,
   hidePeriodContext,
   referenceDate,
@@ -491,7 +489,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
       aria-haspopup="menu"
       aria-expanded={isMenuOpenForThisSection}
     >
-      <MoreHorizontal size={17} color="currentColor" />
+      <MoreHorizontal size={19} aria-hidden="true" />
     </button>
   ) : null;
 
@@ -515,48 +513,12 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
         e.dataTransfer.setData('text/plain', data.sectionId);
         e.dataTransfer.effectAllowed = 'move';
       }}
-      style={{
-        ...itemStyle,
-        position: 'sticky',
-        // Las subsecciones se pegan justo debajo de la cabecera principal de su bloque, mida lo que
-        // mida (una línea, dos líneas…): con 56 px fijos quedaba un hueco por el que se leían las
-        // tareas de detrás, o la subsección se metía debajo y se cortaba.
-        top: data.depth === 0 ? 0 : 'var(--section-sticky-h, 56px)',
-        zIndex: isMenuOpenForThisSection ? 999992 : Math.max(10, 30 - data.depth),
-        borderBottom: data.depth === 0 ? '1px solid var(--border-subtle)' : 'none',
-        borderTop: 'none',
-        paddingLeft: `${16 + data.depth * 14}px`,
-        paddingRight: '16px',
-        minHeight: data.depth === 0 ? 52 : 44,
-        paddingTop: data.depth === 0 ? (isFirstAfterPageHeader ? 6 : 10) : 4,
-        paddingBottom: data.depth === 0 ? 8 : 4,
-        marginTop: 0,
-        marginBottom: 4,
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        outline: isDraggingOver ? `2px solid ${data.color}` : undefined,
-        background: isDraggingOver
-          ? `${data.color}14`
-          : isMenuOpenForThisSection
-          ? 'var(--bg-elevated, #ffffff)'
-          : isPressed
-          ? 'var(--bg-hover, rgba(0,0,0,0.04))'
-          : 'var(--bg-base, #ffffff)',
-        cursor: 'pointer',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        borderRadius: isMenuOpenForThisSection ? 10 : 0,
-        borderLeft: isMenuOpenForThisSection
-          ? `4px solid ${data.color || 'var(--accent-primary)'}`
-          : isPressed
-          ? '4px solid var(--border-subtle)'
-          : '4px solid transparent',
-        opacity: isDraggingTouchSection ? 0.35 : 1,
-        touchAction: isDraggingTouchSection ? 'none' : undefined,
-        transition: 'background 0.15s ease, border-color 0.15s ease, border-radius 0.15s ease, opacity 0.15s ease, margin-top 0.18s cubic-bezier(0.22,1,0.36,1), margin-bottom 0.18s cubic-bezier(0.22,1,0.36,1)'
-      }}
+      data-depth={data.depth === 0 ? 'top' : 'nested'}
+      data-over={isDraggingOver || undefined}
+      data-menu={isMenuOpenForThisSection || undefined}
+      data-pressed={isPressed || undefined}
+      data-dragging={isDraggingTouchSection || undefined}
+      style={{ ...itemStyle, zIndex: isMenuOpenForThisSection ? 999992 : Math.max(10, 30 - data.depth), ['--tint' as string]: data.color || 'var(--accent)', ['--depth' as string]: data.depth }}
       onClick={() => toggleCategory(data.category, !isExpanded)}
       onClickCapture={(e) => {
         if (didSectionLongPressRef.current) {
@@ -662,13 +624,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
       {/* El hueco y la línea de "top"/"bottom" los pinta el CSS (.group-header[data-section-drag-over])
           en polish.css, compartido con el arrastre táctil. Anidar no reordena (no hay hueco),
           así que aquí solo un anillo fino (nunca un recuadro relleno) con el color de la sección. */}
-      {sectionDragOverPos === 'inside' && (
-        <div style={{ position: 'absolute', inset: 3, borderRadius: 8, boxShadow: `inset 0 0 0 2px ${data.color || 'var(--accent-primary, #007aff)'}`, zIndex: 9999, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 16 }}>
-          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#fff', background: data.color || 'var(--accent-primary, #007aff)', padding: '2px 8px', borderRadius: 6, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }}>
-            Anidar como subsección
-          </span>
-        </div>
-      )}
+      {sectionDragOverPos === 'inside' && <div className="section-nest-mark"><span>Meter dentro</span></div>}
 
       {/* Cabecera en dos líneas como mucho:
           1) nombre ........................ número  ⌄
@@ -689,7 +645,6 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
               aria-label="Nombre de la sección"
               onClick={e => e.stopPropagation()}
               className="section-head-input"
-              style={{ borderBottomColor: data.color }}
             />
           ) : (
             <>
@@ -712,16 +667,12 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
                   </>
                 ) : humanizeInternalName(data.title)}
               </h3>
-              {/* Redundant Dia activo removed in favor of unified trainingDay status */}
-              
+              {headerCount > 0 && <span className="section-head-count" title={countTooltip}>{headerCount}</span>}
               {durationInline && <span className="section-head-meta section-head-inline section-duration">{durationNode}</span>}
               {subsectionMeta && (
                 <span className="section-head-meta section-head-inline section-duration">
                   {isSectionSkipped && (
-                    <span className="section-head-period is-skipped" title="Sección omitida en este período">
-                      <SkipForward size={11} strokeWidth={2.4} aria-hidden="true" style={{ color: '#FF9500' }} />
-                      <span style={{ color: '#FF9500' }}>Omitida</span>
-                    </span>
+                    <span className="section-head-period is-skipped" title="Sección omitida en este período">Omitida</span>
                   )}
                   {weeklyActivityBadge && (
                     <span className="section-head-weekly" title="Días activos esta semana">
@@ -763,17 +714,11 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
               }}
               aria-label={`Empezar ${data.title}`}
               title={`Empezar ${data.title}`}
-              style={{ ['--start-color' as string]: data.color || 'var(--accent-primary)' }}
             >
               <Play size={13} fill="currentColor" aria-hidden="true" />
             </button>
           )}
           {moreButton}
-          {headerCount > 0 && (
-            <span className="section-head-count" title={countTooltip}>
-              {headerCount}
-            </span>
-          )}
           <button
             type="button"
             className="section-collapse-chevron-btn section-head-chevron"
@@ -784,15 +729,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
             aria-label={isExpanded ? `Plegar ${data.title}` : `Desplegar ${data.title}`}
             aria-expanded={isExpanded}
           >
-            <ChevronDown
-              size={17}
-              strokeWidth={2.2}
-              color="currentColor"
-              style={{
-                transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)',
-                transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
-            />
+            <ChevronDown size={18} strokeWidth={2.3} aria-hidden="true" />
           </button>
         </div>
 
@@ -801,10 +738,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
           <div className="section-head-sub">
             <span className="section-head-meta section-duration">
               {isSectionSkipped ? (
-                <span className="section-head-period is-skipped" title="Sección omitida en este período">
-                  <SkipForward size={11} strokeWidth={2.4} aria-hidden="true" style={{ color: '#FF9500' }} />
-                  <span style={{ color: '#FF9500' }}>Omitida</span>
-                </span>
+                <span className="section-head-period is-skipped" title="Sección omitida en este período">Omitida</span>
               ) : periodText && (
                 <span
                   className={`section-head-period${periodContext?.isRolledOver ? ' is-done' : ''}`}
@@ -834,8 +768,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
                 className={`routine-chip-btn${isFullRoutine ? ' is-on' : ''}`}
                 aria-pressed={isFullRoutine}
                 aria-label={`Rutina completa: incluir ${includedScope}`}
-                style={{ ['--chip-color' as string]: data.color }}
-                onClick={(e) => {
+                  onClick={(e) => {
                   e.stopPropagation();
                   HapticService.selection();
                   toggleSectionRoutineMode?.(data.category, isFullRoutine ? 'only_section' : 'full_routine');
@@ -856,7 +789,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
         )}
       </div>
       {isCustomSection && dragOverSectionId === data.sectionId && (
-        <span style={{ fontSize: '0.8rem', color: data.color }}>Mover aquí</span>
+        <span className="section-drop-note">Mover aquí</span>
       )}
 
       {canShowDurationBreakdown && durSummary && durSummary.activeMinutes > 0 && (

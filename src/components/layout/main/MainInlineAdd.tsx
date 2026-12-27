@@ -108,8 +108,8 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
             flexDirection: 'column',
             padding: '10px 12px',
             borderRadius: 14,
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-subtle)',
+            background: 'var(--surface)',
+            border: '1px solid var(--hairline)',
             boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
             gap: 10
           }}
@@ -158,7 +158,7 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
                 border: 'none',
                 background: 'transparent',
                 outline: 'none',
-                color: 'var(--text-primary)',
+                color: 'var(--ink)',
                 padding: 0
               }}
             />
@@ -171,7 +171,7 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
             gap: 6, 
             flexWrap: 'wrap', 
             paddingTop: 6, 
-            borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.06))' 
+            borderTop: '1px solid var(--hairline)' 
           }}>
             <button
               type="button"
@@ -191,9 +191,9 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
                 borderRadius: 999,
                 fontSize: '0.74rem',
                 fontWeight: 600,
-                border: selectedDueDate ? '1px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
-                background: selectedDueDate ? 'rgba(0, 122, 255, 0.12)' : 'var(--bg-hover, rgba(0,0,0,0.03))',
-                color: selectedDueDate ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                border: selectedDueDate ? '1px solid var(--accent)' : '1px solid var(--hairline)',
+                background: selectedDueDate ? 'rgba(0, 122, 255, 0.12)' : 'var(--hover)',
+                color: selectedDueDate ? 'var(--accent)' : 'var(--ink-2)',
                 cursor: 'pointer'
               }}
             >
@@ -220,9 +220,9 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
                 borderRadius: 999,
                 fontSize: '0.74rem',
                 fontWeight: 600,
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-hover, rgba(0,0,0,0.03))',
-                color: 'var(--text-secondary)',
+                border: '1px solid var(--hairline)',
+                background: 'var(--hover)',
+                color: 'var(--ink-2)',
                 cursor: 'pointer'
               }}
             >
@@ -248,9 +248,9 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
                 borderRadius: 999,
                 fontSize: '0.74rem',
                 fontWeight: 600,
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-hover, rgba(0,0,0,0.03))',
-                color: 'var(--text-secondary)',
+                border: '1px solid var(--hairline)',
+                background: 'var(--hover)',
+                color: 'var(--ink-2)',
                 cursor: 'pointer'
               }}
             >
@@ -274,9 +274,9 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
                 borderRadius: 999,
                 fontSize: '0.74rem',
                 fontWeight: 600,
-                border: selectedPriority === 'high' ? '1px solid var(--accent-orange, #ff9500)' : '1px solid var(--border-subtle)',
-                background: selectedPriority === 'high' ? 'rgba(255, 149, 0, 0.15)' : 'var(--bg-hover, rgba(0,0,0,0.03))',
-                color: selectedPriority === 'high' ? 'var(--accent-orange, #ff9500)' : 'var(--text-secondary)',
+                border: selectedPriority === 'high' ? '1px solid var(--orange)' : '1px solid var(--hairline)',
+                background: selectedPriority === 'high' ? 'rgba(255, 149, 0, 0.15)' : 'var(--hover)',
+                color: selectedPriority === 'high' ? 'var(--orange)' : 'var(--ink-2)',
                 cursor: 'pointer'
               }}
             >
@@ -289,7 +289,7 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
               const groceryCat = getGroceryCategory(inlineTitle);
               if (groceryCat && (currentView.includes('compra') || currentView === 'list_compras')) {
                 return (
-                  <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: 'var(--accent-primary)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                     <Sparkles size={11} />
                     <span>{groceryCat}</span>
                   </span>
@@ -313,7 +313,7 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
             padding: '8px 12px',
             borderRadius: 12,
             cursor: 'pointer',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ink-3)',
             fontSize: '0.95rem',
             background: 'transparent',
             transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, fill 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease'
@@ -321,11 +321,11 @@ export const MainInlineAdd: React.FC<MainInlineAddProps> = ({
         >
           <div style={{
             width: 22, height: 22, borderRadius: '50%',
-            border: '1.5px dashed var(--border-color)',
+            border: '1.5px dashed var(--hairline)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0
           }}>
-            <Plus size={13} color="var(--text-tertiary)" />
+            <Plus size={13} color="var(--ink-3)" />
           </div>
           <span style={{ fontWeight: 500 }}>Nuevo recordatorio</span>
         </div>

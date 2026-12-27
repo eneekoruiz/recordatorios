@@ -116,18 +116,18 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
               maxWidth: 480,
               maxHeight: isMobile ? '90vh' : '86vh',
               overflowY: 'auto',
-              background: 'var(--bg-material, rgba(255, 255, 255, 0.92))',
+              background: 'var(--glass)',
               backdropFilter: 'blur(40px) saturate(190%)',
               WebkitBackdropFilter: 'blur(40px) saturate(190%)',
               borderRadius: isMobile ? '24px 24px 0 0' : 24,
-              border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.1))',
+              border: '1px solid var(--hairline)',
               boxShadow: '0 24px 60px rgba(0, 0, 0, 0.22), 0 8px 24px rgba(0, 0, 0, 0.1)',
               padding: isMobile ? '20px 18px 28px 18px' : '24px 24px 26px 24px',
               display: 'flex',
               flexDirection: 'column',
               gap: 18,
               boxSizing: 'border-box',
-              color: 'var(--text-primary)',
+              color: 'var(--ink)',
             }} ref={sheetRef}
           >
             {/* Header con icono, título y botón cerrar estilo Apple */}
@@ -164,7 +164,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                     style={{
                       margin: '2px 0 0 0',
                       fontSize: '0.80rem',
-                      color: 'var(--text-secondary)',
+                      color: 'var(--ink-2)',
                       fontWeight: 500,
                     }}
                   >
@@ -187,8 +187,8 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                   height: 28,
                   borderRadius: '50%',
                   border: 'none',
-                  background: 'var(--border-subtle, rgba(0, 0, 0, 0.08))',
-                  color: 'var(--text-secondary)',
+                  background: 'var(--hairline)',
+                  color: 'var(--ink-2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -233,7 +233,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                   style={{
                     fontSize: '0.84rem',
                     fontWeight: 650,
-                    color: 'var(--text-secondary)',
+                    color: 'var(--ink-2)',
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
@@ -247,7 +247,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                   width: '100%',
                   height: 6,
                   borderRadius: 999,
-                  background: 'var(--separator, rgba(60, 60, 67, 0.12))',
+                  background: 'var(--hairline)',
                   overflow: 'hidden',
                 }}
               >
@@ -267,7 +267,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                   style={{
                     fontSize: '0.90rem',
                     fontWeight: 700,
-                    color: status.isAllDone ? '#34c759' : 'var(--text-primary)',
+                    color: status.isAllDone ? '#34c759' : 'var(--ink)',
                     letterSpacing: '-0.01em',
                   }}
                 >
@@ -276,7 +276,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                 <div
                   style={{
                     fontSize: '0.80rem',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--ink-2)',
                     marginTop: 3,
                     lineHeight: 1.35,
                   }}
@@ -292,7 +292,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                 style={{
                   fontSize: '0.74rem',
                   fontWeight: 700,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ink-3)',
                   paddingLeft: 2,
                 }}
               >
@@ -304,8 +304,8 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                 style={{
                   borderRadius: 14,
                   padding: '12px 14px',
-                  background: 'var(--card-bg, rgba(255, 255, 255, 0.6))',
-                  border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--hairline)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 8,
@@ -332,7 +332,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                       padding: '2px 8px',
                       borderRadius: 999,
                       background: status.isOwnDone ? 'rgba(52, 199, 89, 0.15)' : 'rgba(0, 0, 0, 0.06)',
-                      color: status.isOwnDone ? '#34c759' : 'var(--text-secondary)',
+                      color: status.isOwnDone ? '#34c759' : 'var(--ink-2)',
                     }}
                   >
                     {status.isOwnDone ? 'Al día ✓' : `${status.ownCompleted}/${status.ownTotal}`}
@@ -344,7 +344,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                     width: '100%',
                     height: 4,
                     borderRadius: 999,
-                    background: 'var(--separator, rgba(60, 60, 67, 0.12))',
+                    background: 'var(--hairline)',
                     overflow: 'hidden',
                   }}
                 >
@@ -372,8 +372,8 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                       style={{
                         borderRadius: 14,
                         padding: '12px 14px',
-                        background: 'var(--card-bg, rgba(255, 255, 255, 0.6))',
-                        border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--hairline)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 8,
@@ -400,7 +400,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                             padding: '2px 8px',
                             borderRadius: 999,
                             background: item.isDone ? 'rgba(52, 199, 89, 0.15)' : 'rgba(0, 0, 0, 0.06)',
-                            color: item.isDone ? '#34c759' : 'var(--text-secondary)',
+                            color: item.isDone ? '#34c759' : 'var(--ink-2)',
                           }}
                         >
                           {item.isDone ? 'Al día ✓' : `${item.completed}/${item.total} (${item.pending} ${item.pending === 1 ? 'pendiente' : 'pendientes'})`}
@@ -412,7 +412,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
                           width: '100%',
                           height: 4,
                           borderRadius: 999,
-                          background: 'var(--separator, rgba(60, 60, 67, 0.12))',
+                          background: 'var(--hairline)',
                           overflow: 'hidden',
                         }}
                       >
@@ -436,7 +436,7 @@ export const RoutineDiagnosticModal: React.FC<RoutineDiagnosticModalProps> = ({
             <div
               style={{
                 fontSize: '0.76rem',
-                color: 'var(--text-tertiary)',
+                color: 'var(--ink-3)',
                 lineHeight: 1.4,
                 padding: '0 4px',
               }}

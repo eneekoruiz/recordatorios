@@ -78,10 +78,10 @@ export const BodyEvolution: React.FC = () => {
       {chart ? (
         <div className="body-chart">
           <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-label={`${field.label}: de ${say(chart.points[0].value)} a ${say(chart.points[chart.points.length - 1].value)} ${field.unit}`}>
-            <path d={chart.line} fill="none" stroke="var(--accent-primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={chart.line} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             {chart.points.map((p, i) => (
               <g key={i}>
-                <circle cx={p.x} cy={p.y} r="4.5" fill="var(--bg-elevated)" stroke="var(--accent-primary)" strokeWidth="2.5" />
+                <circle cx={p.x} cy={p.y} r="4.5" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2.5" />
                 {p.labelled && <text className="is-value" x={p.x} y={p.y - 12} textAnchor="middle">{say(p.value)}</text>}
                 {p.labelled && <text x={p.x} y={CHART.height - 8} textAnchor="middle">{p.day}</text>}
               </g>

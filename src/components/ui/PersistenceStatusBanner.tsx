@@ -106,17 +106,17 @@ export function PersistenceStatusBanner() {
         gap: 12,
         padding: '14px 18px',
         borderRadius: 18,
-        color: 'var(--text-primary, #1c1c1e)',
-        background: 'var(--bg-surface-glass, rgba(255, 255, 255, 0.85))',
+        color: 'var(--ink)',
+        background: 'var(--glass)',
         backdropFilter: 'blur(30px) saturate(180%)',
         WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-        border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+        border: '1px solid var(--hairline)',
         boxShadow: '0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04)',
         fontSize: '0.9rem',
         fontWeight: 500
       }}
     >
-      <span style={{ flex: '1 1 240px', lineHeight: 1.4, textWrap: 'pretty', color: 'var(--accent-red, #ff3b30)', fontWeight: 600 }}>{message}</span>
+      <span style={{ flex: '1 1 240px', lineHeight: 1.4, textWrap: 'pretty', color: 'var(--red)', fontWeight: 600 }}>{message}</span>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, maxWidth: '100%' }}>
         {recovery && (
           <>
@@ -132,8 +132,8 @@ export function PersistenceStatusBanner() {
                 borderRadius: 14,
                 padding: '10px 14px',
                 minHeight: 44,
-                color: 'var(--text-primary, #1c1c1e)',
-                background: 'var(--bg-secondary, rgba(0,0,0,0.05))',
+                color: 'var(--ink)',
+                background: 'var(--fill)',
                 fontWeight: 650,
                 cursor: restoring ? 'wait' : 'pointer',
                 fontSize: '0.85rem',
@@ -155,7 +155,7 @@ export function PersistenceStatusBanner() {
                 borderRadius: 14,
                 padding: '10px 14px',
                 minHeight: 44,
-                color: 'var(--accent-primary, #007aff)',
+                color: 'var(--accent)',
                 background: 'rgba(0, 122, 255, 0.12)',
                 fontWeight: 650,
                 cursor: 'pointer',
@@ -179,7 +179,7 @@ export function PersistenceStatusBanner() {
               borderRadius: 14,
               padding: '10px 14px',
               minHeight: 44,
-              color: 'var(--accent-primary, #007aff)',
+              color: 'var(--accent)',
               background: 'rgba(0, 122, 255, 0.12)',
               fontWeight: 650,
               cursor: retrying ? 'wait' : 'pointer',
@@ -198,7 +198,7 @@ export function PersistenceStatusBanner() {
           style={{
             border: 0,
             background: 'transparent',
-            color: 'var(--text-tertiary, #c7c7cc)',
+            color: 'var(--ink-3)',
             cursor: 'pointer',
             padding: 12,
             minWidth: 44,

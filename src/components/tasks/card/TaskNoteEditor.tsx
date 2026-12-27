@@ -10,7 +10,6 @@ interface TaskNoteEditorProps {
   setEditNote: (v: string) => void;
   handleNoteSubmit: () => void;
   startEditingNote: () => void;
-  isHovered: boolean;
   isEffectivelyDone: boolean;
   lists?: CustomList[];
   onNavigateView?: (viewId: string) => void;
@@ -24,7 +23,6 @@ export const TaskNoteEditor: React.FC<TaskNoteEditorProps> = ({
   setEditNote,
   handleNoteSubmit,
   startEditingNote,
-  isHovered,
   isEffectivelyDone,
   lists,
   onNavigateView
@@ -34,7 +32,7 @@ export const TaskNoteEditor: React.FC<TaskNoteEditorProps> = ({
   }
 
   return (
-    <div style={{ marginTop: 2 }}>
+    <div className="task-note">
       {isEditingNote ? (
         <textarea
           className="task-note-textarea"
@@ -49,7 +47,7 @@ export const TaskNoteEditor: React.FC<TaskNoteEditorProps> = ({
           }}
           value={editNote}
           autoFocus
-          placeholder="Añadir nota..."
+          placeholder="Añadir nota"
           onChange={e => {
             setEditNote(e.target.value);
             e.target.style.height = 'auto';
@@ -71,45 +69,11 @@ export const TaskNoteEditor: React.FC<TaskNoteEditorProps> = ({
             e.target.value = '';
             e.target.value = val;
           }}
-          style={{
-            fontSize: '0.84rem',
-            lineHeight: '1.35',
-            width: '100%',
-            border: 'none',
-            background: 'transparent',
-            outline: 'none',
-            boxShadow: 'none',
-            WebkitBoxShadow: 'none',
-            color: 'var(--text-secondary)',
-            padding: 0,
-            margin: 0,
-            resize: 'none',
-            minHeight: 18,
-            fontFamily: 'inherit',
-            display: 'block'
-          }}
         />
       ) : (
         <span
           className="task-note-preview"
           onClick={(e) => { e.stopPropagation(); startEditingNote(); }}
-          style={{
-            fontSize: '0.84rem',
-            lineHeight: '1.35',
-            color: task.description ? 'var(--text-secondary)' : 'var(--text-tertiary)',
-            opacity: task.description ? 1 : (isHovered || isEditingTitle ? 0.8 : 0.4),
-            wordBreak: 'break-word',
-            cursor: 'text',
-            display: 'block',
-            minHeight: (task.description || !isEffectivelyDone) ? 18 : 0,
-            padding: 0,
-            margin: 0,
-            outline: 'none',
-            border: 'none',
-            boxShadow: 'none',
-            WebkitBoxShadow: 'none',
-            boxSizing: 'border-box'
-          }}
         >
           {task.description ? (
             task.description.split(/(https?:\/\/[^\s]+|app:\/\/[^\s]+)/g).map((part, i) => {
@@ -127,21 +91,7 @@ export const TaskNoteEditor: React.FC<TaskNoteEditorProps> = ({
                       e.stopPropagation();
                       onNavigateView?.(`list_${targetListId}`);
                     }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '2px 8px',
-                      borderRadius: 6,
-                      background: 'rgba(0, 122, 255, 0.12)',
-                      color: 'var(--accent-primary)',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontWeight: 600,
-                      fontSize: '0.8rem',
-                      margin: '2px 4px 2px 0',
-                      verticalAlign: 'middle'
-                    }}
+                    className="task-note-link"
                   >
                     <LayoutList size={12} />
                     <span>Abrir lista {targetList?.name || targetListId}</span>
@@ -153,14 +103,14 @@ export const TaskNoteEditor: React.FC<TaskNoteEditorProps> = ({
               }
               if (part.match(/^https?:\/\//)) {
                 return (
-                  <a key={i} href={part} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                  <a key={i} href={part} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                     {part}
                   </a>
                 );
               }
               return part;
             })
-          ) : (!isEffectivelyDone ? 'Añadir nota...' : '')}
+          ) : (!isEffectivelyDone ? 'Añadir nota' : '')}
         </span>
       )}
     </div>

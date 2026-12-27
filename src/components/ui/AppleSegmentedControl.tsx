@@ -65,13 +65,13 @@ export function AppleSegmentedControl<T extends string = string>({
       style={{
         display: fullWidth ? 'flex' : 'inline-flex',
         alignItems: 'center',
-        background: 'var(--bg-segmented, var(--bg-hover, rgba(120, 120, 128, 0.12)))',
+        background: 'var(--fill)',
         borderRadius: 999,
         padding: 3,
         position: 'relative',
         userSelect: 'none',
         WebkitUserSelect: 'none',
-        border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.06))',
+        border: '1px solid var(--hairline)',
         boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.04)',
         width: fullWidth ? '100%' : 'auto',
         ...style
@@ -95,8 +95,8 @@ export function AppleSegmentedControl<T extends string = string>({
               border: 'none',
               background: 'transparent',
               color: isSelected
-                ? 'var(--text-primary, #000000)'
-                : 'var(--text-secondary, rgba(60, 60, 67, 0.6))',
+                ? 'var(--ink)'
+                : 'var(--ink-2)',
               fontWeight: isSelected ? 600 : 500,
               fontSize: fontSizes[size],
               letterSpacing: '-0.01em',
@@ -118,10 +118,10 @@ export function AppleSegmentedControl<T extends string = string>({
                   position: 'absolute',
                   inset: 0,
                   borderRadius: 999,
-                  background: 'var(--bg-elevated, #ffffff)',
+                  background: 'var(--surface)',
                   boxShadow:
                     '0 2px 8px rgba(0, 0, 0, 0.12), 0 0.5px 2px rgba(0, 0, 0, 0.06)',
-                  border: '0.5px solid var(--border-subtle, rgba(0, 0, 0, 0.04))',
+                  border: '0.5px solid var(--hairline)',
                   zIndex: -1
                 }}
                 transition={{
@@ -146,11 +146,11 @@ export function AppleSegmentedControl<T extends string = string>({
                   padding: '1px 6px',
                   borderRadius: 999,
                   background: isSelected
-                    ? 'var(--bg-hover, rgba(0, 0, 0, 0.06))'
-                    : 'var(--bg-surface, rgba(0, 0, 0, 0.04))',
+                    ? 'var(--hover)'
+                    : 'var(--surface)',
                   color: isSelected
-                    ? 'var(--accent-primary, #007aff)'
-                    : 'var(--text-tertiary)',
+                    ? 'var(--accent)'
+                    : 'var(--ink-3)',
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >

@@ -1,0 +1,140 @@
+/* Todo lo que decide el aspecto de la app, en un solo sitio.
+   Tres superficies (lienzo, tarjeta, relleno), tres tintas (ink, ink-2, ink-3) y un color de acento.
+   Cada lista pone el suyo en --tint: de ahí salen su cabecera, sus casillas y sus botones. */
+:root {
+  color-scheme: light;
+
+  /* Superficies */
+  --canvas: #f2f2f7;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --glass: rgba(255, 255, 255, 0.78);
+  --fill: rgba(118, 118, 128, 0.1);
+  --fill-strong: rgba(118, 118, 128, 0.18);
+  --hover: rgba(20, 20, 30, 0.045);
+  --scrim: rgba(12, 14, 22, 0.28);
+
+  /* Tinta: las tres pasan AA sobre el lienzo y sobre la tarjeta */
+  --ink: #101014;
+  --ink-2: #5a5a62;
+  --ink-3: #6c6c74;
+  --on-accent: #ffffff;
+
+  /* Líneas */
+  --hairline: rgba(60, 60, 67, 0.13);
+  --line-strong: rgba(60, 60, 67, 0.3);
+  --ring: rgba(60, 60, 67, 0.38);
+
+  /* Color */
+  --accent: #0a66e0;
+  --accent-fill: #0a66e0;
+  --accent-soft: rgba(10, 102, 224, 0.11);
+  --focus: rgba(10, 102, 224, 0.5);
+  --tint: var(--accent);
+  --red: #d01020;
+  --green: #1f7f38;
+  --orange: #bb4c00;
+  --purple: #9a3fc9;
+  --indigo: #4f4dcb;
+  --yellow: #ffcc00;
+  --amber-bg: #b85d00;
+  --amber-ink: #9a4d00;
+  --smart-all-color: #48484a;
+
+  /* Letra */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Inter', 'Segoe UI Variable Text', system-ui, sans-serif;
+  /* Títulos y cifras grandes: la redondeada del sistema donde la hay (como en Recordatorios de Apple). */
+  --font-display: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', 'Inter', 'Segoe UI Variable Display', system-ui, sans-serif;
+  --type-large-title: 2rem;
+  --type-title2: 1.375rem;
+  --type-title3: 1.25rem;
+  --type-headline: 1.0625rem;
+  --type-body: 1.0625rem;
+  --type-subhead: 0.9375rem;
+  --type-footnote: 0.8438rem;
+  --type-caption: 0.75rem;
+  --task-title-size: var(--type-body);
+  --task-title-lh: 1.4375rem;
+
+  /* Espacio y forma */
+  --space-2: 0.125rem;
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-20: 1.25rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+  --gutter: 16px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+  --content-max-width: 760px;
+  --sidebar-width: 336px;
+
+  /* Profundidad: solo flota lo que flota (barras, menús, hojas) */
+  --shadow-sm: 0 1px 2px rgba(20, 24, 38, 0.05);
+  --shadow-md: 0 0 0 0.5px rgba(20, 24, 38, 0.07), 0 10px 30px -10px rgba(20, 24, 38, 0.24);
+  --shadow-lg: 0 0 0 0.5px rgba(20, 24, 38, 0.08), 0 24px 60px -16px rgba(20, 24, 38, 0.32);
+  --blur: blur(24px) saturate(170%);
+
+  /* Movimiento */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --press: 140ms;
+  --state: 200ms;
+}
+
+[data-theme='dark'], html.dark, body.dark {
+  color-scheme: dark;
+
+  --canvas: #000000;
+  --surface: #1c1c1e;
+  --surface-raised: #2a2a2d;
+  --glass: rgba(44, 44, 47, 0.78);
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill-strong: rgba(120, 120, 128, 0.36);
+  --hover: rgba(255, 255, 255, 0.06);
+  --scrim: rgba(0, 0, 0, 0.56);
+
+  --ink: #f5f5f7;
+  --ink-2: #b0b0b6;
+  --ink-3: #9a9aa1;
+
+  --hairline: rgba(235, 235, 245, 0.12);
+  --line-strong: rgba(235, 235, 245, 0.28);
+  --ring: rgba(235, 235, 245, 0.36);
+
+  --accent: #4aa3ff;
+  --accent-fill: #0a6fe8;
+  --accent-soft: rgba(74, 163, 255, 0.18);
+  --focus: rgba(74, 163, 255, 0.6);
+  --red: #ff6b61;
+  --green: #30d158;
+  --orange: #ff9f0a;
+  --purple: #cb7bf5;
+  --indigo: #9b99ff;
+  --yellow: #ffd60a;
+  --amber-bg: #f59e0b;
+  --amber-ink: #ffb340;
+  --smart-all-color: #a1a1a6;
+
+  --shadow-sm: none;
+  --shadow-md: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 12px 32px -10px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 28px 64px -16px rgba(0, 0, 0, 0.85);
+}
+
+/* En pantallas con ratón la letra de las filas baja un punto: se lee igual y cabe más. */
+@media (min-width: 1024px) and (pointer: fine) {
+  :root {
+    --type-body: 1rem;
+    --type-headline: 1rem;
+    --type-subhead: 0.9063rem;
+    --type-footnote: 0.8125rem;
+    --task-title-lh: 1.375rem;
+    --type-large-title: 2.125rem;
+    --gutter: 24px;
+  }
+}

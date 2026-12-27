@@ -139,7 +139,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
   return (
     <div style={{ padding: '0 16px', marginBottom: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingLeft: 2 }}>
-        <span className="section-header" style={{ margin: 0, padding: 0, fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-tertiary)', letterSpacing: '-0.01em' }}>Ancladas</span>
+        <span className="section-header" style={{ margin: 0, padding: 0, fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink-3)', letterSpacing: '-0.01em' }}>Ancladas</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* Pinned Smart Lists */}
@@ -218,11 +218,11 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                 padding: '10px 14px',
                 borderRadius: 14,
                 background: isActive 
-                  ? `color-mix(in srgb, ${smartItem.color} 16%, var(--bg-elevated))` 
-                  : `color-mix(in srgb, ${smartItem.color} 7%, var(--bg-elevated))`,
+                  ? `color-mix(in srgb, ${smartItem.color} 16%, var(--surface))` 
+                  : `color-mix(in srgb, ${smartItem.color} 7%, var(--surface))`,
                 border: isActive 
                   ? `1.5px solid ${smartItem.color}` 
-                  : `1px solid color-mix(in srgb, ${smartItem.color} 16%, var(--border-subtle))`,
+                  : `1px solid color-mix(in srgb, ${smartItem.color} 16%, var(--hairline))`,
                 cursor: 'pointer',
                 boxShadow: isActive ? `0 4px 14px color-mix(in srgb, ${smartItem.color} 22%, transparent)` : '0 1px 3px rgba(0, 0, 0, 0.04)',
                 transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, fill 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease'
@@ -239,7 +239,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
               </div>
               <span style={{
                 flex: 1, fontWeight: 600, fontSize: '0.98rem',
-                color: isActive ? 'var(--accent-primary)' : 'var(--text-primary)',
+                color: isActive ? 'var(--accent)' : 'var(--ink)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
               }}>
                 {smartItem.name}
@@ -248,8 +248,8 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
               {!isEditMode && !SMART_LISTS_WITHOUT_COUNT.has(smartId) && (
                 <span style={{
                   fontSize: '0.9rem', fontWeight: 600,
-                  color: 'var(--text-tertiary)',
-                  background: 'var(--bg-hover)',
+                  color: 'var(--ink-3)',
+                  background: 'var(--hover)',
                   padding: '2px 8px', borderRadius: 999,
                   fontVariantNumeric: 'tabular-nums'
                 }}>
@@ -264,7 +264,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     e.stopPropagation();
                     togglePinSmartList(smartId);
                   }}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: 'var(--accent-orange)' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: 'var(--orange)' }}
                   title="Desanclar de esta sección"
                 >
                   <PinOff size={16} />
@@ -338,11 +338,11 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                 padding: '10px 14px',
                 borderRadius: 14,
                 background: isActive 
-                  ? 'color-mix(in srgb, var(--accent-primary) 8%, var(--bg-elevated))' 
-                  : 'var(--bg-elevated)',
+                  ? 'color-mix(in srgb, var(--accent) 8%, var(--surface))' 
+                  : 'var(--surface)',
                 border: isActive 
-                  ? '1.5px solid var(--accent-primary)' 
-                  : '1px solid var(--border-subtle)',
+                  ? '1.5px solid var(--accent)' 
+                  : '1px solid var(--hairline)',
                 cursor: 'pointer',
                 boxShadow: isActive ? '0 4px 14px rgba(0, 122, 255, 0.16)' : '0 1px 3px rgba(0, 0, 0, 0.04)',
                 transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, fill 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease'
@@ -360,7 +360,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'hidden' }}>
                 <span style={{
                   fontWeight: isActive ? 650 : 500, fontSize: '0.94rem',
-                  color: isActive ? 'var(--accent-primary)' : 'var(--text-primary)',
+                  color: isActive ? 'var(--accent)' : 'var(--ink)',
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   flex: 1
                 }}>
@@ -375,8 +375,8 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     style={{
                       fontSize: '0.72rem',
                       fontWeight: 650,
-                      color: 'var(--text-secondary)',
-                      background: 'var(--bg-hover, rgba(0, 0, 0, 0.05))',
+                      color: 'var(--ink-2)',
+                      background: 'var(--hover)',
                       padding: '1px 5px',
                       borderRadius: 4,
                       fontVariantNumeric: 'tabular-nums'
@@ -387,8 +387,8 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                 )}
                 <span style={{
                   fontSize: '0.9rem', fontWeight: 600,
-                  color: 'var(--text-tertiary)',
-                  background: 'var(--bg-hover)',
+                  color: 'var(--ink-3)',
+                  background: 'var(--hover)',
                   padding: '2px 8px', borderRadius: 999
                 }}>
                   {count}
@@ -429,12 +429,12 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                 left: Math.max(16, Math.min(activeMenu.coords?.x ?? 50, window.innerWidth - 240)),
                 zIndex: 999999,
                 width: 230,
-                background: 'var(--bg-material, rgba(30, 30, 32, 0.96))',
+                background: 'var(--glass)',
                 backdropFilter: 'blur(35px) saturate(190%)',
                 WebkitBackdropFilter: 'blur(35px) saturate(190%)',
                 borderRadius: 14,
                 boxShadow: '0 14px 40px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.08)',
-                border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+                border: '1px solid var(--hairline)',
                 padding: 6,
                 display: 'flex',
                 flexDirection: 'column',
@@ -442,7 +442,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ padding: '6px 10px 4px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-tertiary)', borderBottom: '1px solid var(--border-subtle)', marginBottom: 4 }}>
+              <div style={{ padding: '6px 10px 4px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--ink-3)', borderBottom: '1px solid var(--hairline)', marginBottom: 4 }}>
                 {activeMenu.name}
               </div>
 
@@ -458,7 +458,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px' }}
                   >
-                    <PinOff size={15} color="var(--accent-orange, #ff9500)" />
+                    <PinOff size={15} color="var(--orange)" />
                     <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Desanclar</span>
                   </button>
                   <button
@@ -471,7 +471,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px' }}
                   >
-                    <EyeOff size={15} color="var(--text-secondary)" />
+                    <EyeOff size={15} color="var(--ink-2)" />
                     <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Ocultar lista</span>
                   </button>
                 </>
@@ -487,7 +487,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px' }}
                   >
-                    <PinOff size={15} color="var(--accent-orange, #ff9500)" />
+                    <PinOff size={15} color="var(--orange)" />
                     <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Desanclar</span>
                   </button>
                   {onOpenListConfig && (
@@ -501,7 +501,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                       }}
                       style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px' }}
                     >
-                      <SlidersHorizontal size={15} color="var(--accent-primary, #007aff)" />
+                      <SlidersHorizontal size={15} color="var(--accent)" />
                       <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Configuración y filtros</span>
                     </button>
                   )}
@@ -515,10 +515,10 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                     }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px' }}
                   >
-                    <Copy size={15} color="var(--accent-blue, #007aff)" />
+                    <Copy size={15} color="var(--accent)" />
                     <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Duplicar lista</span>
                   </button>
-                  <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
+                  <div className="ios-dropdown-divider" style={{ height: 1, background: 'var(--hairline)', margin: '4px 0' }} />
                   <button
                     type="button"
                     className="ios-dropdown-item danger"
@@ -527,7 +527,7 @@ export const PinnedListsSection: React.FC<PinnedListsSectionProps> = ({
                       deleteList(activeMenu.id);
                       setActiveMenu(null);
                     }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px', color: 'var(--accent-red, #ff3b30)' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 36, padding: '6px 10px', color: 'var(--red)' }}
                   >
                     <Trash2 size={15} />
                     <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Eliminar lista</span>

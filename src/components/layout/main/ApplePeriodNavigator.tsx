@@ -220,14 +220,14 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
           gap: 5,
           padding: '2px 8px',
           borderRadius: 999,
-          background: 'var(--bg-material, rgba(255, 255, 255, 0.75))',
+          background: 'var(--glass)',
           backdropFilter: 'blur(20px) saturate(180%)',
           WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-          border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.1))',
+          border: '1px solid var(--hairline)',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
           fontSize: isMobile ? '0.74rem' : '0.78rem',
           fontWeight: 600,
-          color: 'var(--text-secondary)',
+          color: 'var(--ink-2)',
           letterSpacing: '-0.01em',
           userSelect: 'none',
           flexShrink: 0,
@@ -257,10 +257,10 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
           gap: 2,
           padding: fullWidth ? '3px 6px' : '2px 4px',
           borderRadius: 999,
-          background: 'var(--bg-material, rgba(255, 255, 255, 0.75))',
+          background: 'var(--glass)',
           backdropFilter: 'blur(20px) saturate(180%)',
           WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-          border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.1))',
+          border: '1px solid var(--hairline)',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.03)',
           transition: 'background-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), color 0.2s cubic-bezier(0.25, 1, 0.5, 1), fill 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1), transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
           userSelect: 'none',
@@ -284,7 +284,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
             borderRadius: '50%',
             border: 'none',
             background: 'transparent',
-            color: 'var(--text-secondary)',
+            color: 'var(--ink-2)',
             cursor: 'pointer',
             padding: 0,
             flexShrink: 0,
@@ -313,7 +313,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
             borderRadius: 999,
             border: 'none',
             background: isRealTime ? 'transparent' : `color-mix(in srgb, ${viewColor} 12%, transparent)`,
-            color: isRealTime ? 'var(--text-primary)' : viewColor,
+            color: isRealTime ? 'var(--ink)' : viewColor,
             cursor: 'pointer',
             fontSize: isMobile ? '0.74rem' : '0.78rem',
             fontWeight: 600,
@@ -374,7 +374,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
             borderRadius: '50%',
             border: 'none',
             background: 'transparent',
-            color: 'var(--text-secondary)',
+            color: 'var(--ink-2)',
             cursor: 'pointer',
             padding: 0,
             transition: 'background 0.15s ease, color 0.15s ease'
@@ -444,11 +444,11 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                   left: popoverCoords.left,
                   zIndex: 999995,
                   width: Math.min(340, window.innerWidth - 24),
-                  background: 'var(--glass-fill, var(--bg-material, rgba(255, 255, 255, 0.84)))',
+                  background: 'var(--glass)',
                   backdropFilter: 'blur(40px) saturate(190%)',
                   WebkitBackdropFilter: 'blur(40px) saturate(190%)',
                   borderRadius: 24,
-                  border: '1px solid var(--glass-stroke, var(--border-subtle))',
+                  border: '1px solid var(--hairline)',
                   boxShadow: '0 16px 40px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08)',
                   padding: 14,
                   display: 'flex',
@@ -462,7 +462,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                   <div
                     style={{
                       display: 'flex',
-                      background: 'var(--bg-surface, rgba(0,0,0,0.06))',
+                      background: 'var(--surface)',
                       padding: 2,
                       borderRadius: 10,
                       flex: 1
@@ -485,8 +485,8 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                             padding: '4px 6px',
                             border: 'none',
                             borderRadius: 8,
-                            background: isSelected ? 'var(--bg-elevated, #ffffff)' : 'transparent',
-                            color: isSelected ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                            background: isSelected ? 'var(--surface)' : 'transparent',
+                            color: isSelected ? 'var(--ink)' : 'var(--ink-3)',
                             boxShadow: isSelected ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
                             fontSize: '0.74rem',
                             fontWeight: isSelected ? 650 : 500,
@@ -508,8 +508,8 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                       height: 26,
                       borderRadius: '50%',
                       border: 'none',
-                      background: 'var(--bg-surface, rgba(0,0,0,0.06))',
-                      color: 'var(--text-secondary)',
+                      background: 'var(--surface)',
+                      color: 'var(--ink-2)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -527,7 +527,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                 {effGranularity === 'year' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 650, color: 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 650, color: 'var(--ink-2)' }}>
                         Seleccionar Año
                       </span>
                       <span style={{ fontSize: '0.74rem', color: viewColor, fontWeight: 600 }}>
@@ -553,9 +553,9 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                             style={{
                               padding: '8px 4px',
                               borderRadius: 10,
-                              border: isCurrentYear ? `1.5px solid ${viewColor}` : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                              background: isCurrentYear ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--bg-surface, rgba(0,0,0,0.02))',
-                              color: isCurrentYear ? viewColor : 'var(--text-primary)',
+                              border: isCurrentYear ? `1.5px solid ${viewColor}` : '1px solid var(--hairline)',
+                              background: isCurrentYear ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--surface)',
+                              color: isCurrentYear ? viewColor : 'var(--ink)',
                               fontSize: '0.86rem',
                               fontWeight: isCurrentYear ? 700 : 500,
                               cursor: 'pointer',
@@ -591,11 +591,11 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                           next.setFullYear(next.getFullYear() - 1);
                           setTemporalDate(next);
                         }}
-                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-secondary)' }}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--ink-2)' }}
                       >
                         <ChevronLeft size={16} />
                       </button>
-                      <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink)' }}>
                         {activeDate.getFullYear()}
                       </span>
                       <button
@@ -605,7 +605,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                           next.setFullYear(next.getFullYear() + 1);
                           setTemporalDate(next);
                         }}
-                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-secondary)' }}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--ink-2)' }}
                       >
                         <ChevronRight size={16} />
                       </button>
@@ -630,9 +630,9 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                             style={{
                               padding: '8px 2px',
                               borderRadius: 10,
-                              border: isSelectedMonth ? `1.5px solid ${viewColor}` : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                              background: isSelectedMonth ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--bg-surface, rgba(0,0,0,0.02))',
-                              color: isSelectedMonth ? viewColor : 'var(--text-primary)',
+                              border: isSelectedMonth ? `1.5px solid ${viewColor}` : '1px solid var(--hairline)',
+                              background: isSelectedMonth ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--surface)',
+                              color: isSelectedMonth ? viewColor : 'var(--ink)',
                               fontSize: '0.82rem',
                               fontWeight: isSelectedMonth ? 700 : 500,
                               cursor: 'pointer'
@@ -652,7 +652,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                 {/* 3. VISTA DE SEMANA */}
                 {effGranularity === 'week' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 650, color: 'var(--text-secondary)', padding: '0 4px' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 650, color: 'var(--ink-2)', padding: '0 4px' }}>
                       Navegación Semanal
                     </div>
 
@@ -686,16 +686,16 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                               justifyContent: 'space-between',
                               padding: '10px 12px',
                               borderRadius: 12,
-                              border: isTargetSelected ? `1.5px solid ${viewColor}` : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                              background: isTargetSelected ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--bg-surface, rgba(0,0,0,0.02))',
-                              color: isTargetSelected ? viewColor : 'var(--text-primary)',
+                              border: isTargetSelected ? `1.5px solid ${viewColor}` : '1px solid var(--hairline)',
+                              background: isTargetSelected ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--surface)',
+                              color: isTargetSelected ? viewColor : 'var(--ink)',
                               cursor: 'pointer'
                             }}
                           >
                             <span style={{ fontSize: '0.82rem', fontWeight: isTargetSelected ? 700 : 500 }}>
                               {offset === -1 ? 'Semana anterior' : offset === 0 ? 'Semana seleccionada' : 'Semana siguiente'}
                             </span>
-                            <span style={{ fontSize: '0.76rem', color: 'var(--text-tertiary)' }}>
+                            <span style={{ fontSize: '0.76rem', color: 'var(--ink-3)' }}>
                               {monday.getDate()} {monthInline(monday.getMonth())} – {sunday.getDate()} {monthInline(sunday.getMonth())}
                             </span>
                           </button>
@@ -730,9 +730,9 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                               flex: 1,
                               padding: '8px 4px',
                               borderRadius: 10,
-                              border: isMatch ? `1.5px solid ${viewColor}` : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                              background: isMatch ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--bg-surface, rgba(0,0,0,0.02))',
-                              color: isMatch ? viewColor : 'var(--text-primary)',
+                              border: isMatch ? `1.5px solid ${viewColor}` : '1px solid var(--hairline)',
+                              background: isMatch ? `color-mix(in srgb, ${viewColor} 12%, transparent)` : 'var(--surface)',
+                              color: isMatch ? viewColor : 'var(--ink)',
                               fontSize: '0.82rem',
                               fontWeight: isMatch ? 700 : 500,
                               cursor: 'pointer'
@@ -745,7 +745,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                      <label style={{ fontSize: '0.74rem', color: 'var(--ink-2)', fontWeight: 600 }}>
                         Elegir fecha específica:
                       </label>
                       <input
@@ -763,9 +763,9 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                         style={{
                           padding: '8px 10px',
                           borderRadius: 10,
-                          border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-                          background: 'var(--bg-surface, rgba(0,0,0,0.04))',
-                          color: 'var(--text-primary)',
+                          border: '1px solid var(--hairline)',
+                          background: 'var(--surface)',
+                          color: 'var(--ink)',
                           fontSize: '0.84rem',
                           fontFamily: 'inherit',
                           outline: 'none'
@@ -782,7 +782,7 @@ export const ApplePeriodNavigator: React.FC<ApplePeriodNavigatorProps> = ({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     paddingTop: 8,
-                    borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                    borderTop: '1px solid var(--hairline)',
                     marginTop: 2
                   }}
                 >

@@ -87,7 +87,7 @@ export function SyncBlockingOverlay() {
           {title}
         </h2>
 
-        <p id="sync-blocking-desc" style={{ margin: 0, fontSize: '0.94rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+        <p id="sync-blocking-desc" style={{ margin: 0, fontSize: '0.94rem', lineHeight: 1.5, color: 'var(--ink-2)' }}>
           {description}
         </p>
 

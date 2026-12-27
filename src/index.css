@@ -2,30 +2,6 @@
 /* ========================================================
    DESIGN SYSTEM TOKENS
 ======================================================== */
-:root {
-  /* Color Palette — Light Theme (Sober & Natural) */ /* iOS system group background */
-
-  /* Spacing Scale (Mathematical — 4px base) */
-  --space-2: 0.125rem;
-  --space-4: 0.25rem;
-  --space-8: 0.5rem;
-  --space-12: 0.75rem;
-  --space-16: 1rem;
-  --space-20: 1.25rem;
-  --space-24: 1.5rem;
-  --space-32: 2rem;
-  --space-48: 3rem;
-  --space-64: 4rem;
-
-  /* Border Radius (Apple continuous curves approx) */
-  --radius-full: 9999px;
-
-  /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Inter', 'Segoe UI Variable Text', system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', 'Inter', 'Segoe UI Variable Display', system-ui, sans-serif;
-
-  /* Shadows & Depth (Crisp & Tight) */
-}
 
 /* ========================================================
    GLOBAL SMOOTH SCROLLING
@@ -44,8 +20,8 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--bg-base);
-  color: var(--text-primary);
+  background-color: var(--canvas);
+  color: var(--ink);
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -54,7 +30,13 @@ body {
 /* Premium Cinematic Noise Texture - Removed (Apple design relies on pure clean backgrounds, not noise) */
 
 /* Blindaje Táctil Universal contra Selección Nativa de iOS */
-body, .app-container, .main-container, .sidebar-container, .task-card-shell, .section-header, button, [role="button"] {
+body,
+.app-container,
+.main-container,
+.sidebar-container,
+.section-header,
+button,
+[role="button"] {
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
@@ -76,7 +58,12 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
 }
 
 /* Scrollable containers, lists, cards, and touch targets must strictly allow only vertical panning */
-.sidebar-container, .ios-list-item, .ios-smart-card, .task-card-shell, .task-item-wrapper, .group-header, .list-config-modal, .auth-stage, .auth-card {
+.sidebar-container,
+.ios-list-item,
+.ios-smart-card,
+.list-config-modal,
+.auth-stage,
+.auth-card {
   touch-action: pan-y !important;
   overscroll-behavior-x: none !important;
 }
@@ -88,7 +75,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 0.5px solid var(--border-subtle);
+  border-bottom: 0.5px solid var(--hairline);
   z-index: 100;
 }
 
@@ -149,7 +136,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
 
   /* Scrollbar — Firefox */
   scrollbar-width: none !important;
-  scrollbar-color: var(--border-subtle) transparent;
+  scrollbar-color: var(--hairline) transparent;
 }
 
 /* Universal Clean Aesthetic — Hide Scrollbars Globally */
@@ -185,7 +172,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
   font-family: var(--font-display);
   font-size: 2.5rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ink);
   margin-bottom: var(--space-32);
 }
 
@@ -198,7 +185,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
 
 .text-muted {
   font-size: 0.875rem;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   font-weight: 500;
 }
 
@@ -206,8 +193,8 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
    GLASSMORPHISM & SURFACES
 ======================================================== */
 .surface-glass {
-  background: var(--bg-surface-glass);
-  border: 1px solid var(--border-focus);
+  background: var(--glass);
+  border: 1px solid var(--focus);
   transform: translateZ(0);
 }
 
@@ -223,7 +210,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
    CUSTOM COMPONENTS
 ======================================================== */
 .time-pill {
-  color: var(--text-secondary);
+  color: var(--ink-2);
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-full);
   font-size: 0.75rem;
@@ -250,7 +237,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: var(--border-subtle);
+  background-color: var(--hairline);
   transition: background-color 0.3s ease, transform 0.3s ease;
 }
 .slider::before {
@@ -265,7 +252,7 @@ html, body, #root, .app-container, .main-container, .main-content, .sidebar-cont
   box-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
 input:checked + .slider {
-  background-color: var(--accent-primary);
+  background-color: var(--accent);
 }
 input:checked + .slider::before {
   transform: translateX(16px);
@@ -305,7 +292,7 @@ input:checked + .slider::before {
    IOS PIXEL-PERFECT REDESIGN
 ======================================================== */
 .ios-smart-card {
-  background: var(--bg-elevated);
+  background: var(--surface);
   border-radius: 16px;
   padding: 14px 16px;
   cursor: pointer;
@@ -314,7 +301,7 @@ input:checked + .slider::before {
   flex-direction: column;
   min-height: 94px;
   justify-content: space-between;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--hairline);
   box-shadow: 0 1px 2px rgba(0,0,0,0.04);
 }
 .ios-smart-card .icon-circle {
@@ -327,7 +314,7 @@ input:checked + .slider::before {
   flex-shrink: 0;
 }
 .ios-smart-card h3 {
-  color: var(--text-secondary);
+  color: var(--ink-2);
   margin: 0;
   margin-top: 12px;
   align-self: flex-start;
@@ -338,7 +325,7 @@ input:checked + .slider::before {
   right: 16px;
   font-size: 2.25rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ink);
   line-height: 1;
   letter-spacing: -0.03em;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", sans-serif;
@@ -355,7 +342,7 @@ input:checked + .slider::before {
   font-variant-numeric: tabular-nums;
   background: none;
   border: none;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   vertical-align: middle;
   line-height: 1.2;
   cursor: pointer;
@@ -365,14 +352,14 @@ input:checked + .slider::before {
 @media (hover: hover) and (pointer: fine) {
   .apple-price-pill:hover {
     opacity: 0.8;
-    color: var(--accent-primary);
+    color: var(--accent);
   }
 }
 
 .categories-section .section-header {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text-tertiary);
+  color: var(--ink-3);
   margin-bottom: 8px;
   margin-left: 12px;
 }
@@ -393,13 +380,13 @@ input:checked + .slider::before {
   display: none !important;
 }
 .ios-list-item span.title {
-  color: var(--text-primary);
+  color: var(--ink);
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
 .ios-list-item .subtitle {
   font-size: 0.78rem;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   display: block;
   font-weight: 400;
   line-height: 1.3;
@@ -421,16 +408,16 @@ input:checked + .slider::before {
 }
 .ios-list-item.active span.title {
   font-weight: 650;
-  color: var(--accent-primary, #007aff);
+  color: var(--accent);
 }
 .ios-list-item.active .count {
   font-weight: 650;
-  color: var(--accent-primary, #007aff);
+  color: var(--accent);
 }
 /* En pantallas táctiles el :hover se queda "pegado" tras un toque: solo con ratón */
 @media (hover: hover) {
   .ios-list-item:hover {
-    background: var(--bg-hover, rgba(0, 0, 0, 0.04));
+    background: var(--hover);
     border-radius: 10px;
     border-color: transparent;
     transform: none;
@@ -457,8 +444,8 @@ body.dark .ios-list-item.active {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface-glass);
+  border-top: 1px solid var(--hairline);
+  background: var(--glass);
   backdrop-filter: blur(25px) saturate(180%);
   -webkit-backdrop-filter: blur(25px) saturate(180%);
   z-index: 10;
@@ -510,7 +497,7 @@ body.dark .ios-list-item.active {
   padding: 8px 12px;
   background: transparent;
   border: none;
-  color: var(--text-primary);
+  color: var(--ink);
   font-size: 0.88rem;
   font-weight: 500;
   text-align: left;
@@ -526,42 +513,42 @@ body.dark .ios-list-item.active {
 /* Hover solo con ratón: en pantallas táctiles se quedaba «pegado» tras tocar. */
 @media (hover: hover) and (pointer: fine) {
   .ios-dropdown-item:hover {
-    background: var(--bg-hover, rgba(0, 0, 0, 0.05));
-    color: var(--accent-primary);
+    background: var(--hover);
+    color: var(--accent);
   }
 
   .ios-dropdown-item:hover svg {
-    color: var(--accent-primary);
+    color: var(--accent);
   }
 }
 
 /* Al pulsar (táctil y ratón), como las filas de iOS */
 .ios-dropdown-item:active:not(:disabled) {
-  background: var(--bg-pressed, rgba(0, 0, 0, 0.08));
+  background: var(--fill-strong);
 }
 
 .ios-dropdown-item svg {
-  color: var(--text-secondary);
+  color: var(--ink-2);
   flex-shrink: 0;
   transition: color 0.15s ease;
 }
 
 .ios-dropdown-item.danger {
-  color: var(--accent-red, #ff3b30);
+  color: var(--red);
 }
 
 .ios-dropdown-item.danger svg {
-  color: var(--accent-red, #ff3b30);
+  color: var(--red);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ios-dropdown-item.danger:hover {
     background: rgba(255, 59, 48, 0.08);
-    color: var(--accent-red, #ff3b30);
+    color: var(--red);
   }
 
   .ios-dropdown-item.danger:hover svg {
-    color: var(--accent-red, #ff3b30);
+    color: var(--red);
   }
 
   [data-theme="dark"] .ios-dropdown-item:hover {
@@ -571,7 +558,7 @@ body.dark .ios-list-item.active {
 
 .ios-dropdown-divider {
   height: 1px;
-  background: var(--border-subtle, rgba(0, 0, 0, 0.08));
+  background: var(--hairline);
   margin: 4px 6px;
 }
 
@@ -589,7 +576,7 @@ body.dark .ios-list-item.active {
   padding: 2px;
   border-radius: 9999px;
   gap: 2px;
-  border: 0.5px solid var(--border-subtle, rgba(0, 0, 0, 0.04));
+  border: 0.5px solid var(--hairline);
   user-select: none;
   -webkit-user-select: none;
   box-shadow: inset 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
@@ -606,52 +593,12 @@ body.dark .ios-list-item.active {
    A premium operational skin for the PWA. Kept as an override
    layer so the product logic remains untouched.
 ======================================================== */
-:root {
-  --bg-base: #ffffff;
-  --bg-surface: #ffffff;
-  --bg-surface-glass: rgba(255, 255, 255, 0.75);
-  --bg-elevated: #ffffff;
-  --bg-card: #ffffff;
-  --bg-hover: rgba(0, 0, 0, 0.05);
-  --bg-pressed: rgba(0, 0, 0, 0.08);
-  /* Azul iOS con contraste AA para texto pequeño (el #007AFF original da 4,0:1). */
-  --accent-primary: #0068D6;
-  --accent-blue: #0068D6;
-  --btn-blue-bg: #0068D6;
-  --accent-on-primary: #FFFFFF;
-  --accent-glow: rgba(0, 104, 214, 0.14);
-  --accent-purple: #AF52DE;
-  --accent-indigo: #5856D6;
-  --accent-green: #248A3D;
-  --accent-red: #D70015;
-  --accent-amber-ink: #9A4D00;
-  --accent-amber-bg: #B85D00;
-  --accent-amber-fg: #FFFFFF;
-  --accent-yellow: #FFCC00;
-  --accent-ink: #000000;
-  --text-primary: #000000;
-  --border-subtle: rgba(60, 60, 67, 0.29);
-  --border-focus: rgba(0, 122, 255, 0.35);
-  --border-color: rgba(60, 60, 67, 0.18);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --shadow-sm: 0 1px 2px rgba(20, 24, 38, 0.06);
-  --shadow-md: 0 12px 32px rgba(20, 24, 38, 0.10);
-  --shadow-lg: 0 24px 70px rgba(20, 24, 38, 0.14);
-  --shadow-xl: 0 34px 100px rgba(20, 24, 38, 0.20);
-  --shadow-glow: 0 0 0 3px rgba(0, 104, 214, 0.14);
-  --card-bg: rgba(255, 255, 255, 0.86);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-}
 
 html { color-scheme: light; }
 html[data-theme="dark"], [data-theme="dark"] { color-scheme: dark; }
 
 body {
-  background: var(--bg-base) !important;
+  background: var(--canvas) !important;
 }
 
 body::before {
@@ -668,7 +615,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .sidebar-container {
-  border-right: 1px solid var(--border-subtle) !important;
+  border-right: 1px solid var(--hairline) !important;
   box-shadow: none;
 }
 
@@ -690,11 +637,11 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .surface-card {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-subtle) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--hairline) !important;
   box-shadow: var(--shadow-sm) !important;
   transition:
-    transform 0.24s var(--ease-out-expo),
+    transform 0.24s var(--ease),
     border-color 0.24s ease,
     box-shadow 0.24s ease,
     background 0.24s ease !important;
@@ -702,8 +649,8 @@ button { -webkit-tap-highlight-color: transparent; }
 
 @media (hover: hover) and (pointer: fine) {
   .surface-card:hover {
-    background: var(--bg-hover) !important;
-    border-color: var(--border-focus) !important;
+    background: var(--hover) !important;
+    border-color: var(--focus) !important;
     box-shadow: var(--shadow-md) !important;
   }
 }
@@ -728,23 +675,8 @@ button { -webkit-tap-highlight-color: transparent; }
   }
 }
 
-[data-theme="dark"], [data-theme="dark"] :root, html.dark, body.dark {
-  /* Color Palette — Dark Theme (Sober & Natural) */
-  --btn-blue-bg: #0A6CE6;
-  --accent-on-primary: #111113;
-  --accent-indigo: #7D7AFF;
-  --accent-amber-ink: #FFB340;
-  --accent-amber-bg: #F59E0B;
-  --accent-amber-fg: #111113;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.8);
-  --shadow-xl: 0 24px 48px rgba(0, 0, 0, 1);
-  --shadow-glow: 0 0 0 2px rgba(255, 255, 255, 0.1);
-}
-
 [data-theme="dark"] body, body.dark {
-  background: var(--bg-base) !important;
+  background: var(--canvas) !important;
 }
 
 [data-theme="dark"] body::before, body.dark::before {
@@ -752,7 +684,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 [data-theme="dark"] .sidebar-container, body.dark .sidebar-container {
-  border-right-color: var(--border-subtle) !important;
+  border-right-color: var(--hairline) !important;
 }
 
 
@@ -768,28 +700,8 @@ button { -webkit-tap-highlight-color: transparent; }
   box-shadow: none !important;
 }
 :where(button, [role="button"], a, select):focus-visible {
-  box-shadow: 0 0 0 4px var(--border-focus);
+  box-shadow: 0 0 0 4px var(--focus);
   transition: box-shadow 0.15s ease, outline-offset 0.15s ease;
-}
-/* Inline task editing suppression - seamlessly blend with card without blue focus borders */
-.task-note-textarea,
-.task-note-textarea:focus,
-.task-note-textarea:focus-visible,
-.task-note-preview,
-.task-note-preview:focus,
-.task-note-preview:focus-visible,
-.task-title-input,
-.task-title-input:focus,
-.task-title-input:focus-visible,
-input.task-title-input,
-textarea.task-title-input,
-textarea.task-note-textarea {
-  outline: none !important;
-  outline-color: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
-  -webkit-box-shadow: none !important;
-  resize: none !important;
 }
 button:disabled {
   cursor: not-allowed !important;
@@ -826,8 +738,8 @@ button:disabled {
   max-height: min(90dvh, 740px);
   overflow-y: auto;
   padding: 26px 24px;
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle) !important;
+  color: var(--ink);
+  border: 1px solid var(--hairline) !important;
   border-radius: 24px !important;
   background: #ffffff !important;
   box-shadow: 0 24px 64px -8px rgba(0, 0, 0, 0.28), 0 8px 24px -4px rgba(0, 0, 0, 0.1) !important;
@@ -873,21 +785,21 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform .22s var(--ease-spring), filter .18s ease, box-shadow .18s ease;
+  transition: transform .22s var(--ease), filter .18s ease, box-shadow .18s ease;
 }
 .modal-btn-secondary {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-  border: 1px solid var(--border-subtle);
+  color: var(--ink);
+  background: var(--hover);
+  border: 1px solid var(--hairline);
   box-shadow: none;
   font-weight: 600;
 }
 @media (hover: hover) and (pointer: fine) {
-  .modal-btn-secondary:hover { background: var(--border-subtle); }
+  .modal-btn-secondary:hover { background: var(--hairline); }
 }
 
 .premium-toast {
-  color: var(--text-primary);
+  color: var(--ink);
   border-radius: 999px;
   font-size: .88rem;
   font-weight: 600;
@@ -919,11 +831,11 @@ button:disabled {
   width: 40px;
   height: 40px;
   border-radius: 50% !important;
-  background: var(--bg-surface-glass, rgba(255, 255, 255, 0.12)) !important;
+  background: var(--glass) !important;
   backdrop-filter: blur(20px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)) !important;
-  color: var(--accent-primary, #0a84ff) !important;
+  border: 1px solid var(--hairline) !important;
+  color: var(--accent) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -932,45 +844,19 @@ button:disabled {
 }
 @media (hover: hover) and (pointer: fine) {
   .icon-btn:hover, .btn-icon:hover {
-    background: var(--bg-hover, rgba(255, 255, 255, 0.22)) !important;
+    background: var(--hover) !important;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12) !important;
-    color: var(--accent-primary, #0a84ff) !important;
+    color: var(--accent) !important;
   }
 }
 .icon-btn:active, .btn-icon:active {
   transform: translateY(0) scale(0.95) !important;
 }
 .ios-list-item { min-height: 44px; }
-.group-header {
-  padding: 0 16px;
-  min-height: 0 !important;
-  height: auto !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  border-radius: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--accent-primary, #0a84ff);
-  border-bottom: none !important;
-}
 .ios-list-item .title, .ios-smart-card h3 {
   display: block;
 }
 .header-actions { max-width: 100%; }
-.task-item-wrapper {
-  background: transparent !important;
-  margin-bottom: 0px !important;
-}
 
 /* More button on task card (chevron) */
 
@@ -997,7 +883,7 @@ button:disabled {
     width: 38px;
     height: 5px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--text-tertiary) 42%, transparent);
+    background: color-mix(in srgb, var(--ink-3) 42%, transparent);
     transform: translateX(-50%);
   }
   .premium-sheet-actions { margin-top: 22px; }
@@ -1016,12 +902,12 @@ button:disabled {
   justify-content: flex-end;
   gap: 8px;
   padding: 8px 14px;
-  color: var(--accent-primary, #0a84ff);
+  color: var(--accent);
   font-weight: 600;
   font-size: 0.875rem;
-  border: 1px solid var(--border-subtle, rgba(142, 142, 147, 0.25));
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-hover, rgba(142, 142, 147, 0.12));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--hover);
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -1029,14 +915,14 @@ button:disabled {
 }
 @media (hover: hover) and (pointer: fine) {
   .custom-select-trigger:hover {
-    background: var(--accent-glow, rgba(10, 132, 255, 0.18));
-    border-color: var(--accent-primary, #0a84ff);
+    background: var(--accent-soft);
+    border-color: var(--accent);
     transform: translateY(-1px);
   }
 }
 .custom-select-trigger[aria-expanded="true"] {
-  background: var(--accent-glow, rgba(10, 132, 255, 0.18));
-  border-color: var(--accent-primary, #0a84ff);
+  background: var(--accent-soft);
+  border-color: var(--accent);
   transform: translateY(-1px);
 }
 .custom-select-trigger span {
@@ -1047,8 +933,8 @@ button:disabled {
 .custom-select-trigger svg {
   flex: none;
   opacity: 0.85;
-  color: var(--accent-primary, #0a84ff);
-  transition: transform .24s var(--ease-spring);
+  color: var(--accent);
+  transition: transform .24s var(--ease);
 }
 .custom-select-trigger svg.is-open { transform: rotate(180deg); }
 .select-backdrop { position: fixed; inset: 0; z-index: 100001; }
@@ -1061,8 +947,8 @@ button:disabled {
   gap: 20px;
 }
 .premium-select-menu [aria-selected="true"] {
-  color: var(--accent-primary);
-  background: var(--accent-glow) !important;
+  color: var(--accent);
+  background: var(--accent-soft) !important;
   font-weight: 700;
 }
 .select-sheet-handle { display: none; }
@@ -1089,7 +975,7 @@ button:disabled {
     height: 5px;
     margin: -11px auto 12px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--text-tertiary) 42%, transparent);
+    background: color-mix(in srgb, var(--ink-3) 42%, transparent);
   }
   .premium-select-menu .ios-dropdown-item { min-height: 50px !important; padding-inline: 14px !important; }
 }
@@ -1187,7 +1073,9 @@ html, body {
 }
 
 /* Ensure all lists and touch rows use pan-y to prevent diagonal swipe leakage */
-.sidebar-container, .ios-list-item, .ios-smart-card, .task-card-shell, .task-item-wrapper, .group-header {
+.sidebar-container,
+.ios-list-item,
+.ios-smart-card {
   touch-action: pan-y !important;
   overscroll-behavior-x: none !important;
 }
@@ -1201,7 +1089,7 @@ html, body {
   width: min(92%, 460px) !important;
   max-height: 88vh;
   overflow-y: auto;
-  color: var(--text-primary);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1259,18 +1147,6 @@ html, body {
 
 .spin-anim {
   animation: spin-anim 1s linear infinite;
-}
-
-
-
-
-/* Section Headers: sticky pinned at top while scrolling with clean separation */
-.group-header {
-  position: sticky !important;
-  top: 0;
-  z-index: 15;
-  background: var(--bg-base);
-  border-bottom: 1px solid var(--border-subtle);
 }
 
 /* ========================================================
@@ -1337,7 +1213,7 @@ html, body {
    Va aquí, con !important, porque la regla genérica de los botones redondos de cabecera fuerza el azul. */
 .glass-header .sync-indicator-btn,
 .sync-indicator-btn {
-  color: var(--text-primary) !important;
+  color: var(--ink) !important;
   width: auto !important;
   min-width: 0 !important;
   padding: 0 11px !important;

@@ -200,8 +200,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
         key={item.cycleId}
         style={{
           borderRadius: 16,
-          background: 'var(--bg-card, #ffffff)',
-          border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+          background: 'var(--surface)',
+          border: '0.5px solid var(--hairline)',
           padding: 16,
           display: 'flex',
           flexDirection: 'column',
@@ -226,10 +226,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               <IconComp size={17} strokeWidth={2.4} />
             </div>
             <div>
-              <div style={{ fontWeight: 650, fontSize: '0.94rem', color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+              <div style={{ fontWeight: 650, fontSize: '0.94rem', color: 'var(--ink)', letterSpacing: '-0.01em' }}>
                 {item.cycleName}
               </div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                 {item.total > 0
                   ? `${item.completed} de ${item.total} hechas este período · ${item.skipped ?? 0} omitidas`
                   : 'Sin tareas configuradas'}
@@ -243,7 +243,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                 style={{
                   fontSize: '0.80rem',
                   fontWeight: 700,
-                  color: 'var(--text-primary)',
+                  color: 'var(--ink)',
                   background: isComplete
                     ? 'color-mix(in srgb, #34c759 12%, transparent)'
                     : `color-mix(in srgb, ${item.color} 10%, transparent)`,
@@ -261,7 +261,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                 aria-label={`Ver detalle de tareas ${item.cycleName}`}
                 style={{
                   border: 'none',
-                  background: 'var(--bg-surface, rgba(0,0,0,0.04))',
+                  background: 'var(--surface)',
                   borderRadius: 8,
                   width: 28,
                   height: 28,
@@ -269,7 +269,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--ink-2)',
                 }}
               >
                 {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -287,7 +287,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               gap: 5,
               fontSize: '0.72rem',
               fontWeight: 650,
-              color: 'var(--accent-orange, #c95100)',
+              color: 'var(--orange)',
               background: 'color-mix(in srgb, #ff9500 12%, transparent)',
               border: '0.5px solid color-mix(in srgb, #ff9500 24%, transparent)',
               padding: '2px 8px',
@@ -307,7 +307,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               gap: 5,
               fontSize: '0.72rem',
               fontWeight: 650,
-              color: 'var(--accent-purple, #7928ca)',
+              color: 'var(--purple)',
               background: 'color-mix(in srgb, #af52de 12%, transparent)',
               border: '0.5px solid color-mix(in srgb, #af52de 24%, transparent)',
               padding: '2px 8px',
@@ -327,7 +327,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               width: '100%',
               height: 5,
               borderRadius: 999,
-              background: 'var(--separator, rgba(60,60,67,0.12))',
+              background: 'var(--hairline)',
               overflow: 'hidden',
             }}
           >
@@ -360,7 +360,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     style={{
                       fontSize: '0.74rem',
                       fontWeight: 650,
-                      color: 'var(--accent-orange, #ff9500)',
+                      color: 'var(--orange)',
                       marginBottom: 6,
                       display: 'flex',
                       alignItems: 'center',
@@ -379,15 +379,15 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                           justifyContent: 'space-between',
                           padding: '6px 10px',
                           borderRadius: 8,
-                          background: 'var(--bg-surface, rgba(0,0,0,0.03))',
+                          background: 'var(--surface)',
                           fontSize: '0.82rem',
-                          color: 'var(--text-primary)',
+                          color: 'var(--ink)',
                         }}
                       >
                         <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {t.title}
                         </span>
-                        <span style={{ fontSize: '0.70rem', color: 'var(--text-tertiary)', flexShrink: 0, marginLeft: 8 }}>
+                        <span style={{ fontSize: '0.70rem', color: 'var(--ink-3)', flexShrink: 0, marginLeft: 8 }}>
                           {getListName(t.categoryId)}
                         </span>
                       </div>
@@ -422,9 +422,9 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                           justifyContent: 'space-between',
                           padding: '6px 10px',
                           borderRadius: 8,
-                          background: 'var(--bg-surface, rgba(0,0,0,0.02))',
+                          background: 'var(--surface)',
                           fontSize: '0.82rem',
-                          color: 'var(--text-secondary)',
+                          color: 'var(--ink-2)',
                           textDecoration: 'line-through',
                           opacity: 0.85,
                         }}
@@ -432,7 +432,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {t.title}
                         </span>
-                        <span style={{ fontSize: '0.70rem', color: 'var(--text-tertiary)', flexShrink: 0, marginLeft: 8, textDecoration: 'none' }}>
+                        <span style={{ fontSize: '0.70rem', color: 'var(--ink-3)', flexShrink: 0, marginLeft: 8, textDecoration: 'none' }}>
                           {getListName(t.categoryId)}
                         </span>
                       </div>
@@ -452,7 +452,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
       <ViewHeader
         title="Estadísticas"
         icon={<BarChart3 size={20} />}
-        color="var(--accent-purple)"
+        color="var(--purple)"
         onBack={() => (onBack ? onBack() : reset('HOME'))}
         actions={
           <div className="stats-header-actions">
@@ -495,7 +495,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               borderRadius: 14,
               background: 'color-mix(in srgb, #34c759 12%, transparent)',
               border: '0.5px solid color-mix(in srgb, #34c759 28%, transparent)',
-              color: 'var(--text-primary)',
+              color: 'var(--ink)',
             }}
           >
             <div
@@ -514,10 +514,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               <CheckCircle2 size={18} strokeWidth={2.4} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
                 ¡Rutina mensual de {dateContext.capitalizedMonth} completada al 100%!
               </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)', marginTop: 2 }}>
                 Has completado todas tus tareas del período. El siguiente ciclo ({dateContext.capitalizedNextMonth}) ya está preparado{
                   cycleStreaks.monthlyStreak > 0
                     ? ` y mantienes una racha de ${cycleStreaks.monthlyStreak} ${cycleStreaks.monthlyStreak === 1 ? 'mes consecutivo' : 'meses consecutivos'} al día.`
@@ -541,9 +541,9 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               gap: 12,
               padding: '12px 16px',
               borderRadius: 14,
-              background: 'color-mix(in srgb, var(--accent-orange, #ff9500) 12%, transparent)',
-              border: '0.5px solid color-mix(in srgb, var(--accent-orange, #ff9500) 28%, transparent)',
-              color: 'var(--text-primary)',
+              background: 'color-mix(in srgb, var(--orange) 12%, transparent)',
+              border: '0.5px solid color-mix(in srgb, var(--orange) 28%, transparent)',
+              color: 'var(--ink)',
             }}
           >
             <div
@@ -551,7 +551,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                 width: 34,
                 height: 34,
                 borderRadius: 10,
-                background: 'var(--accent-orange, #ff9500)',
+                background: 'var(--orange)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -562,10 +562,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               <Clock size={18} strokeWidth={2.4} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
                 Cierre de mes: {dateContext.daysLeftInMonth === 0 ? '¡Hoy es el último día!' : `quedan ${dateContext.daysLeftInMonth} ${dateContext.daysLeftInMonth === 1 ? 'día' : 'días'}`}
               </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)', marginTop: 2 }}>
                 Tienes {cyclesBreakdown.monthly.pending} {cyclesBreakdown.monthly.pending === 1 ? 'tarea mensual pendiente' : 'tareas mensuales pendientes'} por completar para mantener tu racha al día.
               </div>
             </div>
@@ -585,9 +585,9 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               gap: 12,
               padding: '12px 16px',
               borderRadius: 14,
-              background: 'color-mix(in srgb, var(--accent-blue, #007aff) 12%, transparent)',
-              border: '0.5px solid color-mix(in srgb, var(--accent-blue, #007aff) 28%, transparent)',
-              color: 'var(--text-primary)',
+              background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+              border: '0.5px solid color-mix(in srgb, var(--accent) 28%, transparent)',
+              color: 'var(--ink)',
             }}
           >
             <div
@@ -595,7 +595,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                 width: 34,
                 height: 34,
                 borderRadius: 10,
-                background: 'var(--accent-blue, #007aff)',
+                background: 'var(--accent)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -606,10 +606,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               <Calendar size={18} strokeWidth={2.4} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
                 Fin de semana en camino: {dateContext.daysLeftInWeek === 0 ? '¡Último día de la semana!' : `quedan ${dateContext.daysLeftInWeek} ${dateContext.daysLeftInWeek === 1 ? 'día' : 'días'}`}
               </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)', marginTop: 2 }}>
                 Te quedan {cyclesBreakdown.weekly.pending} {cyclesBreakdown.weekly.pending === 1 ? 'tarea semanal' : 'tareas semanales'} para cerrar la semana con éxito.
               </div>
             </div>
@@ -741,8 +741,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
           style={{
             marginTop: 22,
             borderRadius: 16,
-            background: 'var(--bg-card, #ffffff)',
-            border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+            background: 'var(--surface)',
+            border: '0.5px solid var(--hairline)',
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -751,10 +751,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)' }}>
                 Entrenamiento real realizado (Gimnasio)
               </h2>
-              <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                 {gymStats.totalExecutions} {gymStats.totalExecutions === 1 ? 'ejercicio ejecutado' : 'ejercicios ejecutados'} · {gymStats.totalSets} series · {gymStats.totalSubstitutions} {gymStats.totalSubstitutions === 1 ? 'sustitución registrada' : 'sustituciones registradas'}
               </p>
             </div>
@@ -772,20 +772,20 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                   gap: 10,
                   padding: '8px 12px',
                   borderRadius: 12,
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--hairline)',
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 650, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                  <div style={{ fontWeight: 650, fontSize: '0.88rem', color: 'var(--ink)' }}>
                     {ex.exerciseName}
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                     {MUSCLE_GROUP_LABELS[ex.muscleGroup] || ex.muscleGroup}
                     {ex.substitutedFromCount > 0 ? ` · ${ex.substitutedFromCount} vía sustitución` : ''}
                   </div>
                 </div>
-                <span style={{ fontWeight: 750, fontSize: '0.84rem', color: 'var(--accent-primary)', whiteSpace: 'nowrap' }}>
+                <span style={{ fontWeight: 750, fontSize: '0.84rem', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
                   {ex.executions}× ({ex.setsCompleted} series)
                 </span>
               </div>
@@ -793,13 +793,13 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
           </div>
 
           {gymStats.recentSubstitutions.length > 0 && (
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-2)' }}>
                 Sustituciones reales aplicadas
               </span>
               {gymStats.recentSubstitutions.map((sub) => (
-                <div key={sub.id} style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                  Planificado: <span style={{ textDecoration: 'line-through' }}>{sub.plannedExercise}</span> → Hecho: <strong style={{ color: 'var(--text-primary)' }}>{sub.performedExercise}</strong> ({MUSCLE_GROUP_LABELS[sub.muscleGroup] || sub.muscleGroup})
+                <div key={sub.id} style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
+                  Planificado: <span style={{ textDecoration: 'line-through' }}>{sub.plannedExercise}</span> → Hecho: <strong style={{ color: 'var(--ink)' }}>{sub.performedExercise}</strong> ({MUSCLE_GROUP_LABELS[sub.muscleGroup] || sub.muscleGroup})
                 </div>
               ))}
             </div>
@@ -811,10 +811,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
       <section style={{ marginTop: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 650, letterSpacing: '-0.015em', color: 'var(--text-primary)' }}>
+            <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 650, letterSpacing: '-0.015em', color: 'var(--ink)' }}>
               Cumplimiento por Frecuencia
             </h2>
-            <p style={{ margin: '2px 0 0', fontSize: '0.80rem', color: 'var(--text-secondary)' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '0.80rem', color: 'var(--ink-2)' }}>
               Qué tareas tienes completadas y cuáles te faltan en cada período
             </p>
           </div>
@@ -834,8 +834,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
         <div
           style={{
             borderRadius: 16,
-            background: 'var(--bg-card, #ffffff)',
-            border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+            background: 'var(--surface)',
+            border: '0.5px solid var(--hairline)',
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -843,14 +843,14 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={17} color="var(--accent-blue)" />
-            <span style={{ fontWeight: 650, fontSize: '0.94rem', color: 'var(--text-primary)' }}>
+            <Clock size={17} color="var(--accent)" />
+            <span style={{ fontWeight: 650, fontSize: '0.94rem', color: 'var(--ink)' }}>
               Momento de mayor actividad
             </span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--ink)' }}>
               {timeDist.peakLabel}
             </span>
           </div>
@@ -865,11 +865,11 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               const pct = Math.round((slot.count / totalSlots) * 100);
               return (
                 <div key={slot.label}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: 'var(--text-secondary)', marginBottom: 3 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: 'var(--ink-2)', marginBottom: 3 }}>
                     <span>{slot.label}</span>
                     <span style={{ fontWeight: 600 }}>{slot.count} ({pct}%)</span>
                   </div>
-                  <div style={{ width: '100%', height: 4, borderRadius: 999, background: 'var(--separator, rgba(60,60,67,0.12))', overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: 4, borderRadius: 999, background: 'var(--hairline)', overflow: 'hidden' }}>
                     <div style={{ width: `${pct}%`, height: '100%', background: slot.color, borderRadius: 999 }} />
                   </div>
                 </div>
@@ -882,8 +882,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
         <div
           style={{
             borderRadius: 16,
-            background: 'var(--bg-card, #ffffff)',
-            border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+            background: 'var(--surface)',
+            border: '0.5px solid var(--hairline)',
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -891,34 +891,34 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ListTodo size={17} color="var(--accent-purple)" />
-            <span style={{ fontWeight: 650, fontSize: '0.94rem', color: 'var(--text-primary)' }}>
+            <ListTodo size={17} color="var(--purple)" />
+            <span style={{ fontWeight: 650, fontSize: '0.94rem', color: 'var(--ink)' }}>
               Cumplimiento por Lista
             </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 180, overflowY: 'auto' }}>
             {listBreakdown.length === 0 && (
-              <div style={{ fontSize: '0.80rem', color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: '0.80rem', color: 'var(--ink-2)' }}>
                 No hay tareas asignadas a listas aún.
               </div>
             )}
             {listBreakdown.slice(0, 6).map((item) => (
               <div key={item.listId}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: 3 }}>
-                  <span style={{ fontWeight: 550, color: 'var(--text-primary)' }}>
+                  <span style={{ fontWeight: 550, color: 'var(--ink)' }}>
                     {item.listName}
                   </span>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.74rem' }}>
+                  <span style={{ color: 'var(--ink-2)', fontSize: '0.74rem' }}>
                     {item.completed}/{item.total} ({item.rate}%)
                   </span>
                 </div>
-                <div style={{ width: '100%', height: 4, borderRadius: 999, background: 'var(--separator, rgba(60,60,67,0.12))', overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: 4, borderRadius: 999, background: 'var(--hairline)', overflow: 'hidden' }}>
                   <div
                     style={{
                       width: `${item.rate}%`,
                       height: '100%',
-                      background: item.color || 'var(--accent-blue)',
+                      background: item.color || 'var(--accent)',
                       borderRadius: 999,
                     }}
                   />
@@ -957,8 +957,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                 width: '100%',
                 maxWidth: 460,
                 borderRadius: 22,
-                background: 'var(--bg-card, #ffffff)',
-                border: '0.5px solid var(--separator, rgba(60,60,67,0.2))',
+                background: 'var(--surface)',
+                border: '0.5px solid var(--hairline)',
                 boxShadow: '0 24px 48px rgba(0,0,0,0.22)',
                 overflow: 'hidden',
                 display: 'flex',
@@ -972,7 +972,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '16px 20px',
-                  borderBottom: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+                  borderBottom: '0.5px solid var(--hairline)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -981,8 +981,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                       width: 34,
                       height: 34,
                       borderRadius: 10,
-                      background: 'color-mix(in srgb, var(--accent-purple, #af52de) 14%, transparent)',
-                      color: 'var(--accent-purple, #af52de)',
+                      background: 'color-mix(in srgb, var(--purple) 14%, transparent)',
+                      color: 'var(--purple)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -991,10 +991,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     <Share2 size={17} strokeWidth={2.4} />
                   </div>
                   <div>
-                    <div style={{ fontSize: '1rem', fontWeight: 650, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+                    <div style={{ fontSize: '1rem', fontWeight: 650, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
                       Exportar Informe
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                       Resumen completo de métricas y constancia
                     </div>
                   </div>
@@ -1005,7 +1005,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                   aria-label="Cerrar modal"
                   style={{
                     border: 'none',
-                    background: 'var(--bg-surface, rgba(0,0,0,0.05))',
+                    background: 'var(--surface)',
                     borderRadius: '50%',
                     width: 30,
                     height: 30,
@@ -1013,7 +1013,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--ink-2)',
                   }}
                 >
                   <X size={16} />
@@ -1032,8 +1032,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     gap: 12,
                     padding: '12px 14px',
                     borderRadius: 14,
-                    border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
-                    background: copiedToast ? 'color-mix(in srgb, #34c759 12%, transparent)' : 'var(--bg-surface, rgba(0,0,0,0.02))',
+                    border: '0.5px solid var(--hairline)',
+                    background: copiedToast ? 'color-mix(in srgb, #34c759 12%, transparent)' : 'var(--surface)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
@@ -1044,8 +1044,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                       width: 38,
                       height: 38,
                       borderRadius: 11,
-                      background: copiedToast ? '#34c759' : 'color-mix(in srgb, var(--accent-blue, #007aff) 14%, transparent)',
-                      color: copiedToast ? '#ffffff' : 'var(--accent-blue, #007aff)',
+                      background: copiedToast ? '#34c759' : 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                      color: copiedToast ? '#ffffff' : 'var(--accent)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1056,10 +1056,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     {copiedToast ? <Check size={18} strokeWidth={2.4} /> : <Copy size={18} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
                       {copiedToast ? '¡Copiado al portapapeles!' : 'Copiar en Markdown'}
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                       Listo para pegar en tus notas, Obsidian, Notion o correo
                     </div>
                   </div>
@@ -1075,8 +1075,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     gap: 12,
                     padding: '12px 14px',
                     borderRadius: 14,
-                    border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
-                    background: 'var(--bg-surface, rgba(0,0,0,0.02))',
+                    border: '0.5px solid var(--hairline)',
+                    background: 'var(--surface)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
@@ -1087,8 +1087,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                       width: 38,
                       height: 38,
                       borderRadius: 11,
-                      background: 'color-mix(in srgb, var(--accent-purple, #af52de) 14%, transparent)',
-                      color: 'var(--accent-purple, #af52de)',
+                      background: 'color-mix(in srgb, var(--purple) 14%, transparent)',
+                      color: 'var(--purple)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1098,10 +1098,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     <FileDown size={18} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
                       Descargar archivo (.md)
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                       Guarda el informe estructurado como archivo Markdown
                     </div>
                   </div>
@@ -1117,8 +1117,8 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     gap: 12,
                     padding: '12px 14px',
                     borderRadius: 14,
-                    border: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
-                    background: 'var(--bg-surface, rgba(0,0,0,0.02))',
+                    border: '0.5px solid var(--hairline)',
+                    background: 'var(--surface)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
@@ -1130,7 +1130,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                       height: 38,
                       borderRadius: 11,
                       background: 'color-mix(in srgb, #ff9500 14%, transparent)',
-                      color: 'var(--accent-orange, #c95100)',
+                      color: 'var(--orange)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1140,10 +1140,10 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                     <Printer size={18} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
                       Imprimir o Guardar en PDF
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                       Diálogo de impresión del sistema para impresora o PDF
                     </div>
                   </div>
@@ -1154,14 +1154,14 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
               <div
                 style={{
                   padding: '12px 18px',
-                  background: 'var(--bg-surface, rgba(0,0,0,0.03))',
-                  borderTop: '0.5px solid var(--separator, rgba(60,60,67,0.14))',
+                  background: 'var(--surface)',
+                  borderTop: '0.5px solid var(--hairline)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                 }}
               >
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)' }}>
                   Formato estándar Markdown UTF-8
                 </span>
                 <button
@@ -1170,7 +1170,7 @@ export function AnalyticsView({ onBack, onOpenTask }: AnalyticsViewProps) {
                   style={{
                     border: 'none',
                     background: 'none',
-                    color: 'var(--accent-purple, #af52de)',
+                    color: 'var(--purple)',
                     fontSize: '0.84rem',
                     fontWeight: 650,
                     cursor: 'pointer',

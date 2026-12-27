@@ -55,7 +55,7 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
       {/* Ubicación Informativa */}
       <div className="detail-row" style={{ padding: '8px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <MapPin size={18} color="var(--accent-blue)" />
+          <MapPin size={18} color="var(--accent)" />
           <span className="detail-label" style={{ marginBottom: 0 }}>Información de Ubicación</span>
         </div>
         <label className="switch">
@@ -76,7 +76,7 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
             placeholder="Escribe la dirección, URL de Google Maps, etc..."
             value={locationName === 'Dirección actual' ? '' : locationName}
             onChange={e => setLocationName(e.target.value)}
-            style={{ width: '100%', textAlign: 'right', borderBottom: '1px solid var(--border-subtle)' }} aria-label="Información de ubicación"
+            style={{ width: '100%', textAlign: 'right', borderBottom: '1px solid var(--hairline)' }} aria-label="Información de ubicación"
           />
         </div>
       )}
@@ -86,7 +86,7 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
       {/* Alerta de Aviso al Llegar */}
       <div className="detail-row" style={{ padding: '8px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Clock size={18} color="var(--accent-red)" />
+          <Clock size={18} color="var(--red)" />
           <span className="detail-label" style={{ marginBottom: 0 }}>Aviso al Llegar (Geocerca)</span>
         </div>
         <label className="switch">
@@ -105,16 +105,16 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
       </div>
 
       {hasLocationAlert && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px', background: 'var(--bg-surface)', borderRadius: 8, marginTop: -4, border: '1px solid var(--border-subtle)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px', background: 'var(--surface)', borderRadius: 8, marginTop: -4, border: '1px solid var(--hairline)', flexShrink: 0 }}>
           {/* Selector de Presets */}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => selectPresetLocation('current')}
               style={{
-                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--border-subtle)',
-                background: selectedPreset === 'current' ? 'var(--accent-glow)' : 'transparent',
-                color: selectedPreset === 'current' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--hairline)',
+                background: selectedPreset === 'current' ? 'var(--accent-soft)' : 'transparent',
+                color: selectedPreset === 'current' ? 'var(--accent)' : 'var(--ink-2)',
                 fontWeight: selectedPreset === 'current' ? 600 : 400,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
               }}
@@ -125,9 +125,9 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
               type="button"
               onClick={() => selectPresetLocation('home')}
               style={{
-                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--border-subtle)',
-                background: selectedPreset === 'home' ? 'var(--accent-glow)' : 'transparent',
-                color: selectedPreset === 'home' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--hairline)',
+                background: selectedPreset === 'home' ? 'var(--accent-soft)' : 'transparent',
+                color: selectedPreset === 'home' ? 'var(--accent)' : 'var(--ink-2)',
                 fontWeight: selectedPreset === 'home' ? 600 : 400,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
               }}
@@ -138,9 +138,9 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
               type="button"
               onClick={() => selectPresetLocation('work')}
               style={{
-                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--border-subtle)',
-                background: selectedPreset === 'work' ? 'var(--accent-glow)' : 'transparent',
-                color: selectedPreset === 'work' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--hairline)',
+                background: selectedPreset === 'work' ? 'var(--accent-soft)' : 'transparent',
+                color: selectedPreset === 'work' ? 'var(--accent)' : 'var(--ink-2)',
                 fontWeight: selectedPreset === 'work' ? 600 : 400,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
               }}
@@ -151,9 +151,9 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
               type="button"
               onClick={() => setSelectedPreset('custom')}
               style={{
-                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--border-subtle)',
-                background: selectedPreset === 'custom' ? 'var(--accent-glow)' : 'transparent',
-                color: selectedPreset === 'custom' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                flex: 1, minWidth: '70px', padding: '6px 4px', fontSize: '0.75rem', borderRadius: 6, cursor: 'pointer', border: '1px solid var(--hairline)',
+                background: selectedPreset === 'custom' ? 'var(--accent-soft)' : 'transparent',
+                color: selectedPreset === 'custom' ? 'var(--accent)' : 'var(--ink-2)',
                 fontWeight: selectedPreset === 'custom' ? 600 : 400,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
               }}
@@ -178,26 +178,26 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
                       handleAddressSearch();
                     }
                   }}
-                  style={{ flex: 1, padding: 6, borderRadius: 6, border: '1px solid var(--border-subtle)', background: 'transparent' }} aria-label="Buscar dirección"
+                  style={{ flex: 1, padding: 6, borderRadius: 6, border: '1px solid var(--hairline)', background: 'transparent' }} aria-label="Buscar dirección"
                 />
                 <button
                   type="button"
                   onClick={handleAddressSearch}
                   disabled={isSearching}
-                  style={{ padding: '6px 12px', borderRadius: 6, background: 'var(--accent-glow)', color: 'var(--accent-primary)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ padding: '6px 12px', borderRadius: 6, background: 'var(--accent-soft)', color: 'var(--accent)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 >
                   {isSearching ? '...' : <Search size={14} />}
                 </button>
               </div>
 
               {searchResults.length > 0 && (
-                <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: 6, overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: '150px', overflowY: 'auto' }}>
+                <div style={{ background: 'var(--canvas)', border: '1px solid var(--hairline)', borderRadius: 6, overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: '150px', overflowY: 'auto' }}>
                   {searchResults.map((res, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => handleSelectSearchResult(res)}
-                      style={{ width: '100%', textAlign: 'left', padding: '8px 12px', background: 'transparent', border: 'none', borderBottom: idx < searchResults.length - 1 ? '1px solid var(--border-subtle)' : 'none', color: 'var(--text-primary)', fontSize: '0.8rem', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                      style={{ width: '100%', textAlign: 'left', padding: '8px 12px', background: 'transparent', border: 'none', borderBottom: idx < searchResults.length - 1 ? '1px solid var(--hairline)' : 'none', color: 'var(--ink)', fontSize: '0.8rem', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                     >
                       {res.display_name}
                     </button>
@@ -209,8 +209,8 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
 
           {/* Detalle de la Ubicación Configurada */}
           {locationLat !== null && locationLng !== null && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.8rem', borderTop: '1px solid var(--border-subtle)', paddingTop: 8 }}>
-              <div style={{ color: 'var(--text-primary)', fontWeight: 500, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.8rem', borderTop: '1px solid var(--hairline)', paddingTop: 8 }}>
+              <div style={{ color: 'var(--ink)', fontWeight: 500, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <span style={{ fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.2 }}>
                   {locationAddress || 'Ubicación seleccionada'}
                 </span>
@@ -224,7 +224,7 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
                         saveHomeLocation({ lat: locationLat, lng: locationLng, address: locationAddress || 'Casa' });
                         showAlert('Ubicación guardada como Casa');
                       }}
-                      style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                      style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: 'var(--canvas)', border: '1px solid var(--hairline)', color: 'var(--ink-2)', cursor: 'pointer' }}
                     >
                       Guardar Casa
                     </button>
@@ -234,7 +234,7 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
                         saveWorkLocation({ lat: locationLat, lng: locationLng, address: locationAddress || 'Trabajo' });
                         showAlert('Ubicación guardada como Trabajo');
                       }}
-                      style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                      style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: 'var(--canvas)', border: '1px solid var(--hairline)', color: 'var(--ink-2)', cursor: 'pointer' }}
                     >
                       Guardar Trab.
                     </button>
@@ -242,13 +242,13 @@ export const DrawerLocationSection: React.FC<DrawerLocationSectionProps> = ({
                 )}
               </div>
 
-              <div style={{ display: 'flex', gap: 12, color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>
+              <div style={{ display: 'flex', gap: 12, color: 'var(--ink-3)', fontSize: '0.75rem' }}>
                 <span>Lat: {locationLat.toFixed(5)}</span>
                 <span>Lng: {locationLng.toFixed(5)}</span>
               </div>
 
               <div className="detail-row" style={{ padding: '4px 0', justifyContent: 'space-between', marginTop: 4 }}>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Radio de aviso</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--ink-2)' }}>Radio de aviso</span>
                 <select
                   className="detail-select"
                   value={locationRadius}

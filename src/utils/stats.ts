@@ -213,10 +213,10 @@ export function calculateCyclesBreakdown(
     skippedTasks: [],
   });
 
-  const daily = createItem('cycle_day', 'Diarias', 'day', 'var(--accent-orange, #ff9500)');
-  const weekly = createItem('cycle_week', 'Semanales', 'week', 'var(--accent-blue, #007aff)');
-  const monthly = createItem('cycle_month', 'Mensuales', 'month', 'var(--accent-purple, #af52de)');
-  const yearly = createItem('cycle_year', 'Anuales', 'year', 'var(--accent-green, #34c759)');
+  const daily = createItem('cycle_day', 'Diarias', 'day', 'var(--orange)');
+  const weekly = createItem('cycle_week', 'Semanales', 'week', 'var(--accent)');
+  const monthly = createItem('cycle_month', 'Mensuales', 'month', 'var(--purple)');
+  const yearly = createItem('cycle_year', 'Anuales', 'year', 'var(--green)');
 
   for (const t of activeTasks) {
     const effId = getEffectiveCycleId(t, listSections, lists) || t.cycle_id;

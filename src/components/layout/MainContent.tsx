@@ -150,12 +150,12 @@ const getRoomIcon = (key: string): ReactNode => {
 const NOOP = () => {};
 
 const SMART_COLORS: Record<string, string> = {
-  'smart_today': 'var(--accent-blue)',
-  'smart_scheduled': 'var(--accent-red)',
-  'smart_all': 'var(--text-secondary)',
-  'smart_flagged': 'var(--accent-orange)',
-  'smart_completed': 'var(--text-tertiary)',
-  'smart_overdue': 'var(--accent-red)',
+  'smart_today': 'var(--accent)',
+  'smart_scheduled': 'var(--red)',
+  'smart_all': 'var(--ink-2)',
+  'smart_flagged': 'var(--orange)',
+  'smart_completed': 'var(--ink-3)',
+  'smart_overdue': 'var(--red)',
   'smart_calendar': '#5856d6'
 };
 
@@ -3599,13 +3599,12 @@ const CORE_CYCLES = [
         key={itemKey ?? `task-${task.id}`}
         data-index={index}
         data-task-id={task.id}
-        style={{ ...itemStyle, margin: 0, padding: '0 16px', boxSizing: 'border-box' }}
+        style={{ ...itemStyle, padding: '0 var(--gutter)' }}
       >
-        <div style={{ position: 'relative', width: '100%', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative' }}>
           <TaskCard 
             task={task}
-            virtualStyle={{ margin: 0, padding: 0, boxSizing: 'border-box' }}
-            indent={depth * (isMobile ? 24 : 28)}
+            indent={depth * 36}
             onToggle={handleToggleTask}
             onDelete={handleDeleteTask}
             onOpenZenMode={onOpenZenMode}
@@ -3652,8 +3651,8 @@ const CORE_CYCLES = [
         : SMART_LISTS.find(l => l.id === currentView);
   const SmartIcon = smartListInfo ? smartListInfo.icon : null;
   // «Todos» es gris grafito: sobre negro no se lee, así que en oscuro usa un gris claro (--smart-all-color).
-  const viewColorRaw = currentView === 'TRASH' ? '#8e8e93' : isSmartView ? (smartListInfo?.color || SMART_COLORS[currentView] || 'var(--accent-primary)') : (isListView && currentList) ? (currentList.color || 'var(--accent-primary)') : isFolderView ? (lists?.find(l => l.id === currentView.replace('folder_', ''))?.color || 'var(--accent-primary)') : currentCycle ? (currentCycle.color || getReservedFrequencyColor(currentCycle.id)) : 'var(--accent-primary)';
-  const viewColor = viewColorRaw === '#48484a' ? 'var(--smart-all-color, #48484a)' : viewColorRaw;
+  const viewColorRaw = currentView === 'TRASH' ? '#8e8e93' : isSmartView ? (smartListInfo?.color || SMART_COLORS[currentView] || 'var(--accent)') : (isListView && currentList) ? (currentList.color || 'var(--accent)') : isFolderView ? (lists?.find(l => l.id === currentView.replace('folder_', ''))?.color || 'var(--accent)') : currentCycle ? (currentCycle.color || getReservedFrequencyColor(currentCycle.id)) : 'var(--accent)';
+  const viewColor = viewColorRaw === '#48484a' ? 'var(--smart-all-color)' : viewColorRaw;
 
   const getTitle = () => {
     if (currentView === 'TRASH') return 'Papelera';
@@ -3814,7 +3813,7 @@ const CORE_CYCLES = [
               }}
             >
               {(currentView === 'smart_today' || isListView) && (
-                <div style={{ padding: '0 16px' }}><InsightCard scope={['task', 'list']} /></div>
+                <div style={{ padding: '0 var(--gutter)' }}><InsightCard scope={['task', 'list']} /></div>
               )}
               {sectionGroups.map((group, groupIndex) => {
                 const renderItem = (item: any, index: number) => {
@@ -3892,7 +3891,7 @@ const CORE_CYCLES = [
                           } : undefined}
                         />
                         {isEmergencyActive && emergencyEval && currentList && (
-                          <div style={{ padding: '0 16px' }}>
+                          <div style={{ padding: '0 var(--gutter)' }}>
                             <EmergencyModeBanner
                               evaluation={emergencyEval}
                               onToggleEssential={(taskId) => toggleTaskEssential(taskId)}
@@ -4014,7 +4013,6 @@ const CORE_CYCLES = [
                         } : undefined}
                         isMobile={isMobile}
                         isPrevHeader={index > 0 && flattenedData[index - 1]?.type === 'header'}
-                        isFirstAfterPageHeader={index > 0 && flattenedData[index - 1]?.type === 'page-header'}
                         isRoutine={isRoutine}
                         onReorderSections={handleReorderSections}
                       />
@@ -4046,20 +4044,11 @@ const CORE_CYCLES = [
                             if (taskId) updateTaskSection(taskId, data.sectionId);
                           }
                         }}
-                        style={{ 
-                          ...itemStyle, 
-                          paddingLeft: '16px',
-                          paddingRight: '16px',
-                          margin: '0 0 4px 0',
-                          boxSizing: 'border-box',
-                          display: 'flex',
-                          alignItems: 'center',
-                          borderRadius: 8,
-                          background: isOver ? 'rgba(0, 122, 255, 0.08)' : undefined,
-                          transition: 'background 0.15s ease'
-                        }}
+                        className="empty-section"
+                        data-over={isOver || undefined}
+                        style={itemStyle}
                       >
-                        {/* Sección vacía: una sola fila gris para añadir, alineada con las casillas. */}
+                        {/* Sección vacía: la misma tarjeta, con una sola fila para añadir. */}
                         <span className="sr-only">{data.title || 'Aquí no hay tareas'}</span>
                         <button
                           type="button"
@@ -4068,23 +4057,9 @@ const CORE_CYCLES = [
                             HapticService.selection();
                             onOpenNewTask(data.sectionId);
                           }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            minHeight: 44,
-                            padding: '0 8px 0 7px',
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'var(--label-2)',
-                            fontSize: 'var(--type-body)',
-                            fontWeight: 400,
-                            cursor: 'pointer',
-                            transition: 'opacity 0.15s ease'
-                          }}
                           title="Añadir un nuevo recordatorio a esta sección"
                         >
-                          <Plus size={20} strokeWidth={1.8} style={{ color: 'var(--label-3)' }} />
+                          <Plus size={20} strokeWidth={2} aria-hidden="true" />
                           <span>Nuevo recordatorio</span>
                         </button>
                       </div>

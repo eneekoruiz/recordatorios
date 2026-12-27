@@ -66,16 +66,16 @@ export const DrawerFinanceSection: React.FC<DrawerFinanceSectionProps> = ({
                     style={{
                       width: 90,
                       textAlign: 'right',
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      background: 'var(--surface)',
+                      border: '1px solid var(--hairline)',
                       borderRadius: 8,
                       padding: '5px 8px',
-                      color: 'var(--text-primary)',
+                      color: 'var(--ink)',
                       fontSize: '0.92rem',
                       fontWeight: 600
                     }} aria-label="Precio"
                   />
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', fontWeight: 500 }}>€</span>
+                  <span style={{ color: 'var(--ink-2)', fontSize: '0.88rem', fontWeight: 500 }}>€</span>
                 </div>
               </div>
 
@@ -92,11 +92,11 @@ export const DrawerFinanceSection: React.FC<DrawerFinanceSectionProps> = ({
                   style={{
                     width: 75,
                     textAlign: 'right',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--hairline)',
                     borderRadius: 8,
                     padding: '5px 8px',
-                    color: 'var(--text-primary)'
+                    color: 'var(--ink)'
                   }} aria-label="Cantidad"
                 />
               </div>
@@ -113,11 +113,11 @@ export const DrawerFinanceSection: React.FC<DrawerFinanceSectionProps> = ({
                   style={{
                     width: 140,
                     textAlign: 'right',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--hairline)',
                     borderRadius: 8,
                     padding: '5px 8px',
-                    color: 'var(--text-primary)'
+                    color: 'var(--ink)'
                   }} aria-label="Marca o proveedor"
                 />
               </div>

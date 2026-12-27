@@ -97,11 +97,11 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
       style={{
         width: '100%',
         maxWidth: 410,
-        background: 'var(--bg-elevated, #1c1c1e)',
+        background: 'var(--surface)',
         borderRadius: 20,
-        boxShadow: '0 24px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-subtle, rgba(255, 255, 255, 0.08))',
+        boxShadow: '0 24px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--hairline)',
         padding: '24px 22px',
-        color: 'var(--text-primary, #ffffff)',
+        color: 'var(--ink)',
         boxSizing: 'border-box',
       }}
       role="dialog"
@@ -116,7 +116,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               height: 38,
               borderRadius: 12,
               background: 'rgba(10, 132, 255, 0.15)',
-              color: 'var(--accent-primary, #0a84ff)',
+              color: 'var(--accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -139,7 +139,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
             >
               {task.activeSubstitution?.substitutedTitle || task.title}
             </h3>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #8e8e93)' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--ink-2)' }}>
               {lastRecordedWeight !== null
                 ? `${lastSession?.isPreviousSession ? 'Última vez' : 'Último'}: ${lastRecordedWeight} kg × ${lastRecordedReps} reps`
                 : 'Registrar carga de hoy'}
@@ -152,7 +152,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
           style={{
             background: 'transparent',
             border: 'none',
-            color: 'var(--text-tertiary, #636366)',
+            color: 'var(--ink-3)',
             cursor: 'pointer',
             padding: 6,
             borderRadius: '50%',
@@ -169,7 +169,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
       {/* Stepper Peso (kg) */}
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary, #8e8e93)' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-2)' }}>
             PESO
           </span>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -183,9 +183,9 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
                   borderRadius: 6,
                   fontSize: '0.72rem',
                   fontWeight: 600,
-                  background: 'var(--bg-surface, #2c2c2e)',
-                  border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
-                  color: 'var(--text-secondary, #8e8e93)',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--hairline)',
+                  color: 'var(--ink-2)',
                   cursor: 'pointer',
                 }}
               >
@@ -210,9 +210,9 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               width: 44,
               height: 44,
               borderRadius: '50%',
-              background: 'var(--bg-surface, #2c2c2e)',
-              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))',
-              color: 'var(--text-primary, #ffffff)',
+              background: 'var(--surface)',
+              border: '1px solid var(--hairline)',
+              color: 'var(--ink)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -229,8 +229,8 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               display: 'flex',
               alignItems: 'baseline',
               justifyContent: 'center',
-              background: 'var(--bg-surface, #2c2c2e)',
-              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+              background: 'var(--surface)',
+              border: '1px solid var(--hairline)',
               borderRadius: 14,
               padding: '6px 14px',
             }}
@@ -250,12 +250,12 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
                 background: 'transparent',
                 border: 'none',
                 outline: 'none',
-                color: 'var(--text-primary, #ffffff)',
+                color: 'var(--ink)',
                 fontFamily: 'inherit',
                 fontVariantNumeric: 'tabular-nums',
               }}
             />
-            <span style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-secondary, #8e8e93)' }}>
+            <span style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--ink-2)' }}>
               kg
             </span>
           </div>
@@ -267,9 +267,9 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               width: 44,
               height: 44,
               borderRadius: '50%',
-              background: 'var(--bg-surface, #2c2c2e)',
-              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))',
-              color: 'var(--text-primary, #ffffff)',
+              background: 'var(--surface)',
+              border: '1px solid var(--hairline)',
+              color: 'var(--ink)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -285,7 +285,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
       {/* Stepper Repeticiones */}
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary, #8e8e93)' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-2)' }}>
             REPETICIONES
           </span>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -302,9 +302,9 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
                   borderRadius: 6,
                   fontSize: '0.72rem',
                   fontWeight: 600,
-                  background: reps === String(num) ? 'var(--accent-primary, #0a84ff)' : 'var(--bg-surface, #2c2c2e)',
-                  color: reps === String(num) ? '#ffffff' : 'var(--text-secondary, #8e8e93)',
-                  border: reps === String(num) ? 'none' : '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
+                  background: reps === String(num) ? 'var(--accent)' : 'var(--surface)',
+                  color: reps === String(num) ? '#ffffff' : 'var(--ink-2)',
+                  border: reps === String(num) ? 'none' : '1px solid var(--hairline)',
                   cursor: 'pointer',
                 }}
               >
@@ -329,9 +329,9 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               width: 38,
               height: 38,
               borderRadius: '50%',
-              background: 'var(--bg-surface, #2c2c2e)',
-              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))',
-              color: 'var(--text-primary, #ffffff)',
+              background: 'var(--surface)',
+              border: '1px solid var(--hairline)',
+              color: 'var(--ink)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -348,8 +348,8 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               display: 'flex',
               alignItems: 'baseline',
               justifyContent: 'center',
-              background: 'var(--bg-surface, #2c2c2e)',
-              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+              background: 'var(--surface)',
+              border: '1px solid var(--hairline)',
               borderRadius: 12,
               padding: '5px 12px',
             }}
@@ -368,12 +368,12 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
                 background: 'transparent',
                 border: 'none',
                 outline: 'none',
-                color: 'var(--text-primary, #ffffff)',
+                color: 'var(--ink)',
                 fontFamily: 'inherit',
                 fontVariantNumeric: 'tabular-nums',
               }}
             />
-            <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary, #8e8e93)' }}>
+            <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--ink-2)' }}>
               reps
             </span>
           </div>
@@ -385,9 +385,9 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
               width: 38,
               height: 38,
               borderRadius: '50%',
-              background: 'var(--bg-surface, #2c2c2e)',
-              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))',
-              color: 'var(--text-primary, #ffffff)',
+              background: 'var(--surface)',
+              border: '1px solid var(--hairline)',
+              color: 'var(--ink)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -409,7 +409,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
             width: '100%',
             padding: '13px 18px',
             borderRadius: 14,
-            background: 'var(--accent-primary, #0a84ff)',
+            background: 'var(--accent)',
             color: '#ffffff',
             border: 'none',
             fontSize: '0.95rem',
@@ -434,7 +434,7 @@ const QuickWeightForm: React.FC<QuickWeightFormProps> = ({
             padding: '9px 14px',
             borderRadius: 12,
             background: 'transparent',
-            color: 'var(--text-secondary, #8e8e93)',
+            color: 'var(--ink-2)',
             border: 'none',
             fontSize: '0.85rem',
             fontWeight: 500,

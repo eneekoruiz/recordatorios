@@ -64,7 +64,7 @@ export const DrawerHeaderSection: React.FC<DrawerHeaderSectionProps> = ({
             type="button"
             onClick={toggleListening} 
             aria-label="Dictar por voz"
-            style={{ background: 'none', border: 'none', color: isListening ? '#ff3b30' : 'var(--accent-blue)', cursor: 'pointer', padding: '0 16px' }}
+            style={{ background: 'none', border: 'none', color: isListening ? '#ff3b30' : 'var(--accent)', cursor: 'pointer', padding: '0 16px' }}
           >
             {isListening ? <MicOff size={20} className="pulse-anim" /> : <Mic size={20} />}
           </button>
@@ -85,8 +85,8 @@ export const DrawerHeaderSection: React.FC<DrawerHeaderSectionProps> = ({
           {suggestedChips.map((chip, idx) => (
             <div key={idx} style={{ 
               fontSize: '0.75rem', 
-              background: 'var(--accent-glow)', 
-              color: 'var(--accent-primary)',
+              background: 'var(--accent-soft)', 
+              color: 'var(--accent)',
               padding: '4px 10px',
               borderRadius: '12px',
               display: 'flex',
@@ -119,7 +119,7 @@ export const DrawerHeaderSection: React.FC<DrawerHeaderSectionProps> = ({
             background: 'rgba(255, 149, 0, 0.08)',
             border: '1px solid rgba(255, 149, 0, 0.25)',
             fontSize: '0.8rem',
-            color: 'var(--text-primary)'
+            color: 'var(--ink)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
@@ -153,7 +153,7 @@ export const DrawerHeaderSection: React.FC<DrawerHeaderSectionProps> = ({
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ink-3)',
                   cursor: 'pointer',
                   padding: 4,
                   display: 'flex',

@@ -273,7 +273,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                     if (e.key === 'Enter') e.currentTarget.blur();
                   }}
                   autoFocus
-                  style={{ background: 'transparent', border: 'none', borderBottom: '2px solid var(--accent-primary)', color: 'inherit', fontSize: 'inherit', fontFamily: 'inherit', outline: 'none', width: 'auto' }}
+                  style={{ background: 'transparent', border: 'none', borderBottom: '2px solid var(--accent)', color: 'inherit', fontSize: 'inherit', fontFamily: 'inherit', outline: 'none', width: 'auto' }}
                 />
               ) : isEditingListName && currentList && !currentList.isFolder ? (
                 <input
@@ -363,7 +363,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                                             minWidth: 0,
                                             opacity: titleOpacity,
                                             fontSize: '0.82rem',
-                                            color: 'var(--text-secondary)',
+                                            color: 'var(--ink-2)',
                                             fontWeight: 500,
                                             letterSpacing: '-0.01em',
                                             marginTop: 2
@@ -411,9 +411,9 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                                                 }}
                                                 className="apple-list-duration-chip"
                                                 style={{
-                                                  background: 'var(--accent-glow, rgba(0, 122, 255, 0.08))',
-                                                  color: 'var(--accent-primary, #007aff)',
-                                                  border: '1px solid var(--accent-subtle, rgba(0, 122, 255, 0.2))',
+                                                  background: 'var(--accent-soft)',
+                                                  color: 'var(--accent)',
+                                                  border: '1px solid var(--accent-soft)',
                                                   padding: '2px 8px',
                                                   borderRadius: 999,
                                                   fontWeight: 650,
@@ -457,7 +457,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                                                 gap: 4,
                                                 fontSize: '0.72rem',
                                                 fontWeight: 600,
-                                                color: 'var(--text-tertiary)',
+                                                color: 'var(--ink-3)',
                                                 letterSpacing: '-0.1px',
                                                 flexShrink: 0
                                               }}
@@ -467,7 +467,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                                                 const freqColor = d.color || getReservedFrequencyColor(d.cycleId);
                                                 return (
                                                   <span key={d.cycleId || d.cycleName} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: freqColor }}>
-                                                    {i > 0 && <span style={{ opacity: 0.35, color: 'var(--text-tertiary)', margin: '0 1px' }}>+</span>}
+                                                    {i > 0 && <span style={{ opacity: 0.35, color: 'var(--ink-3)', margin: '0 1px' }}>+</span>}
                                                     <span>{d.count}</span>
                                                   </span>
                                                 );
@@ -614,7 +614,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                 setIsConfirmOpen(true);
               }}
               className="time-pill"
-              style={{ cursor: 'pointer', background: 'rgba(255, 69, 58, 0.1)', color: 'var(--accent-red)', border: 'none' }}
+              style={{ cursor: 'pointer', background: 'rgba(255, 69, 58, 0.1)', color: 'var(--red)', border: 'none' }}
             >
               Eliminar Frecuencia
             </button>
@@ -623,7 +623,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
 
         {currentView === 'TRASH' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: '0.84rem', color: 'var(--ink-2)' }}>
               {allTasksArray.filter(t => t.deleted_at).length} recordatorio{allTasksArray.filter(t => t.deleted_at).length === 1 ? '' : 's'} · Se eliminan definitivamente tras 30 días
             </span>
             {allTasksArray.some(t => t.deleted_at) && (
@@ -643,7 +643,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                 }}
                 style={{
                   background: 'rgba(255, 59, 48, 0.1)',
-                  color: 'var(--accent-red, #ff3b30)',
+                  color: 'var(--red)',
                   border: '1px solid rgba(255, 59, 48, 0.25)',
                   padding: '4px 12px',
                   borderRadius: 8,
@@ -676,8 +676,8 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                 borderRadius: 12,
                 fontSize: '0.8rem',
                 fontWeight: 600,
-                background: 'var(--accent-glow, rgba(10,132,255,0.1))',
-                color: 'var(--accent-primary)',
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
                 border: '1px solid rgba(10,132,255,0.2)'
               }}
             >
@@ -802,7 +802,7 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
               if (uniqueP.length === 0) return null;
               return (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)', fontWeight: 600 }}>Filtrar:</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--ink-3)', fontWeight: 600 }}>Filtrar:</span>
                   <button
                     type="button"
                     onClick={() => { HapticService.selection(); setSelectedPersonFilter(null); }}
@@ -811,9 +811,9 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                       borderRadius: 999,
                       fontSize: '0.74rem',
                       fontWeight: 600,
-                      border: selectedPersonFilter === null ? '1px solid #5856D6' : '1px solid var(--border-subtle)',
-                      background: selectedPersonFilter === null ? '#5856D6' : 'var(--bg-elevated)',
-                      color: selectedPersonFilter === null ? '#ffffff' : 'var(--text-secondary)',
+                      border: selectedPersonFilter === null ? '1px solid #5856D6' : '1px solid var(--hairline)',
+                      background: selectedPersonFilter === null ? '#5856D6' : 'var(--surface)',
+                      color: selectedPersonFilter === null ? '#ffffff' : 'var(--ink-2)',
                       cursor: 'pointer'
                     }}
                   >
@@ -829,9 +829,9 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                         borderRadius: 999,
                         fontSize: '0.74rem',
                         fontWeight: 600,
-                        border: selectedPersonFilter === p ? '1px solid #5856D6' : '1px solid var(--border-subtle)',
-                        background: selectedPersonFilter === p ? '#5856D6' : 'var(--bg-elevated)',
-                        color: selectedPersonFilter === p ? '#ffffff' : 'var(--text-secondary)',
+                        border: selectedPersonFilter === p ? '1px solid #5856D6' : '1px solid var(--hairline)',
+                        background: selectedPersonFilter === p ? '#5856D6' : 'var(--surface)',
+                        color: selectedPersonFilter === p ? '#ffffff' : 'var(--ink-2)',
                         cursor: 'pointer',
                         display: 'inline-flex', alignItems: 'center', gap: 4
                       }}
@@ -857,17 +857,17 @@ export const MainPageHeader: React.FC<MainPageHeaderProps> = ({
                     <Star size={15} strokeWidth={1.9} />
                   </span>
                   <div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink)' }}>
                       Un día como hoy: {flashbackMemories[0].title}
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>
                       {flashbackMemories[0].people && flashbackMemories[0].people.length > 0
                         ? `Con ${flashbackMemories[0].people.join(', ')} • Toca para revivir este momento`
                         : 'Recordatorio especial vivido en esta misma fecha'}
                     </div>
                   </div>
                 </div>
-                <span style={{ fontSize: '0.76rem', color: 'var(--accent-blue)', fontWeight: 650, whiteSpace: 'nowrap' }}>Ver recuerdo →</span>
+                <span style={{ fontSize: '0.76rem', color: 'var(--accent)', fontWeight: 650, whiteSpace: 'nowrap' }}>Ver recuerdo →</span>
               </div>
             )}
           </div>

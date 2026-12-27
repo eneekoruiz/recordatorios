@@ -90,8 +90,8 @@ function DurationPicker({
       exit={{ scale: 0.92, opacity: 0 }}
       transition={{ type: 'spring', damping: 26, stiffness: 350 }}
       style={{
-        background: isDark ? 'rgba(28, 30, 46, 0.92)' : 'var(--bg-elevated, #ffffff)',
-        border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+        background: isDark ? 'rgba(28, 30, 46, 0.92)' : 'var(--surface)',
+        border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid var(--hairline)',
         borderRadius: 28,
         padding: '32px 28px 28px',
         maxWidth: 420,
@@ -118,7 +118,7 @@ function DurationPicker({
       <h3 style={{
         fontSize: '1.35rem',
         fontWeight: 700,
-        color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+        color: isDark ? 'white' : 'var(--ink)',
         margin: '0 0 6px',
         letterSpacing: '-0.025em'
       }}>
@@ -126,12 +126,12 @@ function DurationPicker({
       </h3>
       <p style={{
         fontSize: '0.88rem',
-        color: isDark ? 'rgba(255,255,255,0.55)' : 'var(--text-secondary, #636366)',
+        color: isDark ? 'rgba(255,255,255,0.55)' : 'var(--ink-2)',
         margin: '0 0 24px',
         lineHeight: 1.5
       }}>
         Se guarda para las próximas veces:<br />
-        <strong style={{ color: isDark ? 'rgba(255,255,255,0.85)' : 'var(--text-primary, #1c1c1e)', fontWeight: 600 }}>
+        <strong style={{ color: isDark ? 'rgba(255,255,255,0.85)' : 'var(--ink)', fontWeight: 600 }}>
           "{taskTitle}"
         </strong>
       </p>
@@ -152,7 +152,7 @@ function DurationPicker({
                   : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
                 color: isSelected 
                   ? 'white' 
-                  : (isDark ? 'white' : 'var(--text-primary, #1c1c1e)'),
+                  : (isDark ? 'white' : 'var(--ink)'),
                 border: isSelected 
                   ? 'none' 
                   : (isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)'),
@@ -178,11 +178,11 @@ function DurationPicker({
             width: 86, padding: '10px 12px', borderRadius: 14,
             background: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.04)',
             border: isDark ? '1px solid rgba(255,255,255,0.18)' : '1px solid rgba(0,0,0,0.12)',
-            color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+            color: isDark ? 'white' : 'var(--ink)',
             fontSize: '1.25rem', fontWeight: 700, textAlign: 'center', outline: 'none'
           }}
         />
-        <span style={{ color: isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary, #636366)', fontWeight: 500, fontSize: '0.9rem' }}>
+        <span style={{ color: isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)', fontWeight: 500, fontSize: '0.9rem' }}>
           minutos
         </span>
       </div>
@@ -206,7 +206,7 @@ function DurationPicker({
         style={{
           marginTop: 12, width: '100%', padding: '10px 0',
           borderRadius: 12, background: 'transparent',
-          color: isDark ? 'rgba(255,255,255,0.4)' : 'var(--text-tertiary, #8e8e93)',
+          color: isDark ? 'rgba(255,255,255,0.4)' : 'var(--ink-3)',
           border: 'none',
           fontSize: '0.85rem', fontWeight: 500, cursor: 'pointer'
         }}
@@ -227,7 +227,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
   const screenBackground = isDark
     ? '#000000'
     : '#f2f2f7';
-  const primaryText = isDark ? 'white' : 'var(--text-primary, #1c1c1e)';
+  const primaryText = isDark ? 'white' : 'var(--ink)';
 
   // Sequence state
   const [index, setIndex] = useState(0);
@@ -679,7 +679,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
       }
     };
 
-    const rowsMuted = isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary, #636366)';
+    const rowsMuted = isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)';
     const rowLine = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
     const isGymWorkout = Boolean(
       listName.toLowerCase().includes('gimnasio') || 
@@ -768,7 +768,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
     const left = Math.ceil((pause.startedAt + total * 1000 - pauseNow) / 1000);
     const pr = total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1;
     const mm = (sec: number) => `${Math.floor(Math.abs(sec) / 60)}:${String(Math.abs(sec) % 60).padStart(2, '0')}`;
-    const mutedText = isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary, #636366)';
+    const mutedText = isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)';
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="dialog" aria-modal="true" aria-label="Pausa"
         style={{ position: 'fixed', inset: 0, zIndex: 99999, background: screenBackground, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, boxSizing: 'border-box', textAlign: 'center' }}>
@@ -799,7 +799,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
     const left = Math.ceil((setRest.startedAt + total * 1000 - pauseNow) / 1000);
     const pr = total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1;
     const mm = (sec: number) => `${Math.floor(Math.abs(sec) / 60)}:${String(Math.abs(sec) % 60).padStart(2, '0')}`;
-    const mutedText = isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary, #636366)';
+    const mutedText = isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)';
     const fieldBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
     const restTask = tasks[setRest.taskId];
     const adjust = (delta: number) => { HapticService.selection(); setSetRest(r => r && ({ ...r, adjustSec: Math.max(-r.plannedSec, r.adjustSec + delta) })); };
@@ -856,7 +856,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
     const left = Math.max(0, timeLeft);
     const pr = total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1;
     const mm = (sec: number) => `${Math.floor(Math.abs(sec) / 60)}:${String(Math.abs(sec) % 60).padStart(2, '0')}`;
-    const mutedText = isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary, #636366)';
+    const mutedText = isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)';
     const fieldBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
     const nextTask = activeTaskIds[index + 1] ? tasks[activeTaskIds[index + 1]] : null;
     const adjust = (delta: number) => {
@@ -933,7 +933,7 @@ export function ListSequenceMode({ taskIds, listName, listColor = '#0a84ff', onC
   // ── MAIN SCREEN ──────────────────────────────────────────────────────────
   // Una sola cosa grande (el reloj), una sola acción principal (abajo) y lo demás, plegado: sonido en la
   // barra de arriba, «+1 / +5 / +10» tras «Cambiar tiempo», «Para luego» y «Omitir» como texto.
-  const muted = isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary, #636366)';
+  const muted = isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)';
   const faint = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.07)';
   const chipBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
   const isParallelTask = Boolean(currentDurationInfo?.isParallel);

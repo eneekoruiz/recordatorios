@@ -28,8 +28,8 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
         margin: '12px 16px 8px 16px',
         padding: '12px 14px',
         borderRadius: 16,
-        background: 'var(--bg-elevated, #ffffff)',
-        border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+        background: 'var(--surface)',
+        border: '1px solid var(--hairline)',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
         display: 'flex',
         flexDirection: 'column',
@@ -44,11 +44,11 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
               width: 28,
               height: 28,
               borderRadius: 8,
-              background: 'var(--accent-glow, rgba(0, 122, 255, 0.1))',
+              background: 'var(--accent-soft)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-primary, #0a84ff)',
+              color: 'var(--accent)',
               flexShrink: 0
             }}
           >
@@ -56,7 +56,7 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.90rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <span style={{ fontSize: '0.90rem', fontWeight: 700, color: 'var(--ink)' }}>
                 {config.name}
               </span>
               <span
@@ -65,14 +65,14 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
                   fontWeight: 600,
                   padding: '1px 6px',
                   borderRadius: 6,
-                  background: 'var(--accent-primary, #0a84ff)',
+                  background: 'var(--accent)',
                   color: '#ffffff'
                 }}
               >
                 {config.badge}
               </span>
             </div>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)', display: 'block', marginTop: 1 }}>
+            <span style={{ fontSize: '0.74rem', color: 'var(--ink-3)', display: 'block', marginTop: 1 }}>
               Toca un día para marcarlo como el entrenamiento de hoy
             </span>
           </div>
@@ -91,9 +91,9 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
             gap: 4,
             padding: '5px 9px',
             borderRadius: 8,
-            border: '1px solid var(--border-subtle)',
-            background: 'var(--bg-surface, rgba(0, 0, 0, 0.03))',
-            color: 'var(--text-secondary)',
+            border: '1px solid var(--hairline)',
+            background: 'var(--surface)',
+            color: 'var(--ink-2)',
             fontSize: '0.76rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -135,11 +135,11 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
                   padding: '7px 6px',
                   borderRadius: 10,
                   border: item.isToday
-                    ? '1.5px solid var(--accent-orange, #ff9f0a)'
-                    : '1px dashed var(--border-subtle, rgba(0, 0, 0, 0.14))',
+                    ? '1.5px solid var(--orange)'
+                    : '1px dashed var(--hairline)',
                   background: item.isToday
-                    ? 'color-mix(in srgb, var(--accent-orange, #ff9f0a) 12%, var(--bg-surface))'
-                    : 'var(--bg-surface, rgba(0, 0, 0, 0.02))',
+                    ? 'color-mix(in srgb, var(--orange) 12%, var(--surface))'
+                    : 'var(--surface)',
                   cursor: 'pointer',
                   display: 'flex',
                   flexDirection: 'column',
@@ -152,12 +152,12 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
                 aria-label={`${item.fullWeekday}: Descanso y recuperación`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <Moon size={11} color="var(--accent-orange, #ff9f0a)" />
-                  <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--accent-orange, #ff9f0a)' }}>
+                  <Moon size={11} color="var(--orange)" />
+                  <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--orange)' }}>
                     {item.shortWeekday}
                   </span>
                 </div>
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
                   Descanso
                 </span>
               </button>
@@ -181,13 +181,13 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
                 padding: '7px 6px',
                 borderRadius: 10,
                 border: isActive
-                  ? '1.5px solid var(--accent-primary, #2997ff)'
+                  ? '1.5px solid var(--accent)'
                   : item.isToday
-                  ? '1.5px solid color-mix(in srgb, var(--accent-primary, #2997ff) 45%, var(--border-subtle))'
-                  : '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+                  ? '1.5px solid color-mix(in srgb, var(--accent) 45%, var(--hairline))'
+                  : '1px solid var(--hairline)',
                 background: isActive
-                  ? 'var(--accent-glow, rgba(41, 151, 255, 0.14))'
-                  : 'var(--bg-surface, rgba(0, 0, 0, 0.02))',
+                  ? 'var(--accent-soft)'
+                  : 'var(--surface)',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
@@ -199,12 +199,12 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
               aria-label={`${item.shortLabel} (${item.shortWeekday}): ${item.title}`}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                {isActive && <Flame size={12} color="var(--accent-orange, #ff9500)" />}
+                {isActive && <Flame size={12} color="var(--orange)" />}
                 <span
                   style={{
                     fontSize: '0.75rem',
                     fontWeight: 700,
-                    color: isActive ? 'var(--accent-primary, #2997ff)' : 'var(--text-primary)'
+                    color: isActive ? 'var(--accent)' : 'var(--ink)'
                   }}
                 >
                   {item.shortWeekday} · {item.shortLabel}
@@ -214,7 +214,7 @@ export const GymActiveRoutineHeader: React.FC<GymActiveRoutineHeaderProps> = ({
                 <span
                   style={{
                     fontSize: '0.66rem',
-                    color: isActive ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                    color: isActive ? 'var(--ink)' : 'var(--ink-3)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',

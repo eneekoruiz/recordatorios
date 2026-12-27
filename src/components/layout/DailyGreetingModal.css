@@ -17,7 +17,7 @@
 .greeting-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--scrim, rgba(0, 0, 0, 0.3));
+  background: var(--scrim);
 }
 
 .greeting-sheet {
@@ -29,10 +29,10 @@
   max-height: calc(100dvh - 32px);
   padding: 16px;
   border-radius: 28px;
-  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(24px) saturate(1.2);
   -webkit-backdrop-filter: blur(24px) saturate(1.2);
-  border: 0.5px solid var(--border-subtle);
+  border: 0.5px solid var(--hairline);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
@@ -55,14 +55,14 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: var(--bg-hover);
-  color: var(--text-secondary);
+  background: var(--hover);
+  color: var(--ink-2);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
   z-index: 2;
 }
 @media (hover: hover) and (pointer: fine) {
-  .greeting-close:hover { background: var(--bg-pressed, var(--bg-hover)); color: var(--text-primary); }
+  .greeting-close:hover { background: var(--fill-strong); color: var(--ink); }
 }
 
 /* ── Cabecera compacta ── */
@@ -85,7 +85,7 @@
 .greeting-date {
   font-size: 0.72rem;
   font-weight: 650;
-  color: var(--text-tertiary);
+  color: var(--ink-3);
 }
 .greeting-title {
   margin: 0;
@@ -94,25 +94,25 @@
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.024em;
-  color: var(--text-primary);
+  color: var(--ink);
   text-wrap: balance;
 }
 .greeting-lead {
   margin: 0;
   font-size: 0.90rem;
   line-height: 1.35;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
-.greeting-lead strong { color: var(--text-primary); font-weight: 600; }
+.greeting-lead strong { color: var(--ink); font-weight: 600; }
 
 /* ── Tareas destacadas (máximo 3) ── */
 .greeting-focus { display: flex; flex-direction: column; gap: 1px; }
 .greeting-focus-label {
   margin-bottom: 4px;
-  font-size: var(--type-title3, 1.25rem);
+  font-size: var(--type-title3);
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: var(--label-1, var(--text-primary));
+  color: var(--ink);
 }
 .greeting-task {
   display: flex;
@@ -135,30 +135,30 @@
   top: 0; right: 0; left: 26px;
   height: 1px;
   transform: scaleY(0.5);
-  background: var(--separator, var(--border-subtle));
+  background: var(--hairline);
 }
 @media (hover: hover) and (pointer: fine) {
-  .greeting-task:hover { background: var(--bg-hover); }
+  .greeting-task:hover { background: var(--hover); }
 }
 .greeting-task-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--text-tertiary);
+  background: var(--ink-3);
 }
-.greeting-task-dot[data-priority='high'] { background: var(--accent-red); }
-.greeting-task-dot[data-priority='medium'] { background: var(--accent-orange); }
+.greeting-task-dot[data-priority='high'] { background: var(--red); }
+.greeting-task-dot[data-priority='medium'] { background: var(--orange); }
 .greeting-task-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .greeting-task-title {
   font-size: 0.88rem;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.greeting-task-meta { font-size: 0.75rem; color: var(--text-secondary); }
+.greeting-task-meta { font-size: 0.75rem; color: var(--ink-2); }
 
 /* ── Datos del día ── */
 .greeting-stats {
@@ -166,17 +166,17 @@
   align-items: center;
   gap: 16px;
   padding-top: 10px;
-  border-top: 0.5px solid var(--separator, var(--border-subtle));
+  border-top: 0.5px solid var(--hairline);
 }
 .greeting-stat { display: flex; flex-direction: column; gap: 1px; }
 .greeting-stat b {
   font-size: 1.05rem;
   font-weight: 650;
-  color: var(--text-primary);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
-.greeting-stat span { font-size: 0.74rem; color: var(--text-secondary); }
+.greeting-stat span { font-size: 0.74rem; color: var(--ink-2); }
 .greeting-streak {
   margin-left: auto;
   display: inline-flex;
@@ -184,8 +184,8 @@
   gap: 4px;
   padding: 4px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-orange) 12%, transparent);
-  color: var(--accent-orange);
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  color: var(--orange);
   font-size: 0.76rem;
   font-weight: 650;
 }
@@ -196,9 +196,9 @@
   gap: 8px;
   font-size: 0.82rem;
   line-height: 1.35;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
-.greeting-note svg { flex-shrink: 0; margin-top: 1px; color: var(--accent-orange); }
+.greeting-note svg { flex-shrink: 0; margin-top: 1px; color: var(--orange); }
 
 /* ── Acciones ── */
 .greeting-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
@@ -206,7 +206,7 @@
   min-height: 44px;
   border: 0;
   border-radius: 12px;
-  background: var(--accent-primary);
+  background: var(--accent);
   color: #fff;
   font-size: 0.94rem;
   font-weight: 600;
@@ -215,7 +215,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: transform 0.16s var(--ease-spring), filter 0.16s ease;
+  transition: transform 0.16s var(--ease), filter 0.16s ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .greeting-primary:hover { filter: brightness(1.06); }
@@ -226,7 +226,7 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--text-tertiary);
+  color: var(--ink-3);
   font-size: 0.78rem;
   font-weight: 500;
   cursor: pointer;
@@ -237,10 +237,10 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .greeting-secondary:hover { color: var(--text-primary); background: var(--bg-hover); }
+  .greeting-secondary:hover { color: var(--ink); background: var(--hover); }
 }
 .greeting-secondary svg { opacity: 0; transition: opacity 0.15s ease; }
-.greeting-secondary[aria-pressed='true'] { color: var(--accent-primary); }
+.greeting-secondary[aria-pressed='true'] { color: var(--accent); }
 .greeting-secondary[aria-pressed='true'] svg { opacity: 1; }
 
 /* ── Móvil: hoja inferior ultra compacta ── */
@@ -260,7 +260,7 @@
     height: 4.5px;
     margin: 0 auto 4px;
     border-radius: 3px;
-    background: var(--text-tertiary);
+    background: var(--ink-3);
     opacity: 0.35;
   }
   .greeting-close { top: 12px; right: 14px; }

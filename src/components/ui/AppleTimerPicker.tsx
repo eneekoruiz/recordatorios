@@ -180,8 +180,8 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
     <div 
       className="apple-timer-picker"
       style={{
-        background: 'var(--bg-material, rgba(255, 255, 255, 0.84))',
-        border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+        background: 'var(--glass)',
+        border: '1px solid var(--hairline)',
         borderRadius: 24,
         padding: 12,
         display: 'flex',
@@ -195,8 +195,8 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Clock size={16} color="var(--accent-primary, #007aff)" />
-            <span style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+            <Clock size={16} color="var(--accent)" />
+            <span style={{ fontSize: '0.88rem', fontWeight: 650, color: 'var(--ink)' }}>
               {label || 'Duración estimada'}
             </span>
           </div>
@@ -205,7 +205,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
               fontSize: '0.86rem',
               fontWeight: 700,
               fontVariantNumeric: 'tabular-nums',
-              color: isConfigured ? 'var(--accent-primary, #007aff)' : 'var(--text-tertiary)',
+              color: isConfigured ? 'var(--accent)' : 'var(--ink-3)',
               background: isConfigured ? 'rgba(0, 122, 255, 0.12)' : 'transparent',
               padding: isConfigured ? '2px 8px' : 0,
               borderRadius: 6
@@ -215,7 +215,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
           </span>
         </div>
         {sublabel && (
-          <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', paddingLeft: 22, lineHeight: 1.25 }}>
+          <div style={{ fontSize: '0.73rem', color: 'var(--ink-2)', paddingLeft: 22, lineHeight: 1.25 }}>
             {sublabel}
           </div>
         )}
@@ -227,8 +227,8 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
           gap: 8,
-          background: 'var(--bg-card, #ffffff)',
-          border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+          background: 'var(--surface)',
+          border: '1px solid var(--hairline)',
           borderRadius: 12,
           padding: '8px 6px',
           boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.04)'
@@ -246,7 +246,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--text-secondary)',
+              color: 'var(--ink-2)',
               cursor: 'pointer',
               padding: 12,
               minWidth: 44,
@@ -280,7 +280,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 fontSize: '1.45rem',
                 fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
-                color: 'var(--text-primary)',
+                color: 'var(--ink)',
                 background: 'transparent',
                 border: 'none',
                 borderRadius: 6,
@@ -288,7 +288,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 cursor: 'text'
               }}
             />
-            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--ink-2)' }}>
               horas
             </span>
           </div>
@@ -303,7 +303,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: hours <= 0 ? 'var(--border-strong, #c7c7cc)' : 'var(--text-secondary)',
+              color: hours <= 0 ? 'var(--line-strong)' : 'var(--ink-2)',
               cursor: hours <= 0 ? 'default' : 'pointer',
               padding: 12,
               minWidth: 44,
@@ -320,7 +320,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
         </div>
 
         {/* Columna Minutos */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, borderLeft: '1px solid var(--border-subtle)', borderRight: '1px solid var(--border-subtle)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, borderLeft: '1px solid var(--hairline)', borderRight: '1px solid var(--hairline)' }}>
           <button
             type="button"
             onPointerDown={() => startHold('minutes', 1)}
@@ -331,7 +331,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--text-secondary)',
+              color: 'var(--ink-2)',
               cursor: 'pointer',
               padding: 12,
               minWidth: 44,
@@ -365,7 +365,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 fontSize: '1.45rem',
                 fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
-                color: 'var(--text-primary)',
+                color: 'var(--ink)',
                 background: 'transparent',
                 border: 'none',
                 borderRadius: 6,
@@ -373,7 +373,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 cursor: 'text'
               }}
             />
-            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--ink-2)' }}>
               min
             </span>
           </div>
@@ -388,7 +388,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: hours === 0 && minutes <= 0 ? 'var(--border-strong, #c7c7cc)' : 'var(--text-secondary)',
+              color: hours === 0 && minutes <= 0 ? 'var(--line-strong)' : 'var(--ink-2)',
               cursor: hours === 0 && minutes <= 0 ? 'default' : 'pointer',
               padding: 12,
               minWidth: 44,
@@ -416,7 +416,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--text-secondary)',
+              color: 'var(--ink-2)',
               cursor: 'pointer',
               padding: 12,
               minWidth: 44,
@@ -450,7 +450,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 fontSize: '1.45rem',
                 fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
-                color: 'var(--text-primary)',
+                color: 'var(--ink)',
                 background: 'transparent',
                 border: 'none',
                 borderRadius: 6,
@@ -458,7 +458,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 cursor: 'text'
               }}
             />
-            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--ink-2)' }}>
               seg
             </span>
           </div>
@@ -473,7 +473,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: hours === 0 && minutes === 0 && seconds <= 0 ? 'var(--border-strong, #c7c7cc)' : 'var(--text-secondary)',
+              color: hours === 0 && minutes === 0 && seconds <= 0 ? 'var(--line-strong)' : 'var(--ink-2)',
               cursor: hours === 0 && minutes === 0 && seconds <= 0 ? 'default' : 'pointer',
               padding: 12,
               minWidth: 44,
@@ -502,9 +502,9 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
             borderRadius: 999,
             fontSize: '0.76rem',
             fontWeight: duration === 0 ? 700 : 500,
-            border: duration === 0 ? '1px solid var(--accent-red, #ff3b30)' : '1px solid var(--border-subtle)',
-            background: duration === 0 ? 'rgba(255, 59, 48, 0.14)' : 'var(--bg-card, rgba(0,0,0,0.03))',
-            color: duration === 0 ? 'var(--accent-red, #ff3b30)' : 'var(--text-secondary)',
+            border: duration === 0 ? '1px solid var(--red)' : '1px solid var(--hairline)',
+            background: duration === 0 ? 'rgba(255, 59, 48, 0.14)' : 'var(--surface)',
+            color: duration === 0 ? 'var(--red)' : 'var(--ink-2)',
             cursor: 'pointer',
             transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease'
           }}
@@ -544,9 +544,9 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
                 borderRadius: 999,
                 fontSize: '0.76rem',
                 fontWeight: isSelected ? 700 : 500,
-                border: isSelected ? '1px solid var(--accent-primary, #007aff)' : '1px solid var(--border-subtle)',
-                background: isSelected ? 'var(--accent-primary, #007aff)' : 'var(--bg-card, rgba(0,0,0,0.03))',
-                color: isSelected ? '#ffffff' : 'var(--text-primary)',
+                border: isSelected ? '1px solid var(--accent)' : '1px solid var(--hairline)',
+                background: isSelected ? 'var(--accent)' : 'var(--surface)',
+                color: isSelected ? '#ffffff' : 'var(--ink)',
                 cursor: 'pointer',
                 transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
                 boxShadow: isSelected ? '0 1px 4px rgba(0, 122, 255, 0.3)' : 'none'
@@ -570,7 +570,7 @@ export const AppleTimerPicker: React.FC<AppleTimerPickerProps> = ({
               fontWeight: 600,
               border: 'none',
               background: 'transparent',
-              color: 'var(--accent-red, #ff3b30)',
+              color: 'var(--red)',
               cursor: 'pointer',
               marginLeft: 'auto'
             }}

@@ -43,7 +43,7 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
         marginBottom: 4
       }}>
         {availableGridLists.length === 0 ? (
-          <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '24px 0', color: 'var(--text-tertiary)', fontSize: '0.85rem' }}>
+          <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '24px 0', color: 'var(--ink-3)', fontSize: '0.85rem' }}>
             No tienes listas inteligentes seleccionadas
           </div>
         ) : (
@@ -103,8 +103,8 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
                 style={{
                   // Tarjeta neutra: el color vive en el icono y, al elegirla, en toda la tarjeta.
                   // Cuatro fondos tintados a la vez competían con el contenido de la lista.
-                  background: isActive ? list.color : 'var(--bg-elevated)',
-                  border: isActive ? `1px solid ${list.color}` : '1px solid var(--separator-hair, var(--border-subtle))',
+                  background: isActive ? list.color : 'var(--surface)',
+                  border: isActive ? `1px solid ${list.color}` : '1px solid var(--hairline)',
                   boxShadow: 'none',
                   ['--card-color' as string]: list.color,
                   opacity: isEditMode && !smartListVisibility[list.id] ? 0.5 : 1,
@@ -120,10 +120,10 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
                         togglePinSmartList(list.id);
                       }}
                       style={{
-                        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+                        background: 'var(--surface)', border: '1px solid var(--hairline)',
                         borderRadius: '50%', width: 22, height: 22,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        cursor: 'pointer', color: 'var(--accent-orange)'
+                        cursor: 'pointer', color: 'var(--orange)'
                       }}
                       title="Anclar arriba"
                     >
@@ -131,10 +131,10 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
                     </button>
                     <div style={{ 
                       width: 20, height: 20, borderRadius: '50%', 
-                      border: smartListVisibility[list.id] ? 'none' : '1px solid var(--border-focus)',
-                      background: smartListVisibility[list.id] ? 'var(--accent-primary)' : 'transparent',
+                      border: smartListVisibility[list.id] ? 'none' : '1px solid var(--focus)',
+                      background: smartListVisibility[list.id] ? 'var(--accent)' : 'transparent',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      boxShadow: smartListVisibility[list.id] ? '0 0 10px var(--accent-glow)' : 'none'
+                      boxShadow: smartListVisibility[list.id] ? '0 0 10px var(--accent-soft)' : 'none'
                     }}>
                       {smartListVisibility[list.id] && <Check size={12} color="white" />}
                     </div>
@@ -159,7 +159,7 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
                       fontSize: getTaskCount(list.id) >= 100 ? '1.5rem' : '1.75rem',
                       fontWeight: 650,
                       // Un cero no reclama atención: se atenúa.
-                      color: isActive ? '#ffffff' : getTaskCount(list.id) === 0 ? 'var(--label-3, var(--text-tertiary))' : 'var(--text-primary)',
+                      color: isActive ? '#ffffff' : getTaskCount(list.id) === 0 ? 'var(--ink-3)' : 'var(--ink)',
                       transition: 'color 150ms ease',
                       fontVariantNumeric: 'tabular-nums',
                       letterSpacing: '-0.035em'
@@ -169,7 +169,7 @@ export const SmartListsGrid: React.FC<SmartListsGridProps> = ({
                   </span>
                 )}
                 <h3 style={{ 
-                  color: isActive ? '#ffffff' : 'var(--text-primary)', 
+                  color: isActive ? '#ffffff' : 'var(--ink)', 
                   fontWeight: 600,
                   fontSize: '0.96rem',
                   letterSpacing: '-0.01em',

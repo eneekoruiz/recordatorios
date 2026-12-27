@@ -13,12 +13,12 @@ import { useRef as useSheetRef } from "react";
 import { useModalFocus } from "../../../hooks/useModalFocus";
 
 const SMART_COLORS: Record<string, string> = {
-  'smart_today': 'var(--accent-blue)',
-  'smart_scheduled': 'var(--accent-red)',
-  'smart_all': 'var(--text-secondary)',
-  'smart_flagged': 'var(--accent-orange)',
-  'smart_completed': 'var(--text-tertiary)',
-  'smart_overdue': 'var(--accent-red)',
+  'smart_today': 'var(--accent)',
+  'smart_scheduled': 'var(--red)',
+  'smart_all': 'var(--ink-2)',
+  'smart_flagged': 'var(--orange)',
+  'smart_completed': 'var(--ink-3)',
+  'smart_overdue': 'var(--red)',
   'smart_calendar': '#5856d6'
 };
 
@@ -131,7 +131,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
       window.addEventListener('keydown', onKeyDown);
       return () => window.removeEventListener('keydown', onKeyDown);
     }, [isMobile, isMenuOpen, setIsMenuOpen, menuTriggerRef]);
-  const listAccentColor = (isSmartView && SMART_COLORS[currentView]) || currentList?.color || accentColor || 'var(--accent-blue, #007AFF)';
+  const listAccentColor = (isSmartView && SMART_COLORS[currentView]) || currentList?.color || accentColor || 'var(--accent)';
 
 
   const menu = (
@@ -173,8 +173,8 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
         justifyContent: 'center',
         zIndex: 1000,
         boxSizing: 'border-box',
-        background: isGlassActive ? 'var(--bg-surface-glass)' : 'transparent',
-        borderBottom: isGlassActive ? '0.5px solid var(--border-subtle)' : '0.5px solid transparent',
+        background: isGlassActive ? 'var(--glass)' : 'transparent',
+        borderBottom: isGlassActive ? '0.5px solid var(--hairline)' : '0.5px solid transparent',
         backdropFilter: isGlassActive ? 'blur(20px) saturate(180%)' : 'none',
         WebkitBackdropFilter: isGlassActive ? 'blur(20px) saturate(180%)' : 'none',
         transition: 'background-color 0.2s ease, border-color 0.2s ease'
@@ -198,7 +198,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
             gap: 3,
             background: 'transparent',
             border: 'none',
-            color: 'var(--accent-primary, #0a84ff)',
+            color: 'var(--accent)',
             fontWeight: 500,
             fontSize: '1.02rem',
             cursor: 'pointer',
@@ -307,11 +307,11 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                 padding: "4px 8px",
                 height: 32,
                 borderRadius: 16,
-                background: "var(--bg-elevated)",
-                border: "1px solid var(--border-subtle)",
+                background: "var(--surface)",
+                border: "1px solid var(--hairline)",
                 cursor: "pointer",
                 // El texto en el color de etiqueta (contraste AA); el estado lo dice el color del icono.
-                color: "var(--text-primary)",
+                color: "var(--ink)",
                 fontSize: "0.75rem",
                 fontWeight: 600,
                 marginRight: 6
@@ -320,7 +320,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
               <RefreshCw
                 size={12}
                 strokeWidth={2.4}
-                color={syncStatus === "error" ? "var(--accent-red, #ff453a)" : syncStatus === "offline" ? "var(--accent-orange, #ff9f0a)" : syncStatus === "syncing" ? "var(--accent-blue, #2997ff)" : "var(--accent-green, #30d158)"}
+                color={syncStatus === "error" ? "var(--red)" : syncStatus === "offline" ? "var(--orange)" : syncStatus === "syncing" ? "var(--accent)" : "var(--green)"}
                 style={{
                   animation: syncStatus === "syncing" ? "spin-anim 1s linear infinite" : "none"
                 }}
@@ -345,10 +345,10 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
+                background: 'var(--surface)',
+                border: '1px solid var(--hairline)',
                 cursor: 'pointer',
-                color: 'var(--accent-primary)',
+                color: 'var(--accent)',
                 transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, fill 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease'
               }}
             >
@@ -390,10 +390,10 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                           left: 0,
                           right: 0,
                           zIndex: 9999,
-                          background: 'var(--glass-fill, var(--bg-material, rgba(255, 255, 255, 0.88)))',
+                          background: 'var(--glass)',
                           backdropFilter: 'blur(40px) saturate(180%)',
                           WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-                          borderTop: '1px solid var(--border-subtle)',
+                          borderTop: '1px solid var(--hairline)',
                           borderRadius: '24px 24px 0 0',
                           boxShadow: '0 -10px 40px rgba(0,0,0,0.18)',
                           padding: '12px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px',
@@ -408,7 +408,7 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                           width: 36,
                           height: 5,
                           borderRadius: 3,
-                          background: 'var(--border-strong, rgba(0,0,0,0.22))',
+                          background: 'var(--line-strong)',
                           margin: '0 auto 16px auto'
                         }} />
                         {menu}
@@ -424,9 +424,9 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                             width: '100%',
                             minHeight: 46,
                             borderRadius: 14,
-                            background: 'var(--bg-elevated, rgba(0,0,0,0.06))',
-                            border: '1px solid var(--border-subtle)',
-                            color: 'var(--accent-primary)',
+                            background: 'var(--surface)',
+                            border: '1px solid var(--hairline)',
+                            color: 'var(--accent)',
                             fontSize: '0.98rem',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -465,10 +465,10 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
                         marginTop: 8,
                         zIndex: 200,
                         minWidth: 245,
-                        background: 'var(--glass-fill, var(--bg-material, rgba(255,255,255,0.85)))',
+                        background: 'var(--glass)',
                         backdropFilter: 'blur(30px) saturate(180%)',
                         WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-                        border: '1px solid var(--glass-stroke, var(--border-subtle))',
+                        border: '1px solid var(--hairline)',
                         boxShadow: '0 10px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.04)',
                         borderRadius: 14,
                         padding: 6,

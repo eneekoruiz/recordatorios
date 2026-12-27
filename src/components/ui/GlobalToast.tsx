@@ -61,11 +61,11 @@ export function GlobalToast() {
             boxSizing: 'border-box',
             borderRadius: 999,
             padding: '8px 12px 8px 10px',
-            background: 'var(--bg-elevated, rgba(28, 28, 30, 0.94))',
+            background: 'var(--surface)',
             boxShadow: '0 14px 40px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
             backdropFilter: 'blur(30px) saturate(190%)',
             WebkitBackdropFilter: 'blur(30px) saturate(190%)',
-            border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+            border: '1px solid var(--hairline)',
             transformOrigin: 'bottom center'
           }}
           initial={{ opacity: 0, y: 22, scale: 0.92 }}
@@ -116,7 +116,7 @@ export function GlobalToast() {
               style={{
                 fontSize: '0.86rem',
                 fontWeight: 550,
-                color: 'var(--text-primary)',
+                color: 'var(--ink)',
                 letterSpacing: '-0.01em',
                 lineHeight: 1.3,
                 textWrap: 'pretty',
@@ -138,7 +138,7 @@ export function GlobalToast() {
                   setGlobalToast(null);
                 }}
                 style={{
-                  background: 'var(--accent-primary, #0071e3)',
+                  background: 'var(--accent)',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: 999,
@@ -160,7 +160,7 @@ export function GlobalToast() {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--text-tertiary)',
+                color: 'var(--ink-3)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',

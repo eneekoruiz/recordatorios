@@ -52,7 +52,7 @@ export const MonthlySummaryModal: React.FC<MonthlySummaryModalProps> = ({
 
         <div className="form-sheet-body" aria-live="polite" aria-busy={modal.loading}>
           {modal.loading ? (
-            <div className="form-group is-padded" style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+            <div className="form-group is-padded" style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ink-2)', fontSize: '0.92rem' }}>
               <Sparkles size={22} className="animate-spin" style={{ margin: '0 auto 12px', color: '#ff9500' }} />
               <div>Preparando el resumen del mes…</div>
             </div>
@@ -60,7 +60,7 @@ export const MonthlySummaryModal: React.FC<MonthlySummaryModalProps> = ({
             <div
               data-testid="monthly-summary-content"
               className="form-group is-padded"
-              style={{ fontSize: '0.95rem', lineHeight: 1.6, whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}
+              style={{ fontSize: '0.95rem', lineHeight: 1.6, whiteSpace: 'pre-wrap', color: 'var(--ink)' }}
             >
               {renderInlineMarkdown(modal.text)}
             </div>

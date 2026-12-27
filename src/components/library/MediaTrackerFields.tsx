@@ -14,7 +14,7 @@ const PLATFORM_COLORS: Record<string, { bg: string; color: string }> = {
   'HBO Max': { bg: 'rgba(110, 48, 209, 0.14)', color: '#9d65ff' },
   'Prime Video': { bg: 'rgba(0, 168, 225, 0.14)', color: '#00A8E1' },
   'Disney+': { bg: 'rgba(17, 60, 207, 0.14)', color: '#3b71fe' },
-  'Apple TV+': { bg: 'rgba(255, 255, 255, 0.12)', color: 'var(--text-primary, #ffffff)' },
+  'Apple TV+': { bg: 'rgba(255, 255, 255, 0.12)', color: 'var(--ink)' },
   'Filmin': { bg: 'rgba(0, 208, 156, 0.14)', color: '#00D09C' },
   'Movistar+': { bg: 'rgba(0, 122, 255, 0.14)', color: '#007AFF' },
   'Spotify': { bg: 'rgba(30, 215, 96, 0.14)', color: '#1ED760' },
@@ -97,7 +97,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
               fontSize: '0.72rem',
               fontWeight: 700,
               background: PLATFORM_COLORS[currentPlatform]?.bg || 'rgba(255,255,255,0.08)',
-              color: PLATFORM_COLORS[currentPlatform]?.color || 'var(--text-secondary)'
+              color: PLATFORM_COLORS[currentPlatform]?.color || 'var(--ink-2)'
             }}
           >
             {currentPlatform}
@@ -203,8 +203,8 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
               borderRadius: 6,
               fontSize: '0.72rem',
               fontWeight: 600,
-              background: 'var(--bg-secondary, rgba(0,0,0,0.05))',
-              color: 'var(--text-secondary)'
+              background: 'var(--fill)',
+              color: 'var(--ink-2)'
             }}
           >
             {task.mediaSeasonEpisode}
@@ -239,7 +239,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
                 key={star}
                 size={11}
                 fill={star <= currentRating ? '#ffcc00' : 'none'}
-                stroke={star <= currentRating ? '#ffcc00' : 'var(--text-tertiary, #8e8e93)'}
+                stroke={star <= currentRating ? '#ffcc00' : 'var(--ink-3)'}
               />
             ))}
           </span>
@@ -262,13 +262,13 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
         gap: 12,
         padding: '14px 16px',
         borderRadius: 16,
-        background: 'var(--bg-secondary, rgba(0,0,0,0.03))',
-        border: '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
+        background: 'var(--fill)',
+        border: '1px solid var(--hairline)',
         marginTop: 8
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-tertiary)' }}>
+        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-3)' }}>
           Biblioteca de Vida
         </span>
         {/* Selector de tipo */}
@@ -297,8 +297,8 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
-                  background: isSelected ? 'var(--accent-primary, #0a84ff)' : 'transparent',
-                  color: isSelected ? '#ffffff' : 'var(--text-secondary)'
+                  background: isSelected ? 'var(--accent)' : 'transparent',
+                  color: isSelected ? '#ffffff' : 'var(--ink-2)'
                 }}
               >
                 <Icon size={12} />
@@ -311,12 +311,12 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
 
       {/* Estados de consumo */}
       <div>
-        <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+        <label style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
           Estado
         </label>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {[
-            { id: 'want_to_watch', label: getStatusLabel('want_to_watch'), icon: Bookmark, color: 'var(--text-secondary)' },
+            { id: 'want_to_watch', label: getStatusLabel('want_to_watch'), icon: Bookmark, color: 'var(--ink-2)' },
             { id: 'in_progress', label: getStatusLabel('in_progress'), icon: Play, color: '#ff9500' },
             { id: 'completed', label: getStatusLabel('completed'), icon: CheckCircle2, color: '#30d158' },
             { id: 'favorite', label: '⭐ Favorito', icon: Heart, color: '#ff2d55' },
@@ -338,9 +338,9 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
                   fontSize: '0.80rem',
                   fontWeight: 650,
                   cursor: 'pointer',
-                  border: isSelected ? `1px solid ${st.color}` : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                  background: isSelected ? `color-mix(in srgb, ${st.color} 15%, transparent)` : 'var(--bg-elevated, #ffffff)',
-                  color: isSelected ? st.color : 'var(--text-secondary)'
+                  border: isSelected ? `1px solid ${st.color}` : '1px solid var(--hairline)',
+                  background: isSelected ? `color-mix(in srgb, ${st.color} 15%, transparent)` : 'var(--surface)',
+                  color: isSelected ? st.color : 'var(--ink-2)'
                 }}
               >
                 <Icon size={12} fill={st.id === 'favorite' && isSelected ? 'currentColor' : 'none'} />
@@ -353,7 +353,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
 
       {/* Valoración / Estrellas */}
       <div>
-        <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+        <label style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'block', marginBottom: 4 }}>
           Valoración personal
         </label>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -367,7 +367,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
                 border: 'none',
                 padding: 4,
                 cursor: 'pointer',
-                color: star <= currentRating ? '#ffcc00' : 'var(--text-tertiary, #8e8e93)',
+                color: star <= currentRating ? '#ffcc00' : 'var(--ink-3)',
                 transition: 'transform 0.12s ease',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -393,7 +393,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
       {/* Plataforma & Progreso tracker */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 160 }}>
-          <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+          <label style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'block', marginBottom: 4 }}>
             Plataforma / Dónde
           </label>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -408,7 +408,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
                   fontSize: '0.72rem',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  border: currentPlatform === plat ? '1px solid currentColor' : '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
+                  border: currentPlatform === plat ? '1px solid currentColor' : '1px solid var(--hairline)',
                   background: PLATFORM_COLORS[plat]?.bg || 'rgba(0,0,0,0.05)',
                   color: PLATFORM_COLORS[plat]?.color || 'inherit',
                   transition: 'background 0.15s ease, border-color 0.15s ease'
@@ -421,7 +421,7 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
         </div>
 
         <div style={{ width: 140 }}>
-          <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+          <label style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'block', marginBottom: 4 }}>
             {isAudio ? 'Pista / Minuto' : isBook ? 'Página / Cap.' : 'Temporada / Cap.'}
           </label>
           <input
@@ -433,9 +433,9 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
               width: '100%',
               padding: '6px 8px',
               borderRadius: 8,
-              border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-              background: 'var(--bg-elevated, #ffffff)',
-              color: 'var(--text-primary)',
+              border: '1px solid var(--hairline)',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               fontSize: '0.82rem',
               boxSizing: 'border-box'
             }}
@@ -446,8 +446,8 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
       {/* Quién te la recomendó y Notas personales */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div>
-          <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-            <Sparkles size={11} color="var(--accent-primary)" /> Quién te la recomendó / Origen
+          <label style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+            <Sparkles size={11} color="var(--accent)" /> Quién te la recomendó / Origen
           </label>
           <input
             type="text"
@@ -458,9 +458,9 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
               width: '100%',
               padding: '6px 10px',
               borderRadius: 8,
-              border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-              background: 'var(--bg-elevated, #ffffff)',
-              color: 'var(--text-primary)',
+              border: '1px solid var(--hairline)',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               fontSize: '0.82rem',
               boxSizing: 'border-box'
             }}
@@ -468,8 +468,8 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
         </div>
 
         <div>
-          <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-            <MessageSquare size={11} color="var(--text-tertiary)" /> Comentario personal o notas
+          <label style={{ fontSize: '0.76rem', color: 'var(--ink-2)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+            <MessageSquare size={11} color="var(--ink-3)" /> Comentario personal o notas
           </label>
           <textarea
             placeholder="Apunta lo que te ha parecido, detalles para acordarte..."
@@ -480,9 +480,9 @@ export const MediaTrackerFields: React.FC<MediaTrackerFieldsProps> = ({
               width: '100%',
               padding: '6px 10px',
               borderRadius: 8,
-              border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-              background: 'var(--bg-elevated, #ffffff)',
-              color: 'var(--text-primary)',
+              border: '1px solid var(--hairline)',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               fontSize: '0.82rem',
               boxSizing: 'border-box',
               resize: 'vertical',

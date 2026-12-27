@@ -39,7 +39,7 @@ export function SharedListView({ token, onExit }: { token: string; onExit: () =>
     return out.filter((g) => g.tasks.length > 0);
   }, [data]);
 
-  const color = data?.list.color || 'var(--accent-primary)';
+  const color = data?.list.color || 'var(--accent)';
   // Icono de la lista: un componente fijo del catálogo (createElement deja claro que no
   // se define en cada render, solo se elige cuál pintar).
   const icon = createElement(data ? getListIcon(data.list.icon) : ListChecks, { size: 20, color: '#fff' });

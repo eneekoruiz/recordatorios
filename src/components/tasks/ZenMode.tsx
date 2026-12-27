@@ -28,7 +28,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
   // Tokens de color reutilizados en varios puntos de la pantalla
   const surfaceBg = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)';
   const surfaceBorder = isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.08)';
-  const mutedText = isDark ? 'rgba(255, 255, 255, 0.6)' : 'var(--text-secondary, #636366)';
+  const mutedText = isDark ? 'rgba(255, 255, 255, 0.6)' : 'var(--ink-2)';
   const ambientChipBgInactive = isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)';
 
   const [initialDuration, setInitialDuration] = useState<number>(25 * 60);
@@ -498,7 +498,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
       >
         {/* Top Header Bar */}
         <div style={{ width: '100%', maxWidth: 760, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: gymPhase === 'rest' ? '#ff9500' : 'var(--accent-primary, #0a84ff)', fontSize: '0.9rem', fontWeight: 700 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: gymPhase === 'rest' ? '#ff9500' : 'var(--accent)', fontSize: '0.9rem', fontWeight: 700 }}>
             {gymPhase === 'rest' ? <Timer size={16} /> : (isGymSeries ? <Dumbbell size={16} /> : <Sparkles size={16} />)}
             {isGymSeries ? (gymPhase === 'rest' ? 'Fase de Descanso' : 'Modo Entrenamiento Gym') : 'Modo Enfoque Zen'}
           </div>
@@ -536,8 +536,8 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.92, opacity: 0 }}
             style={{
-              background: isDark ? 'rgba(30, 35, 52, 0.85)' : 'var(--bg-elevated, #ffffff)',
-              border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+              background: isDark ? 'rgba(30, 35, 52, 0.85)' : 'var(--surface)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid var(--hairline)',
               borderRadius: 24,
               padding: '32px 28px',
               maxWidth: 480,
@@ -549,14 +549,14 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
               margin: 'auto'
             }}
           >
-            <div style={{ width: 56, height: 56, borderRadius: '50%', background: isDark ? 'rgba(10, 132, 255, 0.15)' : 'rgba(10, 132, 255, 0.1)', color: 'var(--accent-primary, #0a84ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <div style={{ width: 56, height: 56, borderRadius: '50%', background: isDark ? 'rgba(10, 132, 255, 0.15)' : 'rgba(10, 132, 255, 0.1)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <Clock size={28} />
             </div>
 
-            <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)', margin: '0 0 8px' }}>
+            <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: isDark ? 'white' : 'var(--ink)', margin: '0 0 8px' }}>
               ¿Cuánto durará {isGymSeries ? 'cada serie' : 'este recordatorio'}?
             </h3>
-            <p style={{ fontSize: '0.95rem', color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary, #636366)', margin: '0 0 24px', lineHeight: 1.4 }}>
+            <p style={{ fontSize: '0.95rem', color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--ink-2)', margin: '0 0 24px', lineHeight: 1.4 }}>
               Define el tiempo estimado para "{task.title}". Lo guardaremos para futuras sesiones.
             </p>
 
@@ -569,11 +569,11 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                     padding: '8px 16px',
                     borderRadius: 999,
                     background: promptMinutes === mins.toString()
-                      ? 'var(--accent-primary, #0a84ff)'
+                      ? 'var(--accent)'
                       : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
                     color: promptMinutes === mins.toString()
                       ? 'white'
-                      : (isDark ? 'rgba(255,255,255,0.85)' : 'var(--text-secondary, #636366)'),
+                      : (isDark ? 'rgba(255,255,255,0.85)' : 'var(--ink-2)'),
                     border: promptMinutes === mins.toString()
                       ? 'none'
                       : (isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)'),
@@ -598,16 +598,16 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   width: 90,
                   padding: '10px 14px',
                   borderRadius: 12,
-                  background: isDark ? 'rgba(0,0,0,0.3)' : 'var(--bg-surface, #f2f2f7)',
+                  background: isDark ? 'rgba(0,0,0,0.3)' : 'var(--surface)',
                   border: isDark ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(0,0,0,0.15)',
-                  color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                  color: isDark ? 'white' : 'var(--ink)',
                   fontSize: '1.2rem',
                   fontWeight: 700,
                   textAlign: 'center',
                   outline: 'none'
                 }}
               />
-              <span style={{ color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary, #636366)', fontWeight: 600 }}>minutos</span>
+              <span style={{ color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--ink-2)', fontWeight: 600 }}>minutos</span>
             </div>
 
             <button
@@ -616,7 +616,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                 width: '100%',
                 padding: '14px 20px',
                 borderRadius: 16,
-                background: 'var(--accent-primary, #0a84ff)',
+                background: 'var(--accent)',
                 color: 'white',
                 border: 'none',
                 fontWeight: 700,
@@ -648,7 +648,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                     padding: '5px 14px',
                     borderRadius: 999,
                     background: gymPhase === 'rest' ? 'rgba(255, 149, 0, 0.16)' : 'rgba(10, 132, 255, 0.16)',
-                    color: gymPhase === 'rest' ? '#ff9500' : 'var(--accent-primary, #0a84ff)',
+                    color: gymPhase === 'rest' ? '#ff9500' : 'var(--accent)',
                     fontWeight: 700,
                     fontSize: '0.85rem',
                     display: 'inline-flex',
@@ -679,7 +679,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                           background: isDone
                             ? '#30d158'
                             : (isCurrent
-                                ? (gymPhase === 'rest' ? '#ff9500' : 'var(--accent-primary, #0a84ff)')
+                                ? (gymPhase === 'rest' ? '#ff9500' : 'var(--accent)')
                                 : (isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.14)')),
                           transition: 'all 0.25s ease'
                         }}
@@ -696,7 +696,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
               fontWeight: 700,
               lineHeight: 1.15,
               margin: '0 0 8px 0',
-              color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+              color: isDark ? 'white' : 'var(--ink)',
               fontFamily: 'var(--font-display)',
               letterSpacing: '-0.02em',
               wordBreak: 'break-word'
@@ -716,7 +716,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                 borderRadius: 999,
                 background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
                 border: isDark ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(0, 0, 0, 0.08)',
-                color: isDark ? 'rgba(255, 255, 255, 0.85)' : 'var(--text-secondary, #636366)',
+                color: isDark ? 'rgba(255, 255, 255, 0.85)' : 'var(--ink-2)',
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -724,14 +724,14 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                 transition: 'all 0.15s ease'
               }}
             >
-              <Shuffle size={13} color="var(--accent-primary, #0a84ff)" />
+              <Shuffle size={13} color="var(--accent)" />
               ¿No te apetece este? Cambiar por alternativa
             </button>
 
             {task.description && gymPhase === 'work' && (
               <p style={{
                 fontSize: 'clamp(0.9rem, 2vw, 1.05rem)',
-                color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary, #636366)',
+                color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--ink-2)',
                 margin: '0 0 16px 0',
                 lineHeight: 1.4,
                 maxWidth: 520,
@@ -780,7 +780,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                 />
                 <defs>
                   <linearGradient id="zenWorkGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="var(--accent-primary, #0a84ff)" />
+                    <stop offset="0%" stopColor="var(--accent)" />
                     <stop offset="100%" stopColor="#30d158" />
                   </linearGradient>
                   <linearGradient id="zenRestGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -796,7 +796,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   fontSize: 'clamp(2.8rem, 5vh, 3.6rem)',
                   fontWeight: 800,
                   fontVariantNumeric: 'tabular-nums',
-                  color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                  color: isDark ? 'white' : 'var(--ink)',
                   letterSpacing: '-0.03em',
                   lineHeight: 1
                 }}>
@@ -811,10 +811,10 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   borderRadius: 999,
                   background: gymPhase === 'rest'
                     ? (isActive ? 'rgba(255, 149, 0, 0.2)' : '#ff9500')
-                    : (isActive ? (isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)') : 'var(--accent-primary, #0a84ff)'),
+                    : (isActive ? (isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)') : 'var(--accent)'),
                   color: gymPhase === 'rest'
                     ? (isActive ? '#ff9500' : 'white')
-                    : (isActive ? (isDark ? 'white' : 'var(--text-secondary, #636366)') : 'white'),
+                    : (isActive ? (isDark ? 'white' : 'var(--ink-2)') : 'white'),
                   fontSize: '0.78rem',
                   fontWeight: 700,
                   boxShadow: isActive ? 'none' : '0 4px 14px rgba(10, 132, 255, 0.4)',
@@ -846,7 +846,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       borderRadius: 999,
                       background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
                       border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                      color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                      color: isDark ? 'white' : 'var(--ink)',
                       fontSize: '0.78rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -871,7 +871,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       borderRadius: 999,
                       background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
                       border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                      color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                      color: isDark ? 'white' : 'var(--ink)',
                       fontSize: '0.78rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -899,7 +899,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   borderRadius: 999,
                   background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
                   border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                  color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                  color: isDark ? 'white' : 'var(--ink)',
                   fontSize: '0.78rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -926,7 +926,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                     borderRadius: 999,
                     background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
                     border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                    color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                    color: isDark ? 'white' : 'var(--ink)',
                     fontSize: '0.78rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -997,7 +997,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       borderRadius: 6,
                       background: isDark ? 'rgba(0,0,0,0.4)' : '#ffffff',
                       border: isDark ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(0,0,0,0.15)',
-                      color: isDark ? 'white' : 'var(--text-primary)',
+                      color: isDark ? 'white' : 'var(--ink)',
                       fontSize: '0.88rem',
                       fontWeight: 700,
                       textAlign: 'center',
@@ -1033,7 +1033,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       borderRadius: 6,
                       background: isDark ? 'rgba(0,0,0,0.4)' : '#ffffff',
                       border: isDark ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(0,0,0,0.15)',
-                      color: isDark ? 'white' : 'var(--text-primary)',
+                      color: isDark ? 'white' : 'var(--ink)',
                       fontSize: '0.88rem',
                       fontWeight: 700,
                       textAlign: 'center',
@@ -1056,7 +1056,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                     title="Toca para rellenar este peso y repeticiones"
                     style={{
                       fontSize: '0.74rem',
-                      color: 'var(--accent-primary, #0a84ff)',
+                      color: 'var(--accent)',
                       fontWeight: 600,
                       background: isDark ? 'rgba(10, 132, 255, 0.14)' : 'rgba(10, 132, 255, 0.08)',
                       border: '1px solid rgba(10, 132, 255, 0.25)',
@@ -1074,7 +1074,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   <span
                     style={{
                       fontSize: '0.74rem',
-                      color: 'var(--accent-primary, #0a84ff)',
+                      color: 'var(--accent)',
                       fontWeight: 600,
                       background: isDark ? 'rgba(10, 132, 255, 0.12)' : 'rgba(10, 132, 255, 0.08)',
                       padding: '4px 10px',
@@ -1102,14 +1102,14 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
               gap: 10
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Headphones size={15} color="var(--accent-primary, #0a84ff)" /> SONIDO AMBIENTAL ZEN
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: isDark ? 'white' : 'var(--ink)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Headphones size={15} color="var(--accent)" /> SONIDO AMBIENTAL ZEN
                 </span>
                 {ambientType !== 'off' && isActive && (
                   <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
-                    <span style={{ width: 3, height: 12, background: 'var(--accent-primary)', borderRadius: 2, animation: 'pulse 1s infinite alternate' }} />
+                    <span style={{ width: 3, height: 12, background: 'var(--accent)', borderRadius: 2, animation: 'pulse 1s infinite alternate' }} />
                     <span style={{ width: 3, height: 18, background: '#30d158', borderRadius: 2, animation: 'pulse 0.8s infinite alternate' }} />
-                    <span style={{ width: 3, height: 10, background: 'var(--accent-primary)', borderRadius: 2, animation: 'pulse 1.2s infinite alternate' }} />
+                    <span style={{ width: 3, height: 10, background: 'var(--accent)', borderRadius: 2, animation: 'pulse 1.2s infinite alternate' }} />
                   </div>
                 )}
               </div>
@@ -1132,7 +1132,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                         padding: '7px 4px',
                         borderRadius: 12,
                         background: isSelected
-                          ? (item.type === 'off' ? (isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.12)') : 'var(--accent-primary, #0a84ff)')
+                          ? (item.type === 'off' ? (isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.12)') : 'var(--accent)')
                           : ambientChipBgInactive,
                         border: isSelected
                           ? (isDark ? '1px solid rgba(255,255,255,0.3)' : '1px solid rgba(0,0,0,0.15)')
@@ -1170,7 +1170,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       gap: 8,
                       padding: '16px 20px',
                       background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                      color: isDark ? 'white' : 'var(--text-primary)',
+                      color: isDark ? 'white' : 'var(--ink)',
                       border: surfaceBorder,
                       borderRadius: 16,
                       fontSize: '1rem',
@@ -1190,7 +1190,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       justifyContent: 'center',
                       gap: 8,
                       padding: '16px 20px',
-                      background: 'var(--accent-primary, #0a84ff)',
+                      background: 'var(--accent)',
                       color: 'white',
                       border: 'none',
                       borderRadius: 16,
@@ -1215,7 +1215,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       justifyContent: 'center',
                       gap: 8,
                       padding: '16px 20px',
-                      background: isActive ? (isDark ? 'rgba(255, 149, 0, 0.2)' : 'rgba(255, 149, 0, 0.15)') : 'var(--accent-primary, #0a84ff)',
+                      background: isActive ? (isDark ? 'rgba(255, 149, 0, 0.2)' : 'rgba(255, 149, 0, 0.15)') : 'var(--accent)',
                       color: isActive ? (isDark ? '#ff9f0a' : '#a35400') : 'white',
                       border: isActive ? '1px solid rgba(255, 149, 0, 0.4)' : 'none',
                       borderRadius: 16,
@@ -1262,7 +1262,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       justifyContent: 'center',
                       gap: 8,
                       padding: '16px 20px',
-                      background: isActive ? (isDark ? 'rgba(255, 149, 0, 0.2)' : 'rgba(255, 149, 0, 0.15)') : 'var(--accent-primary, #0a84ff)',
+                      background: isActive ? (isDark ? 'rgba(255, 149, 0, 0.2)' : 'rgba(255, 149, 0, 0.15)') : 'var(--accent)',
                       color: isActive ? (isDark ? '#ff9f0a' : '#a35400') : 'white',
                       border: isActive ? '1px solid rgba(255, 149, 0, 0.4)' : 'none',
                       borderRadius: 16,
@@ -1306,7 +1306,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   borderRadius: 16,
                   background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
                   border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                  color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)',
+                  color: isDark ? 'white' : 'var(--ink)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -1362,8 +1362,8 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Dumbbell size={20} color="var(--accent-primary, #0a84ff)" />
-                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary)' }}>
+                    <Dumbbell size={20} color="var(--accent)" />
+                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: isDark ? 'white' : 'var(--ink)' }}>
                       ¿Cambiar «{task.activeSubstitution?.substitutedTitle || task.title}» hoy?
                     </h3>
                   </div>
@@ -1375,8 +1375,8 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   </button>
                 </div>
 
-                <p style={{ margin: 0, fontSize: '0.88rem', color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary)' }}>
-                  Grupo muscular: <strong style={{ color: 'var(--accent-primary, #0a84ff)' }}>{exerciseInfo.categoryLabel}</strong>.
+                <p style={{ margin: 0, fontSize: '0.88rem', color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--ink-2)' }}>
+                  Grupo muscular: <strong style={{ color: 'var(--accent)' }}>{exerciseInfo.categoryLabel}</strong>.
                   Elige una alternativa equivalente con diferente equipamiento o máquina:
                 </p>
 
@@ -1401,14 +1401,14 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isDark ? 'white' : 'var(--ink)' }}>
                           {alt.name}
                         </span>
-                        <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: alt.isCustom ? '#af52de' : 'var(--accent-primary, #0a84ff)', color: 'white' }}>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: alt.isCustom ? '#af52de' : 'var(--accent)', color: 'white' }}>
                           {alt.isCustom ? 'Tu perfil' : alt.equipment}
                         </span>
                       </div>
-                      <span style={{ fontSize: '0.8rem', color: isDark ? 'rgba(255,255,255,0.6)' : 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: '0.8rem', color: isDark ? 'rgba(255,255,255,0.6)' : 'var(--ink-2)' }}>
                         {alt.note}
                       </span>
                     </button>
@@ -1429,9 +1429,9 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       flex: 1,
                       padding: '10px 14px',
                       borderRadius: 12,
-                      background: isDark ? 'rgba(0,0,0,0.3)' : 'var(--bg-surface, #f2f2f7)',
+                      background: isDark ? 'rgba(0,0,0,0.3)' : 'var(--surface)',
                       border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(0,0,0,0.12)',
-                      color: isDark ? 'white' : 'var(--text-primary)',
+                      color: isDark ? 'white' : 'var(--ink)',
                       fontSize: '0.9rem',
                       outline: 'none'
                     }}
@@ -1443,7 +1443,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                     style={{
                       padding: '10px 16px',
                       borderRadius: 12,
-                      background: customAltText.trim() ? 'var(--accent-primary, #0a84ff)' : (isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'),
+                      background: customAltText.trim() ? 'var(--accent)' : (isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'),
                       color: 'white',
                       border: 'none',
                       fontWeight: 600,
@@ -1501,15 +1501,15 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                   textAlign: 'center'
                 }}
               >
-                <div style={{ width: 56, height: 56, borderRadius: '50%', background: isDark ? 'rgba(10, 132, 255, 0.15)' : 'rgba(10, 132, 255, 0.1)', color: 'var(--accent-primary, #0a84ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
+                <div style={{ width: 56, height: 56, borderRadius: '50%', background: isDark ? 'rgba(10, 132, 255, 0.15)' : 'rgba(10, 132, 255, 0.1)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
                   <Clock size={28} />
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: isDark ? 'white' : 'var(--text-primary)' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: isDark ? 'white' : 'var(--ink)' }}>
                     ¿Quieres cambiar la duración por defecto?
                   </h3>
-                  <p style={{ margin: 0, fontSize: '0.9rem', color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  <p style={{ margin: 0, fontSize: '0.9rem', color: isDark ? 'rgba(255,255,255,0.7)' : 'var(--ink-2)', lineHeight: 1.4 }}>
                     {isGymSeries
                       ? `Has tardado de media ${Math.round(durationProposal.avgSeconds)}s por serie. La duración actual es de ${durationProposal.currentDuration} min.`
                       : `Has tardado de media ${Math.round(durationProposal.avgSeconds)}s. La duración actual es de ${durationProposal.currentDuration} min.`}
@@ -1524,7 +1524,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       width: '100%',
                       padding: '14px 20px',
                       borderRadius: 16,
-                      background: 'var(--accent-primary, #0a84ff)',
+                      background: 'var(--accent)',
                       color: 'white',
                       border: 'none',
                       fontWeight: 700,
@@ -1550,7 +1550,7 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
                       padding: '12px 20px',
                       borderRadius: 16,
                       background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
-                      color: isDark ? 'rgba(255,255,255,0.85)' : 'var(--text-secondary, #636366)',
+                      color: isDark ? 'rgba(255,255,255,0.85)' : 'var(--ink-2)',
                       border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
                       fontWeight: 600,
                       fontSize: '0.95rem',
@@ -1567,8 +1567,8 @@ export function ZenMode({ taskId, onClose }: ZenModeProps) {
         </AnimatePresence>
 
         {/* Footer Hint */}
-        <div style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'var(--text-tertiary, #8e8e93)', fontSize: '0.8rem', textAlign: 'center' }}>
-          Pulsa <kbd style={{ background: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', padding: '2px 6px', borderRadius: 4, color: isDark ? 'white' : 'var(--text-primary, #1c1c1e)' }}>Esc</kbd> para salir en cualquier momento
+        <div style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'var(--ink-3)', fontSize: '0.8rem', textAlign: 'center' }}>
+          Pulsa <kbd style={{ background: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', padding: '2px 6px', borderRadius: 4, color: isDark ? 'white' : 'var(--ink)' }}>Esc</kbd> para salir en cualquier momento
         </div>
       </motion.div>
     </AnimatePresence>

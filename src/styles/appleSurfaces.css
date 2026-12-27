@@ -11,18 +11,18 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: color-mix(in oklab, var(--accent-blue) 12%, transparent);
-  color: var(--accent-blue);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--accent);
 }
 
 .apple-sheet-badge-icon--amber {
-  background: color-mix(in oklab, var(--accent-orange) 14%, transparent);
-  color: var(--accent-amber-ink, #9a4d00);
+  background: color-mix(in oklab, var(--orange) 14%, transparent);
+  color: var(--amber-ink);
 }
 
 .apple-sheet-badge-icon--danger {
-  background: color-mix(in oklab, var(--accent-red) 14%, transparent);
-  color: var(--accent-red);
+  background: color-mix(in oklab, var(--red) 14%, transparent);
+  color: var(--red);
 }
 
 .apple-sheet-badge-icon--lg {
@@ -37,16 +37,16 @@
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .apple-sheet-close {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-hover);
-  color: var(--text-secondary);
+  border: 1px solid var(--hairline);
+  background: var(--hover);
+  color: var(--ink-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,8 +57,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .apple-sheet-close:hover:not(:disabled) {
-    background: var(--bg-pressed);
-    color: var(--text-primary);
+    background: var(--fill-strong);
+    color: var(--ink);
   }
 }
 
@@ -72,9 +72,9 @@
   text-align: start;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -86,8 +86,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .swap-option-btn:hover:not(:disabled) {
-    background: var(--bg-hover);
-    border-color: color-mix(in oklab, var(--accent-blue) 45%, var(--border-subtle));
+    background: var(--hover);
+    border-color: color-mix(in oklab, var(--accent) 45%, var(--hairline));
   }
 }
 
@@ -102,8 +102,8 @@
   font-weight: 650;
   padding: 2px 7px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--accent-blue) 12%, transparent);
-  color: var(--accent-blue);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--accent);
 }
 
 /* Tactile buttons (AA verified in light & dark) */
@@ -136,7 +136,7 @@
 }
 
 .apple-btn--primary {
-  background: var(--btn-blue-bg, #0068d6);
+  background: var(--accent-fill);
   color: #ffffff;
 }
 
@@ -147,26 +147,26 @@
 }
 
 .apple-btn--secondary {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  color: var(--text-primary);
+  background: var(--surface);
+  border-color: var(--hairline);
+  color: var(--ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .apple-btn--secondary:hover:not(:disabled) {
-    background: var(--bg-hover);
+    background: var(--hover);
   }
 }
 
 .apple-btn--danger-outline {
   background: transparent;
-  border-color: color-mix(in oklab, var(--accent-red) 35%, var(--border-subtle));
-  color: var(--accent-red);
+  border-color: color-mix(in oklab, var(--red) 35%, var(--hairline));
+  color: var(--red);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .apple-btn--danger-outline:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--accent-red) 10%, transparent);
+    background: color-mix(in oklab, var(--red) 10%, transparent);
   }
 }
 
@@ -175,9 +175,9 @@
   min-height: 34px;
   padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 0.78rem;
   font-weight: 650;
   display: inline-flex;
@@ -189,17 +189,17 @@
 }
 
 .apple-emergency-pill.is-active {
-  border-color: color-mix(in oklab, var(--accent-amber-ink, #9a4d00) 55%, var(--border-subtle));
-  background: color-mix(in oklab, var(--accent-orange) 13%, var(--bg-surface));
-  color: var(--accent-amber-ink, #9a4d00);
+  border-color: color-mix(in oklab, var(--amber-ink) 55%, var(--hairline));
+  background: color-mix(in oklab, var(--orange) 13%, var(--surface));
+  color: var(--amber-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .apple-emergency-pill:hover {
-    background: var(--bg-hover);
+    background: var(--hover);
   }
   .apple-emergency-pill.is-active:hover {
-    background: color-mix(in oklab, var(--accent-orange) 18%, var(--bg-surface));
+    background: color-mix(in oklab, var(--orange) 18%, var(--surface));
   }
 }
 
@@ -207,8 +207,8 @@
   margin: 0 0 14px;
   padding: 13px 15px;
   border-radius: 14px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -218,13 +218,13 @@
 }
 
 .apple-inline-banner--amber {
-  border-color: color-mix(in oklab, var(--accent-orange) 38%, var(--border-subtle));
-  background: color-mix(in oklab, var(--accent-orange) 6%, var(--bg-surface));
+  border-color: color-mix(in oklab, var(--orange) 38%, var(--hairline));
+  background: color-mix(in oklab, var(--orange) 6%, var(--surface));
 }
 
 .apple-inline-banner--success {
-  border-color: color-mix(in oklab, var(--accent-green) 40%, var(--border-subtle));
-  background: color-mix(in oklab, var(--accent-green) 7%, var(--bg-surface));
+  border-color: color-mix(in oklab, var(--green) 40%, var(--hairline));
+  background: color-mix(in oklab, var(--green) 7%, var(--surface));
 }
 
 .apple-inline-banner-row {
@@ -269,9 +269,9 @@
   min-height: 32px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 0.76rem;
   font-weight: 600;
   display: inline-flex;
@@ -283,7 +283,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .apple-chip-btn:hover {
-    background: var(--bg-hover);
+    background: var(--hover);
   }
 }
 
@@ -292,8 +292,8 @@
   margin-top: 8px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
@@ -311,8 +311,8 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: var(--bg-base);
-  color: var(--text-primary);
+  background: var(--canvas);
+  color: var(--ink);
   box-sizing: border-box;
 }
 
@@ -321,8 +321,8 @@
   max-width: 460px;
   border-radius: 22px;
   padding: 26px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
@@ -336,9 +336,9 @@
   line-height: 1.45;
   padding: 9px 12px;
   border-radius: 10px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  color: var(--ink-2);
   word-break: break-word;
 }
 

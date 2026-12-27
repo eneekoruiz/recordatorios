@@ -41,7 +41,7 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
         aria-expanded={cardCaducidadOpen}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <CreditCard size={15} color="var(--accent-primary)" />
+          <CreditCard size={15} color="var(--accent)" />
           Tipo de caducidad
         </span>
         <SectionTrailing open={cardCaducidadOpen} summary={expirationType === 'card' ? 'Tarjeta' : expirationType === 'subscription' ? 'Suscripción' : expirationType === 'other' ? 'Otro' : ''} />
@@ -57,9 +57,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '10px 6px',
                     borderRadius: 10, cursor: 'pointer', transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease',
-                    background: expirationType === 'card' ? 'rgba(255, 149, 0, 0.16)' : 'var(--bg-surface)',
-                    border: expirationType === 'card' ? '1.5px solid #ff9500' : '1px solid var(--border-subtle)',
-                    color: expirationType === 'card' ? '#ff9500' : 'var(--text-secondary)',
+                    background: expirationType === 'card' ? 'rgba(255, 149, 0, 0.16)' : 'var(--surface)',
+                    border: expirationType === 'card' ? '1.5px solid #ff9500' : '1px solid var(--hairline)',
+                    color: expirationType === 'card' ? '#ff9500' : 'var(--ink-2)',
                     fontWeight: expirationType === 'card' ? 600 : 400
                   }}
                 >
@@ -72,9 +72,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '10px 6px',
                     borderRadius: 10, cursor: 'pointer', transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease',
-                    background: expirationType === 'subscription' ? 'rgba(0, 122, 255, 0.16)' : 'var(--bg-surface)',
-                    border: expirationType === 'subscription' ? '1.5px solid #007aff' : '1px solid var(--border-subtle)',
-                    color: expirationType === 'subscription' ? '#007aff' : 'var(--text-secondary)',
+                    background: expirationType === 'subscription' ? 'rgba(0, 122, 255, 0.16)' : 'var(--surface)',
+                    border: expirationType === 'subscription' ? '1.5px solid #007aff' : '1px solid var(--hairline)',
+                    color: expirationType === 'subscription' ? '#007aff' : 'var(--ink-2)',
                     fontWeight: expirationType === 'subscription' ? 600 : 400
                   }}
                 >
@@ -87,9 +87,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '10px 6px',
                     borderRadius: 10, cursor: 'pointer', transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease',
-                    background: expirationType === 'other' ? 'rgba(142, 142, 147, 0.16)' : 'var(--bg-surface)',
-                    border: expirationType === 'other' ? '1.5px solid #8e8e93' : '1px solid var(--border-subtle)',
-                    color: expirationType === 'other' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    background: expirationType === 'other' ? 'rgba(142, 142, 147, 0.16)' : 'var(--surface)',
+                    border: expirationType === 'other' ? '1.5px solid #8e8e93' : '1px solid var(--hairline)',
+                    color: expirationType === 'other' ? 'var(--ink)' : 'var(--ink-2)',
                     fontWeight: expirationType === 'other' ? 600 : 400
                   }}
                 >
@@ -100,8 +100,8 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
 
               {/* Tarjeta / Documento: Campo de Emisor/Identificador estilo Apple Wallet */}
               {expirationType === 'card' && (
-                <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
-                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 650, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--hairline)' }}>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 650, color: 'var(--ink-2)', marginBottom: 6 }}>
                     Identificador / Tarjeta (Apple Wallet)
                   </label>
                   <input
@@ -113,9 +113,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                       width: '100%',
                       padding: '7px 12px',
                       borderRadius: 8,
-                      border: '1px solid var(--border-subtle)',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-primary)',
+                      border: '1px solid var(--hairline)',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
                       fontSize: '0.85rem'
                     }} aria-label="Identificador de tarjeta o documento"
                   />
@@ -128,10 +128,10 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                         style={{
                           padding: '2px 8px',
                           borderRadius: 6,
-                          border: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-elevated)',
+                          border: '1px solid var(--hairline)',
+                          background: 'var(--surface)',
                           fontSize: '0.72rem',
-                          color: 'var(--text-secondary)',
+                          color: 'var(--ink-2)',
                           cursor: 'pointer'
                         }}
                       >
@@ -144,9 +144,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
 
               {/* Suscripción: Auto-rollover y periodicidad */}
               {expirationType === 'subscription' && (
-                <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 650, color: 'var(--text-primary)' }}>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 650, color: 'var(--ink)' }}>
                       Renovación automática (Auto-rollover)
                     </span>
                     <input
@@ -157,7 +157,7 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--ink-2)' }}>
                       Periodicidad de cobro:
                     </span>
                     <div style={{ display: 'flex', gap: 4 }}>
@@ -167,9 +167,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                         style={{
                           padding: '3px 10px',
                           borderRadius: 6,
-                          border: subscriptionPeriod === 'monthly' ? '1.5px solid #007aff' : '1px solid var(--border-subtle)',
-                          background: subscriptionPeriod === 'monthly' ? 'rgba(0, 122, 255, 0.12)' : 'var(--bg-surface)',
-                          color: subscriptionPeriod === 'monthly' ? '#007aff' : 'var(--text-secondary)',
+                          border: subscriptionPeriod === 'monthly' ? '1.5px solid #007aff' : '1px solid var(--hairline)',
+                          background: subscriptionPeriod === 'monthly' ? 'rgba(0, 122, 255, 0.12)' : 'var(--surface)',
+                          color: subscriptionPeriod === 'monthly' ? '#007aff' : 'var(--ink-2)',
                           fontSize: '0.76rem',
                           fontWeight: subscriptionPeriod === 'monthly' ? 700 : 500,
                           cursor: 'pointer'
@@ -183,9 +183,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                         style={{
                           padding: '3px 10px',
                           borderRadius: 6,
-                          border: subscriptionPeriod === 'yearly' ? '1.5px solid #007aff' : '1px solid var(--border-subtle)',
-                          background: subscriptionPeriod === 'yearly' ? 'rgba(0, 122, 255, 0.12)' : 'var(--bg-surface)',
-                          color: subscriptionPeriod === 'yearly' ? '#007aff' : 'var(--text-secondary)',
+                          border: subscriptionPeriod === 'yearly' ? '1.5px solid #007aff' : '1px solid var(--hairline)',
+                          background: subscriptionPeriod === 'yearly' ? 'rgba(0, 122, 255, 0.12)' : 'var(--surface)',
+                          color: subscriptionPeriod === 'yearly' ? '#007aff' : 'var(--ink-2)',
                           fontSize: '0.76rem',
                           fontWeight: subscriptionPeriod === 'yearly' ? 700 : 500,
                           cursor: 'pointer'
@@ -198,7 +198,7 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
 
                   {/* Enlace para gestionar o cancelar suscripción */}
                   <div style={{ marginTop: 4 }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.76rem', color: 'var(--text-secondary)', marginBottom: 5 }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.76rem', color: 'var(--ink-2)', marginBottom: 5 }}>
                       <Link2 size={12} strokeWidth={2.4} /> Enlace para gestionar o cancelar suscripción:
                     </label>
                     <input
@@ -210,9 +210,9 @@ export const DrawerExpirationSection: React.FC<DrawerExpirationSectionProps> = (
                         width: '100%',
                         padding: '7px 10px',
                         borderRadius: 8,
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--bg-surface)',
-                        color: 'var(--text-primary)',
+                        border: '1px solid var(--hairline)',
+                        background: 'var(--surface)',
+                        color: 'var(--ink)',
                         fontSize: '0.82rem'
                       }} aria-label="Enlace para gestionar la suscripción"
                     />

@@ -108,7 +108,7 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
         aria-expanded={cardRepeatOpen}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Repeat size={16} color="var(--accent-green)" />
+          <Repeat size={16} color="var(--green)" />
           Repetición y ubicación
         </span>
         <SectionTrailing open={cardRepeatOpen} summary={cycleId ? (cycles.find((c) => c.id === cycleId)?.name ?? '') : ''} />
@@ -140,16 +140,16 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
               </div>
 
               {isCustomDaysOpen && (
-                <div style={{ margin: '8px 0 12px', padding: '12px', background: 'var(--bg-elevated)', borderRadius: '10px', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ margin: '8px 0 12px', padding: '12px', background: 'var(--surface)', borderRadius: '10px', border: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-primary)' }}>Repetir cada X días</span>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Sin saturar barra lateral</span>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--ink)' }}>Repetir cada X días</span>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>Sin saturar barra lateral</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       onClick={() => setCustomDaysVal(prev => Math.max(2, prev - 1))}
-                      style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '1.1rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontSize: '1.1rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                       aria-label="Restar un día"
                     >
                       -
@@ -163,14 +163,14 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
                         const v = parseInt(e.target.value, 10);
                         if (!isNaN(v) && v >= 1) setCustomDaysVal(v);
                       }}
-                      style={{ width: 56, height: 32, textAlign: 'center', borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-input, var(--bg-card))', color: 'var(--text-primary)', fontSize: '0.94rem', fontWeight: 600 }}
+                      style={{ width: 56, height: 32, textAlign: 'center', borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--fill)', color: 'var(--ink)', fontSize: '0.94rem', fontWeight: 600 }}
                       aria-label="Número de días"
                     />
-                    <span style={{ fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: 500 }}>días</span>
+                    <span style={{ fontSize: '0.88rem', color: 'var(--ink)', fontWeight: 500 }}>días</span>
                     <button
                       type="button"
                       onClick={() => setCustomDaysVal(prev => Math.min(365, prev + 1))}
-                      style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '1.1rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontSize: '1.1rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                       aria-label="Sumar un día"
                     >
                       +
@@ -183,14 +183,14 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
                         ensureAndSetCycle(`cycle_cada_${days}_dias`, `Cada ${days} días`, days);
                         setIsCustomDaysOpen(false);
                       }}
-                      style={{ background: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 8, padding: '0 12px', height: 32, fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+                      style={{ background: 'var(--accent)', color: 'white', border: 'none', borderRadius: 8, padding: '0 12px', height: 32, fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
                     >
                       Aplicar
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsCustomDaysOpen(false)}
-                      style={{ background: 'transparent', color: 'var(--text-secondary)', border: 'none', padding: '0 6px', height: 32, fontSize: '0.82rem', cursor: 'pointer' }}
+                      style={{ background: 'transparent', color: 'var(--ink-2)', border: 'none', padding: '0 6px', height: 32, fontSize: '0.82rem', cursor: 'pointer' }}
                     >
                       Cancelar
                     </button>
@@ -239,7 +239,7 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
                 />
 
                 {showInlineInput && (
-                  <div style={{ marginTop: '12px', padding: '12px', background: 'var(--bg-elevated)', borderRadius: '8px', border: '1px solid var(--border-subtle)', display: 'flex', gap: '8px', flexDirection: 'column' }}>
+                  <div style={{ marginTop: '12px', padding: '12px', background: 'var(--surface)', borderRadius: '8px', border: '1px solid var(--hairline)', display: 'flex', gap: '8px', flexDirection: 'column' }}>
                     <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>Nueva sección</span>
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
@@ -247,7 +247,7 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
                         value={inlineInputValue}
                         onChange={e => setInlineInputValue(e.target.value)}
                         placeholder="Nombre de sección"
-                        style={{ flex: 1, padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--border-subtle)', fontSize: '0.9rem' }} aria-label="Nombre de la nueva sección"
+                        style={{ flex: 1, padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--hairline)', fontSize: '0.9rem' }} aria-label="Nombre de la nueva sección"
                       />
                       <button
                         type="button"
@@ -257,14 +257,14 @@ export const DrawerRecurrenceSection: React.FC<DrawerRecurrenceSectionProps> = (
                             setShowInlineInput(false);
                           }
                         }}
-                        style={{ background: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: '6px', padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
+                        style={{ background: 'var(--accent)', color: 'white', border: 'none', borderRadius: '6px', padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
                       >
                         Guardar
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowInlineInput(false)}
-                        style={{ background: 'transparent', color: 'var(--text-secondary)', border: 'none', padding: '6px 8px', cursor: 'pointer' }}
+                        style={{ background: 'transparent', color: 'var(--ink-2)', border: 'none', padding: '6px 8px', cursor: 'pointer' }}
                       >
                         Cancelar
                       </button>

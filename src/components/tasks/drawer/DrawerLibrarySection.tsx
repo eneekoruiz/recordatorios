@@ -73,7 +73,7 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
         aria-expanded={cardLibraryOpen}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Film size={15} color="var(--accent-primary)" />
+          <Film size={15} color="var(--accent)" />
           Biblioteca de Vida
         </span>
         <SectionTrailing open={cardLibraryOpen} summary={summary} />
@@ -91,7 +91,7 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
             <div className="section-card-content" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* 1. Selector de Tipo de Obra */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', marginBottom: 6 }}>
                   Tipo de contenido
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
@@ -119,9 +119,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                           gap: 4,
                           padding: '8px 4px',
                           borderRadius: 10,
-                          border: isSelected ? '1px solid var(--accent-primary)' : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                          background: isSelected ? 'color-mix(in srgb, var(--accent-primary) 12%, var(--bg-surface))' : 'var(--bg-surface)',
-                          color: isSelected ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                          border: isSelected ? '1px solid var(--accent)' : '1px solid var(--hairline)',
+                          background: isSelected ? 'color-mix(in srgb, var(--accent) 12%, var(--surface))' : 'var(--surface)',
+                          color: isSelected ? 'var(--accent)' : 'var(--ink-2)',
                           cursor: 'pointer',
                           transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease'
                         }}
@@ -136,7 +136,7 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
 
               {/* 2. Selector de Estado de Consumo */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', marginBottom: 6 }}>
                   Estado
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
@@ -164,9 +164,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                           gap: 4,
                           padding: '8px 4px',
                           borderRadius: 10,
-                          border: isSelected ? `1px solid ${s.color}` : '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                          background: isSelected ? `color-mix(in srgb, ${s.color} 14%, var(--bg-surface))` : 'var(--bg-surface)',
-                          color: isSelected ? s.color : 'var(--text-secondary)',
+                          border: isSelected ? `1px solid ${s.color}` : '1px solid var(--hairline)',
+                          background: isSelected ? `color-mix(in srgb, ${s.color} 14%, var(--surface))` : 'var(--surface)',
+                          color: isSelected ? s.color : 'var(--ink-2)',
                           cursor: 'pointer',
                           transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease'
                         }}
@@ -182,20 +182,20 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
               {/* 3. Valoración Personal (Estrellas) */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <label style={{ fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', }}>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', }}>
                     Tu valoración
                   </label>
                   {mediaRating > 0 && (
                     <button
                       type="button"
                       onClick={() => setMediaRating(0)}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: '0.72rem', cursor: 'pointer', padding: 0 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--ink-3)', fontSize: '0.72rem', cursor: 'pointer', padding: 0 }}
                     >
                       Quitar nota
                     </button>
                   )}
                 </div>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'var(--bg-surface)', borderRadius: 12, border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'var(--surface)', borderRadius: 12, border: '1px solid var(--hairline)' }}>
                   {[1, 2, 3, 4, 5].map(star => {
                     const filled = star <= mediaRating;
                     return (
@@ -212,13 +212,13 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                         <Star
                           size={22}
                           fill={filled ? '#ffcc00' : 'none'}
-                          stroke={filled ? '#ffcc00' : 'var(--border-subtle, #8e8e93)'}
+                          stroke={filled ? '#ffcc00' : 'var(--hairline)'}
                           strokeWidth={1.75}
                         />
                       </button>
                     );
                   })}
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: mediaRating > 0 ? '#ffcc00' : 'var(--text-tertiary)', marginLeft: 6 }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: mediaRating > 0 ? '#ffcc00' : 'var(--ink-3)', marginLeft: 6 }}>
                     {mediaRating > 0 ? `${mediaRating} / 5` : 'Sin puntuar'}
                   </span>
                 </div>
@@ -228,7 +228,7 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                 {/* Plataforma */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', marginBottom: 6 }}>
+                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', marginBottom: 6 }}>
                     Plataforma / Dónde
                   </label>
                   <input
@@ -240,9 +240,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: 10,
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-primary)',
+                      border: '1px solid var(--hairline)',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
                       fontSize: '0.86rem'
                     }} aria-label="Plataforma"
                   />
@@ -260,9 +260,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                           fontSize: '0.68rem',
                           padding: '2px 7px',
                           borderRadius: 6,
-                          border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
-                          background: mediaPlatform === p ? 'var(--accent-primary)' : 'var(--bg-surface)',
-                          color: mediaPlatform === p ? '#fff' : 'var(--text-secondary)',
+                          border: '1px solid var(--hairline)',
+                          background: mediaPlatform === p ? 'var(--accent)' : 'var(--surface)',
+                          color: mediaPlatform === p ? '#fff' : 'var(--ink-2)',
                           cursor: 'pointer'
                         }}
                       >
@@ -274,7 +274,7 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
 
                 {/* Progreso (Temporada/Episodio o Página) */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', marginBottom: 6 }}>
+                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', marginBottom: 6 }}>
                     {isBook ? 'Páginas / Capítulo' : mediaType === 'series' ? 'Temporada / Episodio' : 'Edición / Versión'}
                   </label>
                   <input
@@ -286,9 +286,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: 10,
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-primary)',
+                      border: '1px solid var(--hairline)',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
                       fontSize: '0.86rem'
                     }} aria-label="Progreso de la obra"
                   />
@@ -297,8 +297,8 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
 
               {/* 5. Recomendado por */}
               <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', marginBottom: 6 }}>
-                  <Sparkles size={12} color="var(--accent-primary)" /> Recomendado por
+                <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', marginBottom: 6 }}>
+                  <Sparkles size={12} color="var(--accent)" /> Recomendado por
                 </label>
                 <input
                   type="text"
@@ -309,9 +309,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                     width: '100%',
                     padding: '8px 10px',
                     borderRadius: 10,
-                    border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    border: '1px solid var(--hairline)',
+                    background: 'var(--surface)',
+                    color: 'var(--ink)',
                     fontSize: '0.86rem'
                   }} aria-label="Recomendado por"
                 />
@@ -319,7 +319,7 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
 
               {/* 6. Tus notas y comentarios */}
               <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 650, color: 'var(--text-tertiary)', marginBottom: 6 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 650, color: 'var(--ink-3)', marginBottom: 6 }}>
                   <MessageSquare size={12} /> Comentarios personales
                 </label>
                 <textarea
@@ -331,9 +331,9 @@ export const DrawerLibrarySection: React.FC<DrawerLibrarySectionProps> = ({
                     width: '100%',
                     padding: '8px 10px',
                     borderRadius: 10,
-                    border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    border: '1px solid var(--hairline)',
+                    background: 'var(--surface)',
+                    color: 'var(--ink)',
                     fontSize: '0.86rem',
                     resize: 'vertical',
                     fontFamily: 'inherit',

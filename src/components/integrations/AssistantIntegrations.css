@@ -1,9 +1,9 @@
 .assistant-integrations {
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--hairline);
   border-radius: 18px;
   padding: 16px 18px;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
+  background: var(--fill);
+  color: var(--ink);
   font-size: .875rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -19,34 +19,34 @@
 }
 .assistant-integrations h5 { font-size: .9rem; }
 .assistant-integrations article + article {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--hairline);
   margin-top: 20px;
   padding-top: 20px;
 }
 .assistant-integrations p { margin: 8px 0; }
 .assistant-integrations button {
   font: inherit;
-  color: var(--text-primary);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   padding: 10px 12px;
   min-height: 44px;
   cursor: pointer;
 }
-.assistant-integrations button:hover { background: var(--bg-tertiary); }
+.assistant-integrations button:hover { background: var(--fill-strong); }
 .assistant-integrations button:disabled { opacity: .65; cursor: wait; }
 .assistant-integrations summary { cursor: pointer; padding: 8px 0; min-height: 44px; }
-.assistant-integrations :is(button, summary):focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.assistant-integrations :is(button, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .assistant-integrations ol { margin: 8px 0; padding-inline-start: 20px; }
 .assistant-integrations li + li { margin-top: 8px; }
 .assistant-integrations h5 span { font-size: .75rem; font-weight: 400; }
 .assistant-integration-status { font-size: .8125rem; }
 .channel-link-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .channel-link-code label { display: grid; gap: 8px; }
-.channel-link-code textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; font: inherit; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; }
-.channel-link-code textarea:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.channel-link-code textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; padding: 10px 12px; }
+.channel-link-code textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .automations-summary-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-.automation-chip { font-size: 0.75rem; background: var(--bg-elevated); color: var(--text-secondary); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-subtle); }
+.automation-chip { font-size: 0.75rem; background: var(--surface); color: var(--ink-2); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--hairline); }
 .automation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.antigravity-feedback { color: var(--accent-purple, #af52de); font-weight: 500; }
+.antigravity-feedback { color: var(--purple); font-weight: 500; }

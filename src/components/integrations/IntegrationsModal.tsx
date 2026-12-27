@@ -427,10 +427,10 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
               width: '100%',
               maxWidth: '540px',
               borderRadius: '26px',
-              background: 'var(--bg-elevated, #ffffff)',
-              color: 'var(--text-primary, #1c1c1e)',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               boxShadow: '0 24px 60px rgba(0, 0, 0, 0.28), 0 4px 16px rgba(0, 0, 0, 0.08)',
-              border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+              border: '1px solid var(--hairline)',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -444,7 +444,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '20px 24px 16px',
-                borderBottom: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                borderBottom: '1px solid var(--hairline)'
               }}
             >
               <div>
@@ -462,7 +462,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   style={{
                     margin: '3px 0 0',
                     fontSize: '0.82rem',
-                    color: 'var(--text-secondary, #8e8e93)'
+                    color: 'var(--ink-2)'
                   }}
                 >
                   Exporta tus tareas y configura asistentes con tu cuenta
@@ -478,8 +478,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   height: 32,
                   borderRadius: '50%',
                   border: 'none',
-                  background: 'var(--bg-tertiary, rgba(0,0,0,0.06))',
-                  color: 'var(--text-secondary, #8e8e93)',
+                  background: 'var(--fill-strong)',
+                  color: 'var(--ink-2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -498,8 +498,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 style={{
                   padding: '16px 18px',
                   borderRadius: 18,
-                  background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                  background: 'var(--fill)',
+                  border: '1px solid var(--hairline)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
@@ -526,13 +526,13 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         iCal estándar
                       </span>
                     </div>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                       Sincroniza eventos, duraciones estimadas y citas
                     </span>
                   </div>
                 </div>
 
-                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                                 Exporta tus recordatorios a formato estándar .ics para importarlos o suscribirte con un toque en Google Calendar, Apple Calendar u Outlook.
                                               </p></details>
 
@@ -568,7 +568,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: 'var(--bg-elevated, #ffffff)',
+                      background: 'var(--surface)',
                       color: '#4285F4',
                       border: '1px solid rgba(66, 133, 244, 0.3)',
                       fontSize: '0.82rem',
@@ -586,8 +586,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 style={{
                   padding: '16px 18px',
                   borderRadius: 18,
-                  background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                  background: 'var(--fill)',
+                  border: '1px solid var(--hairline)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
@@ -609,13 +609,13 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                     <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 650 }}>
                       Gmail
                     </h4>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                       Localiza correos relacionados con tus tareas
                     </span>
                   </div>
                 </div>
 
-                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                                 Búsqueda directa en tu bandeja de entrada de Gmail mediante palabras clave y asuntos de tus tareas.
                                               </p></details>
 
@@ -629,7 +629,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: 'var(--bg-elevated, #ffffff)',
+                      background: 'var(--surface)',
                       color: '#EA4335',
                       border: '1px solid rgba(234, 67, 53, 0.3)',
                       fontSize: '0.82rem',
@@ -647,8 +647,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 style={{
                   padding: '16px 18px',
                   borderRadius: 18,
-                  background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                  background: 'var(--fill)',
+                  border: '1px solid var(--hairline)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
@@ -658,7 +658,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       height: 38,
                       borderRadius: 12,
                       background: 'rgba(0, 0, 0, 0.08)',
-                      color: 'var(--text-primary)',
+                      color: 'var(--ink)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
@@ -672,25 +672,25 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         Notion
                       </h4>
                       {isNotionConfigured && (
-                        <span data-testid="notion-configured-status" style={{ fontSize: '0.7rem', padding: '1px 6px', borderRadius: 6, background: 'var(--bg-tertiary, rgba(0, 0, 0, 0.08))', color: 'var(--text-secondary)', fontWeight: 700 }}>
+                        <span data-testid="notion-configured-status" style={{ fontSize: '0.7rem', padding: '1px 6px', borderRadius: 6, background: 'var(--fill-strong)', color: 'var(--ink-2)', fontWeight: 700 }}>
                           Credenciales guardadas · exportación manual
                         </span>
                       )}
                     </div>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                       Exporta como Markdown o CSV para importar
                     </span>
                   </div>
                 </div>
 
-                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                                 Pega directamente la tabla en cualquier página de Notion o descarga el archivo CSV para importar en una base de datos con columnas estructuradas.
                                               </p></details>
 
                 {/* Notion credentials toggle */}
                 {showNotionConfig && (
-                  <div style={{ marginBottom: 12, padding: 12, borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                  <div style={{ marginBottom: 12, padding: 12, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--hairline)' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 6, color: 'var(--ink-2)' }}>
                       Configurar token de integración y base de datos:
                     </div>
                     <input
@@ -698,33 +698,33 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       placeholder="API Key (secret_...)"
                       value={notionApiKey}
                       onChange={e => { setNotionSaveError(null); updateCredential('notionApiKey', e.target.value); }}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', fontSize: '0.82rem', marginBottom: 6 }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--surface)', fontSize: '0.82rem', marginBottom: 6 }}
                     />
                     <input
                       type="text"
                       placeholder="ID de base de datos Notion"
                       value={notionDbId}
                       onChange={e => { setNotionSaveError(null); updateCredential('notionDbId', e.target.value); }}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', fontSize: '0.82rem', marginBottom: 8 }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--surface)', fontSize: '0.82rem', marginBottom: 8 }}
                     />
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button
                         type="button"
                         onClick={handleSaveNotionConfig}
-                        style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--accent-primary, #007aff)', color: '#fff', border: 'none', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                        style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--accent)', color: '#fff', border: 'none', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
                       >
                         {notionSaved ? '✓ Guardado' : 'Guardar credenciales'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowNotionConfig(false)}
-                        style={{ padding: '6px 10px', borderRadius: 8, background: 'transparent', color: 'var(--text-secondary)', border: 'none', fontSize: '0.8rem', cursor: 'pointer' }}
+                        style={{ padding: '6px 10px', borderRadius: 8, background: 'transparent', color: 'var(--ink-2)', border: 'none', fontSize: '0.8rem', cursor: 'pointer' }}
                       >
                         Cerrar
                       </button>
                     </div>
                     {notionSaveError && (
-                      <div role="alert" style={{ marginTop: 8, fontSize: '0.78rem', color: 'var(--accent-red, #c62828)' }}>
+                      <div role="alert" style={{ marginTop: 8, fontSize: '0.78rem', color: 'var(--red)' }}>
                         {notionSaveError}
                       </div>
                     )}
@@ -741,9 +741,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: copiedNotion ? 'rgba(48, 209, 88, 0.15)' : 'var(--bg-elevated, #ffffff)',
-                      color: copiedNotion ? '#30d158' : 'var(--text-primary)',
-                      border: copiedNotion ? '1px solid #30d158' : '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      background: copiedNotion ? 'rgba(48, 209, 88, 0.15)' : 'var(--surface)',
+                      color: copiedNotion ? '#30d158' : 'var(--ink)',
+                      border: copiedNotion ? '1px solid #30d158' : '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer'
@@ -762,9 +762,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: 'var(--bg-elevated, #ffffff)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer'
@@ -783,8 +783,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       padding: '8px 12px',
                       borderRadius: 12,
                       background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                      color: 'var(--ink-2)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer'
@@ -800,8 +800,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 style={{
                   padding: '16px 18px',
                   borderRadius: 18,
-                  background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                  background: 'var(--fill)',
+                  border: '1px solid var(--hairline)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
@@ -811,7 +811,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       height: 38,
                       borderRadius: 12,
                       background: 'rgba(36, 41, 47, 0.12)',
-                      color: 'var(--text-primary)',
+                      color: 'var(--ink)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
@@ -830,20 +830,20 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         </span>
                       )}
                     </div>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                       Exporta como checklist GFM o vincula repositorios
                     </span>
                   </div>
                 </div>
 
-                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                <details className="context-details integration-instructions"><summary aria-label="Instrucciones de conexión">Cómo utilizarlo <span aria-hidden="true">›</span></summary><p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                                 Copia tus recordatorios en formato de tareas GitHub Markdown (- [ ] Tarea) listo para pegar en cualquier Issue, PR o Project board.
                                               </p></details>
 
                 {/* GitHub configuration drawer */}
                 {showGitHubConfig && (
-                  <div style={{ marginBottom: 12, padding: 12, borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                  <div style={{ marginBottom: 12, padding: 12, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--hairline)' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 6, color: 'var(--ink-2)' }}>
                       Vincular con Personal Access Token (PAT):
                     </div>
                     <input
@@ -851,14 +851,14 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       placeholder="GitHub PAT (ghp_... o token clásico/fine-grained)"
                       value={githubToken}
                       onChange={e => updateCredential('githubToken', e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', fontSize: '0.82rem', marginBottom: 6 }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--surface)', fontSize: '0.82rem', marginBottom: 6 }}
                     />
                     <input
                       type="text"
                       placeholder="Repositorio por defecto (ej: usuario/recordatorios)"
                       value={githubRepo}
                       onChange={e => updateCredential('githubRepo', e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', fontSize: '0.82rem', marginBottom: 8 }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--hairline)', background: 'var(--surface)', fontSize: '0.82rem', marginBottom: 8 }}
                     />
                     {githubStatusMessage && (
                       <div style={{ fontSize: '0.78rem', color: githubUser ? '#30d158' : '#ff453a', marginBottom: 8, fontWeight: 550 }}>
@@ -870,7 +870,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         type="button"
                         disabled={githubTesting}
                         onClick={handleTestGitHubConnection}
-                        style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--accent-primary, #007aff)', color: '#fff', border: 'none', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                        style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--accent)', color: '#fff', border: 'none', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
                       >
                         {githubTesting && <RefreshCw size={12} className="animate-spin" />}
                         {githubUser ? 'Verificar y Guardar' : 'Probar conexión'}
@@ -878,7 +878,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowGitHubConfig(false)}
-                        style={{ padding: '6px 10px', borderRadius: 8, background: 'transparent', color: 'var(--text-secondary)', border: 'none', fontSize: '0.8rem', cursor: 'pointer' }}
+                        style={{ padding: '6px 10px', borderRadius: 8, background: 'transparent', color: 'var(--ink-2)', border: 'none', fontSize: '0.8rem', cursor: 'pointer' }}
                       >
                         Cerrar
                       </button>
@@ -896,9 +896,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: copiedGitHub ? 'rgba(48, 209, 88, 0.15)' : 'var(--bg-elevated, #ffffff)',
-                      color: copiedGitHub ? '#30d158' : 'var(--text-primary)',
-                      border: copiedGitHub ? '1px solid #30d158' : '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      background: copiedGitHub ? 'rgba(48, 209, 88, 0.15)' : 'var(--surface)',
+                      color: copiedGitHub ? '#30d158' : 'var(--ink)',
+                      border: copiedGitHub ? '1px solid #30d158' : '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer'
@@ -917,9 +917,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: 'var(--bg-elevated, #ffffff)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer'
@@ -938,8 +938,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       padding: '8px 12px',
                       borderRadius: 12,
                       background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                      color: 'var(--ink-2)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer'
@@ -955,8 +955,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 style={{
                   padding: '16px 18px',
                   borderRadius: 18,
-                  background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
-                  border: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                  background: 'var(--fill)',
+                  border: '1px solid var(--hairline)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -966,7 +966,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         width: 36,
                         height: 36,
                         borderRadius: 10,
-                        background: 'var(--accent-green)',
+                        background: 'var(--green)',
                         color: '#ffffff',
                         display: 'flex',
                         alignItems: 'center',
@@ -979,7 +979,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 650 }}>
                         Conexión MCP con tu IA (Claude / Cursor)
                       </h4>
-                      <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                         Controla recordatorios, rutinas periódicas y estadísticas en tiempo real
                       </p>
                     </div>
@@ -999,7 +999,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   </span>
                 </div>
 
-                <p style={{ margin: '8px 0 12px', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                <p style={{ margin: '8px 0 12px', fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.45 }}>
                   Conecta cualquier IA por MCP para que gestione tus tareas: puede supervisar rutinas (diarias, semanales, mensuales, anuales), sugerir comandos técnicos como <code>winget upgrade --all</code> o avisos de <code>Egela</code>, y preguntarte amablemente por tareas físicas (limpieza, compras) para marcar su progreso.
                 </p>
 
@@ -1013,9 +1013,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: 'var(--bg-elevated, #ffffff)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer'
@@ -1034,9 +1034,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       gap: 6,
                       padding: '8px 14px',
                       borderRadius: 12,
-                      background: 'var(--bg-elevated, #ffffff)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      background: 'var(--surface)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 650,
                       cursor: 'pointer'
@@ -1056,8 +1056,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       padding: '8px 12px',
                       borderRadius: 12,
                       background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                      color: 'var(--ink-2)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer'
@@ -1077,7 +1077,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       padding: '8px 10px',
                       borderRadius: 12,
                       background: 'transparent',
-                      color: 'var(--text-tertiary, #999)',
+                      color: 'var(--ink-3)',
                       border: 'none',
                       fontSize: '0.78rem',
                       cursor: 'pointer'
@@ -1093,14 +1093,14 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                       marginTop: 12,
                       padding: '12px 14px',
                       borderRadius: 14,
-                      background: 'var(--bg-elevated, #ffffff)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                      background: 'var(--surface)',
+                      border: '1px solid var(--hairline)',
                       fontSize: '0.78rem',
-                      color: 'var(--text-secondary)',
+                      color: 'var(--ink-2)',
                       lineHeight: 1.5
                     }}
                   >
-                    <p style={{ margin: '0 0 6px', fontWeight: 650, color: 'var(--text-primary)' }}>
+                    <p style={{ margin: '0 0 6px', fontWeight: 650, color: 'var(--ink)' }}>
                       Herramientas que tu IA tendrá disponibles:
                     </p>
                     <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>

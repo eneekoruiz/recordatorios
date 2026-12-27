@@ -134,7 +134,7 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
   return (
     <div style={{ marginTop: 'var(--space-16)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 0 8px 0' }}>
-        <span style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Frecuencia</span>
+        <span style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em' }}>Frecuencia</span>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           {isEditCyclesMode && (() => {
             const allVisible = allCycles.every(c => cycleVisibility[c.id] !== false);
@@ -151,10 +151,10 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
                 title={allVisible ? "Ocultar todas las frecuencias" : "Mostrar todas las frecuencias"}
               >
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 500 }}>Todas</span>
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)', fontWeight: 500 }}>Todas</span>
                 <div style={{
                   width: '32px', height: '18px', borderRadius: '9px',
-                  background: allVisible ? 'var(--accent-primary)' : 'rgba(120,120,128,0.3)',
+                  background: allVisible ? 'var(--accent)' : 'rgba(120,120,128,0.3)',
                   position: 'relative', transition: 'background-color 0.2s ease', flexShrink: 0
                 }}>
                   <div style={{
@@ -175,7 +175,7 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
             style={{ 
               background: 'transparent', 
               border: 'none', 
-              color: 'var(--accent-primary)', 
+              color: 'var(--accent)', 
               fontSize: '0.94rem', 
               fontWeight: isEditCyclesMode ? 600 : 400, 
               cursor: 'pointer', 
@@ -194,13 +194,13 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
             title="Nueva Frecuencia"
             onClick={(e) => { e.stopPropagation(); setIsCycleModalOpen(true); }}
           >
-            <Plus size={16} color="var(--accent-primary)" />
+            <Plus size={16} color="var(--accent)" />
           </button>
         </div>
       </div>
 
       {visibleCycles.length === 0 && (
-        <div style={{ padding: '8px 16px', color: 'var(--text-tertiary)', fontSize: '0.82rem', fontStyle: 'italic' }}>
+        <div style={{ padding: '8px 16px', color: 'var(--ink-3)', fontSize: '0.82rem', fontStyle: 'italic' }}>
           No hay frecuencias visibles. Edita para activarlas.
         </div>
       )}
@@ -262,7 +262,7 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
                   <Icon size={16} color="white" strokeWidth={2.2} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span className="title" style={{ fontSize: '1.05rem', color: isActive ? 'var(--accent-primary)' : 'var(--text-primary)', fontWeight: isActive ? 600 : 500 }}>{cycle.name}</span>
+                  <span className="title" style={{ fontSize: '1.05rem', color: isActive ? 'var(--accent)' : 'var(--ink)', fontWeight: isActive ? 600 : 500 }}>{cycle.name}</span>
                 </div>
                 {!isEditCyclesMode && <span className="count">{taskCount}</span>}
               </div>
@@ -272,7 +272,7 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
                     type="button"
                     onClick={(e) => { e.stopPropagation(); toggleCycleVisibility(cycle.id); }}
                     title={isVisible ? 'Desactivar frecuencia' : 'Activar frecuencia'}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: isVisible ? 'var(--accent-primary)' : 'var(--text-tertiary)', padding: 4 }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: isVisible ? 'var(--accent)' : 'var(--ink-3)', padding: 4 }}
                   >
                     {isVisible ? <Check size={14} /> : <Plus size={14} />}
                   </button>
@@ -305,7 +305,7 @@ export const CyclesListSection: React.FC<CyclesListSectionProps> = ({
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
-                        color: 'var(--accent-danger, #ff3b30)',
+                        color: 'var(--red)',
                         padding: 4,
                         display: 'flex',
                         alignItems: 'center',

@@ -127,11 +127,11 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
           alignItems: 'center',
           gap: 8,
           padding: '6px 10px 6px 14px',
-          background: 'var(--bg-surface-glass, rgba(255, 255, 255, 0.88))',
+          background: 'var(--glass)',
           backdropFilter: 'blur(30px) saturate(180%)',
           WebkitBackdropFilter: 'blur(30px) saturate(180%)',
           borderRadius: 999,
-          border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+          border: '1px solid var(--hairline)',
           boxShadow: '0 12px 36px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.06)',
           maxWidth: 'calc(100vw - 32px)',
           overflowX: 'auto',
@@ -144,10 +144,10 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             fontSize: '0.85rem',
             fontWeight: 700,
             fontVariantNumeric: 'tabular-nums',
-            color: 'var(--text-primary)',
+            color: 'var(--ink)',
             whiteSpace: 'nowrap',
             paddingRight: 6,
-            borderRight: '1px solid var(--border-subtle)'
+            borderRight: '1px solid var(--hairline)'
           }}
         >
           {count} {count === 1 ? 'seleccionado' : 'seleccionados'}
@@ -164,9 +164,9 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             gap: 5,
             padding: '6px 12px',
             borderRadius: 999,
-            background: 'var(--bg-elevated, rgba(0,0,0,0.05))',
+            background: 'var(--surface)',
             border: 'none',
-            color: 'var(--text-primary)',
+            color: 'var(--ink)',
             fontSize: '0.82rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -174,7 +174,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             transition: 'background 0.15s ease'
           }} aria-label="Mover todos a otra lista"
         >
-          <FolderInput size={15} color="var(--accent-primary)" />
+          <FolderInput size={15} color="var(--accent)" />
           <span>Lista</span>
         </button>
 
@@ -189,9 +189,9 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             gap: 5,
             padding: '6px 12px',
             borderRadius: 999,
-            background: 'var(--bg-elevated, rgba(0,0,0,0.05))',
+            background: 'var(--surface)',
             border: 'none',
-            color: 'var(--text-primary)',
+            color: 'var(--ink)',
             fontSize: '0.82rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -199,7 +199,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             transition: 'background 0.15s ease'
           }} aria-label="Mover todos a otra sección"
         >
-          <LayoutList size={15} color="var(--accent-primary)" />
+          <LayoutList size={15} color="var(--accent)" />
           <span>Sección</span>
         </button>
 
@@ -214,9 +214,9 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             gap: 5,
             padding: '6px 12px',
             borderRadius: 999,
-            background: 'var(--bg-elevated, rgba(0,0,0,0.05))',
+            background: 'var(--surface)',
             border: 'none',
-            color: 'var(--text-primary)',
+            color: 'var(--ink)',
             fontSize: '0.82rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -224,7 +224,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             transition: 'background 0.15s ease'
           }} aria-label="Anidar todos como subtareas de otra tarea"
         >
-          <IndentIncrease size={15} color="var(--accent-primary)" />
+          <IndentIncrease size={15} color="var(--accent)" />
           <span>Anidar</span>
         </button>
 
@@ -241,7 +241,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             borderRadius: 999,
             background: 'transparent',
             border: 'none',
-            color: 'var(--text-secondary)',
+            color: 'var(--ink-2)',
             fontSize: '0.82rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -264,7 +264,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             borderRadius: 999,
             background: 'transparent',
             border: 'none',
-            color: 'var(--accent-red, #ff3b30)',
+            color: 'var(--red)',
             fontSize: '0.82rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -286,9 +286,9 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
             width: 28,
             height: 28,
             borderRadius: '50%',
-            background: 'var(--bg-hover, rgba(0,0,0,0.06))',
+            background: 'var(--hover)',
             border: 'none',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ink-3)',
             cursor: 'pointer',
             marginLeft: 2
           }} aria-label="Cancelar selección"
@@ -322,21 +322,21 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
               style={{
                 width: '100%',
                 maxWidth: 380,
-                background: 'var(--bg-card, #ffffff)',
+                background: 'var(--surface)',
                 borderRadius: 16,
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--hairline)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
                 overflow: 'hidden'
               }} role="dialog" aria-modal="true" aria-label="Mover selección a una lista" ref={sheetRef}
             >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
                   Mover {count} {count === 1 ? 'recordatorio' : 'recordatorios'} a lista:
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }} aria-label="Cerrar diálogo"
+                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-2)' }} aria-label="Cerrar diálogo"
                 >
                   <X size={18} />
                 </button>
@@ -361,7 +361,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                       cursor: 'pointer',
                       fontSize: '0.92rem',
                       fontWeight: 500,
-                      color: 'var(--text-primary)',
+                      color: 'var(--ink)',
                       textAlign: 'left'
                     }}
                   >
@@ -400,21 +400,21 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
               style={{
                 width: '100%',
                 maxWidth: 400,
-                background: 'var(--bg-card, #ffffff)',
+                background: 'var(--surface)',
                 borderRadius: 16,
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--hairline)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
                 overflow: 'hidden'
               }} role="dialog" aria-modal="true" aria-label="Mover selección a una sección" ref={sheetRef}
             >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
                   Mover {count} {count === 1 ? 'recordatorio' : 'recordatorios'} a:
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }} aria-label="Cerrar diálogo"
+                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-2)' }} aria-label="Cerrar diálogo"
                 >
                   <X size={18} />
                 </button>
@@ -438,11 +438,11 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                     cursor: 'pointer',
                     fontSize: '0.92rem',
                     fontWeight: 500,
-                    color: 'var(--text-primary)',
+                    color: 'var(--ink)',
                     textAlign: 'left'
                   }}
                 >
-                  <FolderInput size={16} color="var(--text-tertiary)" />
+                  <FolderInput size={16} color="var(--ink-3)" />
                   <span>Sin sección (General)</span>
                 </button>
 
@@ -450,7 +450,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                   if (group.sections.length === 0) return null;
                   return (
                     <div key={group.listId} style={{ paddingTop: 6 }}>
-                      <div style={{ padding: '4px 14px 2px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div style={{ padding: '4px 14px 2px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span style={{ width: 7, height: 7, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
                         <span>{group.listName}{group.isCurrentList ? ' (actual)' : ''}</span>
                       </div>
@@ -474,11 +474,11 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                             cursor: 'pointer',
                             fontSize: '0.92rem',
                             fontWeight: 500,
-                            color: 'var(--text-primary)',
+                            color: 'var(--ink)',
                             textAlign: 'left'
                           }}
                         >
-                          <LayoutList size={16} color="var(--accent-primary)" />
+                          <LayoutList size={16} color="var(--accent)" />
                           <span>{humanizeInternalName(formatSectionTitle(sec.label))}</span>
                         </button>
                       ))}
@@ -516,21 +516,21 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
               style={{
                 width: '100%',
                 maxWidth: 420,
-                background: 'var(--bg-card, #ffffff)',
+                background: 'var(--surface)',
                 borderRadius: 16,
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--hairline)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
                 overflow: 'hidden'
               }} role="dialog" aria-modal="true" aria-label="Anidar selección en una tarea" ref={sheetRef}
             >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
                   Anidar {count} {count === 1 ? 'recordatorio' : 'recordatorios'} dentro de:
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }} aria-label="Cerrar diálogo"
+                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-2)' }} aria-label="Cerrar diálogo"
                 >
                   <X size={18} />
                 </button>
@@ -538,7 +538,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
 
               <div style={{ maxHeight: 340, overflowY: 'auto', padding: '6px 8px' }}>
                 {candidateParentTasks.length === 0 ? (
-                  <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: '0.88rem' }}>
+                  <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--ink-3)', fontSize: '0.88rem' }}>
                     No hay otras tareas disponibles para anidar.
                   </div>
                 ) : (
@@ -560,11 +560,11 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                         cursor: 'pointer',
                         fontSize: '0.92rem',
                         fontWeight: 500,
-                        color: 'var(--text-primary)',
+                        color: 'var(--ink)',
                         textAlign: 'left'
                       }}
                     >
-                      <IndentIncrease size={16} color="var(--accent-primary)" />
+                      <IndentIncrease size={16} color="var(--accent)" />
                       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {t.title || 'Recordatorio sin título'}
                       </span>
@@ -602,18 +602,18 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
               style={{
                 width: '100%',
                 maxWidth: 360,
-                background: 'var(--bg-card, #ffffff)',
+                background: 'var(--surface)',
                 borderRadius: 16,
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--hairline)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
                 padding: '20px',
                 textAlign: 'center'
               }} role="dialog" aria-modal="true" aria-label="Eliminar recordatorios seleccionados" ref={sheetRef}
             >
-              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
+              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8 }}>
                 ¿Eliminar {count} {count === 1 ? 'recordatorio' : 'recordatorios'}?
               </div>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: 20 }}>
+              <p style={{ fontSize: '0.88rem', color: 'var(--ink-2)', marginBottom: 20 }}>
                 Se moverán a la papelera y podrás recuperarlos durante 30 días.
               </p>
               <div style={{ display: 'flex', gap: 10 }}>
@@ -624,11 +624,11 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                     flex: 1,
                     padding: '10px 14px',
                     borderRadius: 10,
-                    border: '1px solid var(--border-subtle)',
-                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--hairline)',
+                    background: 'var(--surface)',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    color: 'var(--text-primary)'
+                    color: 'var(--ink)'
                   }}
                 >
                   Cancelar
@@ -641,7 +641,7 @@ export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
                     padding: '10px 14px',
                     borderRadius: 10,
                     border: 'none',
-                    background: 'var(--accent-red, #ff3b30)',
+                    background: 'var(--red)',
                     fontWeight: 600,
                     cursor: 'pointer',
                     color: '#ffffff'

@@ -3,7 +3,7 @@
   display: flex;
   justify-content: center;
   padding: clamp(16px, 5vh, 56px) 16px;
-  background: var(--bg-base);
+  background: var(--canvas);
 }
 .shared-card {
   width: 100%;
@@ -15,23 +15,23 @@
 .shared-header { display: flex; align-items: center; gap: 14px; }
 .shared-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
 .shared-header h1 { margin: 0; font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
-.shared-header p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.88rem; }
-.shared-section h2 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+.shared-header p { margin: 2px 0 0; color: var(--ink-2); font-size: 0.88rem; }
+.shared-section h2 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
 .shared-section ul { list-style: none; margin: 0; padding: 0; }
 .shared-section li {
   display: flex;
   gap: 12px;
   padding: 11px 0;
-  border-bottom: 0.5px solid var(--separator, var(--border-subtle));
-  color: var(--text-tertiary);
+  border-bottom: 0.5px solid var(--hairline);
+  color: var(--ink-3);
 }
 .shared-section li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.shared-title { color: var(--text-primary); font-size: 1rem; line-height: 1.35; }
-.shared-meta { color: var(--text-secondary); font-size: 0.84rem; }
-.shared-section li.is-done .shared-title { color: var(--text-secondary); text-decoration: line-through; }
-.shared-muted { color: var(--text-secondary); }
-.shared-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 0; text-align: center; color: var(--text-secondary); }
-.shared-empty h1 { margin: 0; color: var(--text-primary); font-size: 1.4rem; }
+.shared-title { color: var(--ink); font-size: 1rem; line-height: 1.35; }
+.shared-meta { color: var(--ink-2); font-size: 0.84rem; }
+.shared-section li.is-done .shared-title { color: var(--ink-2); text-decoration: line-through; }
+.shared-muted { color: var(--ink-2); }
+.shared-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 0; text-align: center; color: var(--ink-2); }
+.shared-empty h1 { margin: 0; color: var(--ink); font-size: 1.4rem; }
 .shared-cta {
   align-self: center;
   margin-top: 8px;
@@ -39,8 +39,8 @@
   padding: 0 20px;
   border: 0;
   border-radius: 12px;
-  background: var(--bg-hover);
-  color: var(--accent-primary);
+  background: var(--hover);
+  color: var(--accent);
   font-weight: 650;
   cursor: pointer;
 }

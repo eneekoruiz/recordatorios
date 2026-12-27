@@ -277,7 +277,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
         title="Importar y exportar"
         subtitle="Copia de seguridad de tus datos, o importa desde texto, CSV o JSON."
         icon={<ArrowUpDown size={20} />}
-        color="var(--accent-blue)"
+        color="var(--accent)"
         onBack={handleBackClick}
       />
 
@@ -295,8 +295,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           className="surface-card"
           style={{
             padding: 'clamp(18px, 3vw, 28px)',
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
+            background: 'var(--surface)',
+            border: '1px solid var(--hairline)',
             borderRadius: 'var(--radius-lg)',
             gridColumn: '1 / -1',
             display: 'flex',
@@ -306,7 +306,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           }}
         >
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in oklab, var(--accent-blue) 12%, var(--bg-surface))', color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 650, marginBottom: 12 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in oklab, var(--accent) 12%, var(--surface))', color: 'var(--ink)', fontSize: '0.78rem', fontWeight: 650, marginBottom: 12 }}>
               <FileText size={13} /> Importación inteligente
             </div>
             <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-8)' }}>Importación asistida</h3>
@@ -321,7 +321,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
             }}
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              background: 'var(--btn-blue-bg, #0068d6)', color: '#ffffff', border: 'none',
+              background: 'var(--accent-fill)', color: '#ffffff', border: 'none',
               padding: '12px 20px', borderRadius: 'var(--radius-md)', fontWeight: 650,
               cursor: 'pointer', transition: 'transform 0.16s ease, opacity 0.16s ease',
               alignSelf: 'flex-start'
@@ -342,7 +342,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="surface-card"
-          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
+          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--surface)', gridColumn: '1 / -1' }}
         >
           <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-16)' }}>Copia de seguridad</h3>
           <p className="text-muted" style={{ marginBottom: 'var(--space-32)' }}>Descarga un archivo JSON con todas tus frecuencias, listas y recordatorios.</p>
@@ -351,7 +351,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
             onClick={handleExport}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              width: '100%', maxWidth: 280, background: 'var(--btn-blue-bg, #0068d6)', color: '#ffffff', border: 'none',
+              width: '100%', maxWidth: 280, background: 'var(--accent-fill)', color: '#ffffff', border: 'none',
               padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
               cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: 'var(--shadow-md)'
             }}
@@ -369,28 +369,28 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.1 }}
           className="surface-card"
-          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
+          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--surface)', gridColumn: '1 / -1' }}
         >
           <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-16)' }}>Importar datos</h3>
-          <div style={{ display: 'flex', gap: 'var(--space-12)', color: 'var(--text-tertiary)', fontSize: '0.9rem', marginBottom: 'var(--space-24)', background: 'var(--bg-elevated)', padding: 'var(--space-12)', borderRadius: 'var(--radius-sm)' }}>
-            <Info size={18} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent-primary)' }} />
+          <div style={{ display: 'flex', gap: 'var(--space-12)', color: 'var(--ink-3)', fontSize: '0.9rem', marginBottom: 'var(--space-24)', background: 'var(--surface)', padding: 'var(--space-12)', borderRadius: 'var(--radius-sm)' }}>
+            <Info size={18} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
             <span>Pega una copia de seguridad (JSON), un CSV o simplemente tus ideas en texto plano: se detecta el formato solo.</span>
           </div>
 
-          <div className="glass-panel" style={{ padding: 'var(--space-20)', borderRadius: 'var(--radius-xl)', marginBottom: 'var(--space-24)', border: '1px solid var(--border-subtle)' }}>
+          <div className="glass-panel" style={{ padding: 'var(--space-20)', borderRadius: 'var(--radius-xl)', marginBottom: 'var(--space-24)', border: '1px solid var(--hairline)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: '1.05rem', fontWeight: 600, color: 'var(--ink)' }}>
                   <Target size={16} strokeWidth={2.1} /> Lista de destino para importación
                 </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Las tareas sin lista o en bandeja de entrada se reasignarán automáticamente aquí.</p>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: 'var(--ink-2)' }}>Las tareas sin lista o en bandeja de entrada se reasignarán automáticamente aquí.</p>
               </div>
               <select
                 aria-label="Lista de destino de la importación"
                 value={targetListId}
                 onChange={(e) => setTargetListId(e.target.value)}
                 style={{
-                  background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-focus)',
+                  background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--focus)',
                   borderRadius: 'var(--radius-md)', padding: '10px 16px', fontSize: '0.95rem', fontWeight: 500, outline: 'none', cursor: 'pointer'
                 }}
               >
@@ -406,9 +406,9 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                 id="forceAllToList"
                 checked={forceAllToList}
                 onChange={(e) => setForceAllToList(e.target.checked)}
-                style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent-primary)' }}
+                style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
               />
-              <label htmlFor="forceAllToList" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+              <label htmlFor="forceAllToList" style={{ fontSize: '0.85rem', color: 'var(--ink-2)', cursor: 'pointer' }}>
                 Forzar que el 100% de las tareas importadas vayan a esta lista (sobreescribir sus listas originales)
               </label>
             </div>
@@ -434,9 +434,9 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                   }}
                   style={{
                     position: 'relative',
-                    border: isDragging ? '2px dashed var(--accent-primary)' : '1px solid var(--border-subtle)',
+                    border: isDragging ? '2px dashed var(--accent)' : '1px solid var(--hairline)',
                     borderRadius: 'var(--radius-md)',
-                    background: isDragging ? 'color-mix(in srgb, var(--accent-primary) 8%, var(--bg-base))' : 'var(--bg-base)',
+                    background: isDragging ? 'color-mix(in srgb, var(--accent) 8%, var(--canvas))' : 'var(--canvas)',
                     marginBottom: 'var(--space-24)',
                     transition: 'transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease'
                   }}
@@ -449,7 +449,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                     style={{
                       width: '100%', minHeight: 250, background: 'transparent',
                       border: 'none',
-                      padding: 'var(--space-16)', color: 'var(--text-primary)',
+                      padding: 'var(--space-16)', color: 'var(--ink)',
                       fontFamily: 'monospace', fontSize: '0.95rem', resize: 'vertical',
                       outline: 'none', boxSizing: 'border-box'
                     }}
@@ -470,7 +470,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                       position: 'absolute', inset: 0,
                       display: 'flex', flexDirection: 'column',
                       alignItems: 'center', justifyContent: 'center', gap: 8,
-                      pointerEvents: 'none', color: 'var(--accent-primary)', fontWeight: 600
+                      pointerEvents: 'none', color: 'var(--accent)', fontWeight: 600
                     }}>
                       <FileText size={36} />
                       <span>Suelta aquí tu PDF, CSV o archivo de texto</span>
@@ -484,8 +484,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                     disabled={!inputText.trim() || isExtracting}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-                      flex: 1, minWidth: 160, background: inputText.trim() ? 'var(--text-primary)' : 'var(--bg-elevated)',
-                      color: inputText.trim() ? 'var(--bg-base)' : 'var(--text-tertiary)', border: 'none',
+                      flex: 1, minWidth: 160, background: inputText.trim() ? 'var(--ink)' : 'var(--surface)',
+                      color: inputText.trim() ? 'var(--canvas)' : 'var(--ink-3)', border: 'none',
                       padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
                       cursor: inputText.trim() ? 'pointer' : 'not-allowed', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s'
                     }}
@@ -497,7 +497,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                     onClick={handlePasteClipboard}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-                      background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)',
+                      background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--hairline)',
                       padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
                       cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s'
                     }}
@@ -508,15 +508,15 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                   <label
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-                      flex: 1, minWidth: 180, background: 'var(--bg-elevated)',
-                      color: 'var(--text-primary)', border: '1px solid var(--border-subtle)',
+                      flex: 1, minWidth: 180, background: 'var(--surface)',
+                      color: 'var(--ink)', border: '1px solid var(--hairline)',
                       padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
                       cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s'
                     }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'var(--bg-elevated)'}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'var(--surface)'}
                   >
-                    <FileText size={20} color="var(--accent-primary)" /> Subir PDF, CSV o JSON
+                    <FileText size={20} color="var(--accent)" /> Subir PDF, CSV o JSON
                     <input
                       type="file"
                       accept=".pdf,.csv,.json,.txt,.md"
@@ -537,32 +537,32 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
               >
                 <div style={{
                   background: 'rgba(52, 199, 89, 0.1)', padding: 'var(--space-24)',
-                  borderRadius: 'var(--radius-md)', border: '1px solid var(--accent-green)'
+                  borderRadius: 'var(--radius-md)', border: '1px solid var(--green)'
                 }}>
-                  <h4 aria-level={3} style={{ color: 'var(--accent-green)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: '1.1rem' }}>
+                  <h4 aria-level={3} style={{ color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: '1.1rem' }}>
                     <CheckCircle2 size={24} /> Análisis Exitoso
                   </h4>
-                  <ul style={{ color: 'var(--text-primary)', marginLeft: 24, fontSize: '0.95rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <li><strong style={{ color: 'var(--accent-green)' }}>{preview.tasks.length}</strong> Tareas detectadas</li>
-                    <li><strong style={{ color: 'var(--accent-green)' }}>{preview.cycles.length}</strong> Nuevos ciclos detectados</li>
-                    <li><strong style={{ color: 'var(--accent-green)' }}>{preview.lists?.length || 0}</strong> Listas nuevas</li>
+                  <ul style={{ color: 'var(--ink)', marginLeft: 24, fontSize: '0.95rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <li><strong style={{ color: 'var(--green)' }}>{preview.tasks.length}</strong> Tareas detectadas</li>
+                    <li><strong style={{ color: 'var(--green)' }}>{preview.cycles.length}</strong> Nuevos ciclos detectados</li>
+                    <li><strong style={{ color: 'var(--green)' }}>{preview.lists?.length || 0}</strong> Listas nuevas</li>
                     {preview.listSections && preview.listSections.length > 0 && (
-                      <li><strong style={{ color: 'var(--accent-green)' }}>{preview.listSections.length}</strong> Secciones de lista</li>
+                      <li><strong style={{ color: 'var(--green)' }}>{preview.listSections.length}</strong> Secciones de lista</li>
                     )}
                   </ul>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-16)' }}>
                   <button
                     onClick={() => setPreview(null)}
-                    style={{ flex: 1, padding: 'var(--space-16)', background: 'transparent', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontWeight: 600, transition: 'background 0.2s' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
+                    style={{ flex: 1, padding: 'var(--space-16)', background: 'transparent', border: '1px solid var(--hairline)', color: 'var(--ink)', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontWeight: 600, transition: 'background 0.2s' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--hover)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={handleConfirmImport}
-                    style={{ flex: 1, padding: 'var(--space-16)', background: 'var(--accent-green)', border: 'none', color: 'white', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontWeight: 600, transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: 'var(--shadow-md)' }}
+                    style={{ flex: 1, padding: 'var(--space-16)', background: 'var(--green)', border: 'none', color: 'white', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontWeight: 600, transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: 'var(--shadow-md)' }}
                     onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
                     onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
                   >
@@ -580,18 +580,18 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.15 }}
           className="surface-card"
-          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--bg-surface)', gridColumn: '1 / -1' }}
+          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--surface)', gridColumn: '1 / -1' }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 'var(--space-16)' }}>
             <div>
               <h3 aria-level={2} className="text-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Download size={20} color="var(--accent-primary)" /> Exportar y calendarios
+                <Download size={20} color="var(--accent)" /> Exportar y calendarios
               </h3>
               <p className="text-secondary" style={{ margin: '4px 0 0 0', fontSize: '0.9rem' }}>
                 Lleva tus recordatorios a cualquier dispositivo o aplicación, o genera informes para imprimir.
               </p>
             </div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-tertiary)', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--ink-3)', fontWeight: 600 }}>
               {Object.keys(tasks).length} recordatorios almacenados
             </span>
           </div>
@@ -605,8 +605,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                               {/* 1. iCalendar (.ics) */}
                               <div
                                 style={{
-                                  background: 'var(--bg-elevated)',
-                                  border: '1px solid var(--border-subtle)',
+                                  background: 'var(--surface)',
+                                  border: '1px solid var(--hairline)',
                                   borderRadius: 'var(--radius-lg)',
                                   padding: 18,
                                   display: 'flex',
@@ -616,13 +616,13 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                                 }}
                               >
                                 <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(0, 122, 255, 0.12)', color: 'var(--accent-primary)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
+                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(0, 122, 255, 0.12)', color: 'var(--accent)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
                                     <Calendar size={18} />
                                   </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
                                     iCalendar (.ics)
                                   </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                     Compatible con la app Calendario de Apple (Mac/iPhone), Google Calendar y Outlook.
                                   </p>
                                 </div>
@@ -639,8 +639,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                               {/* 2. Informe Editorial PDF */}
                               <div
                                 style={{
-                                  background: 'var(--bg-elevated)',
-                                  border: '1px solid var(--border-subtle)',
+                                  background: 'var(--surface)',
+                                  border: '1px solid var(--hairline)',
                                   borderRadius: 'var(--radius-lg)',
                                   padding: 18,
                                   display: 'flex',
@@ -653,10 +653,10 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                                   <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255, 149, 0, 0.12)', color: '#ff9500', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
                                     <Printer size={18} />
                                   </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
                                     Informe Editorial (PDF)
                                   </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                     Documento maquetado con diseño Apple para imprimir o guardar como PDF vectorial.
                                   </p>
                                 </div>
@@ -673,8 +673,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                               {/* 3. CSV Tabular */}
                               <div
                                 style={{
-                                  background: 'var(--bg-elevated)',
-                                  border: '1px solid var(--border-subtle)',
+                                  background: 'var(--surface)',
+                                  border: '1px solid var(--hairline)',
                                   borderRadius: 'var(--radius-lg)',
                                   padding: 18,
                                   display: 'flex',
@@ -684,13 +684,13 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                                 }}
                               >
                                 <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(52, 199, 89, 0.12)', color: 'var(--accent-green)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
+                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(52, 199, 89, 0.12)', color: 'var(--green)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
                                     <FileText size={18} />
                                   </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
                                     Hoja de Cálculo (CSV)
                                   </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                     Abre tus datos en Excel, Numbers o Google Sheets con columnas de costes y fechas.
                                   </p>
                                 </div>
@@ -707,8 +707,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                               {/* 4. Backup JSON */}
                               <div
                                 style={{
-                                  background: 'var(--bg-elevated)',
-                                  border: '1px solid var(--border-subtle)',
+                                  background: 'var(--surface)',
+                                  border: '1px solid var(--hairline)',
                                   borderRadius: 'var(--radius-lg)',
                                   padding: 18,
                                   display: 'flex',
@@ -718,13 +718,13 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
                                 }}
                               >
                                 <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(175, 82, 222, 0.12)', color: 'var(--accent-purple)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
+                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(175, 82, 222, 0.12)', color: 'var(--purple)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
                                     <Database size={18} />
                                   </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
                                     Copia de Seguridad (JSON)
                                   </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
                                     Respaldo técnico integral de listas, ciclos temporales, secciones y recordatorios.
                                   </p>
                                 </div>

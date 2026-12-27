@@ -878,7 +878,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
                 width: 36,
                 height: 5,
                 borderRadius: 3,
-                background: 'var(--border-strong, rgba(0, 0, 0, 0.22))',
+                background: 'var(--line-strong)',
                 margin: '10px auto 2px auto',
                 flexShrink: 0
               }}
@@ -929,18 +929,18 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
                 return (
                   <div
                     style={{
-                      background: 'var(--bg-surface, rgba(0,0,0,0.03))',
+                      background: 'var(--surface)',
                       borderRadius: 14,
                       padding: '12px 14px',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                      border: '1px solid var(--hairline)',
                       margin: '10px 0'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink-2)' }}>
                         ¿No te apetece «{title}» hoy? Alternativas:
                       </span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--accent-primary, #0a84ff)', fontWeight: 700 }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 700 }}>
                         {gymInfo.categoryLabel}
                       </span>
                     </div>
@@ -976,9 +976,9 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
                           style={{
                             padding: '5px 10px',
                             borderRadius: 999,
-                            background: 'var(--bg-elevated, #ffffff)',
-                            border: '1px solid var(--border-subtle, rgba(0,0,0,0.1))',
-                            color: 'var(--text-primary)',
+                            background: 'var(--surface)',
+                            border: '1px solid var(--hairline)',
+                            color: 'var(--ink)',
                             fontSize: '0.78rem',
                             fontWeight: 500,
                             cursor: 'pointer',
@@ -987,7 +987,7 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
                             gap: 4
                           }}
                         >
-                          <span style={{ color: 'var(--accent-primary, #0a84ff)', fontWeight: 700 }}>+</span> {alt.name}
+                          <span style={{ color: 'var(--accent)', fontWeight: 700 }}>+</span> {alt.name}
                         </button>
                       ))}
                     </div>
@@ -1194,16 +1194,16 @@ export function TaskDrawer({ isOpen, onClose, defaultCategoryId, defaultSectionI
           onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 50) setToast(null); }}
           style={{
             position: 'fixed', bottom: 'env(safe-area-inset-bottom, 24px)', left: '50%',
-            background: 'var(--bg-elevated)', color: 'var(--text-primary)', padding: '12px 16px',
+            background: 'var(--surface)', color: 'var(--ink)', padding: '12px 16px',
             borderRadius: '999px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', zIndex: 99999,
-            fontWeight: 500, fontSize: '0.9rem', border: '1px solid var(--border-subtle)',
+            fontWeight: 500, fontSize: '0.9rem', border: '1px solid var(--hairline)',
             display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', minWidth: 260, boxSizing: 'border-box'
           }}
         >
           <span>{toast}</span>
           <button
             onClick={() => setToast(null)}
-            style={{ background: 'transparent', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex', padding: 4 }}
+            style={{ background: 'transparent', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', display: 'flex', padding: 4 }}
             title="Cerrar"
           >
             <X size={16} />

@@ -133,9 +133,9 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                     padding: '6px 14px',
                     fontWeight: 600,
                     fontSize: '0.82rem',
-                    border: flagged ? 'none' : '1px solid var(--border-subtle)',
-                    background: flagged ? 'var(--accent-orange, #ff9500)' : 'transparent',
-                    color: flagged ? '#ffffff' : 'var(--text-secondary)'
+                    border: flagged ? 'none' : '1px solid var(--hairline)',
+                    background: flagged ? 'var(--orange)' : 'transparent',
+                    color: flagged ? '#ffffff' : 'var(--ink-2)'
                   }}
                 >
                   {flagged ? 'Marcado' : 'Sin marcar'}
@@ -149,7 +149,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                   placeholder="https://..."
                   value={url}
                   onChange={e => setUrl(e.target.value)}
-                  style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '6px 10px', color: 'var(--text-primary)' }}
+                  style={{ flex: 1, minWidth: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '6px 10px', color: 'var(--ink)' }}
                 />
               </div>
 
@@ -160,12 +160,12 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                   placeholder="https://..."
                   value={image}
                   onChange={e => setImage(e.target.value)}
-                  style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '6px 10px', color: 'var(--text-primary)' }}
+                  style={{ flex: 1, minWidth: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '6px 10px', color: 'var(--ink)' }}
                 />
               </div>
 
               {image && (
-                <div style={{ marginTop: 4, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-subtle)', maxHeight: 120, display: 'flex', justifyContent: 'center', background: 'var(--bg-surface)' }}>
+                <div style={{ marginTop: 4, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--hairline)', maxHeight: 120, display: 'flex', justifyContent: 'center', background: 'var(--surface)' }}>
                   <img
                     src={image}
                     alt="Preview"
@@ -181,7 +181,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
               <div className="detail-row" style={{ padding: '4px 0' }}>
                 <div>
                   <span className="detail-label" style={{ display: 'block' }}>Repeticiones / Series</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--ink-3)' }}>
                     Para gimnasio (número de series) o hábitos diarios
                   </span>
                 </div>
@@ -192,7 +192,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                   placeholder="Ej: 3 ó 4"
                   value={targetCount || ''}
                   onChange={e => setTargetCount(e.target.value ? parseInt(e.target.value, 10) : undefined)}
-                  style={{ width: 85, textAlign: 'right', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '6px 8px', color: 'var(--text-primary)', fontWeight: 600 }}
+                  style={{ width: 85, textAlign: 'right', background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '6px 8px', color: 'var(--ink)', fontWeight: 600 }}
                   aria-label="Repeticiones o series"
                 />
               </div>
@@ -201,10 +201,10 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
               {(hasSeries || isGymContext) && setDuration && (
                 <div
                   style={{
-                    background: 'var(--bg-surface, rgba(0,0,0,0.03))',
+                    background: 'var(--surface)',
                     borderRadius: 12,
                     padding: '10px 12px',
-                    border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                    border: '1px solid var(--hairline)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 8
@@ -212,10 +212,10 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Clock size={14} color="var(--accent-primary, #0a84ff)" /> Minutos de trabajo por serie
+                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Clock size={14} color="var(--accent)" /> Minutos de trabajo por serie
                       </span>
-                      <span style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: 2, display: 'block' }}>
+                      <span style={{ fontSize: '0.73rem', color: 'var(--ink-3)', marginTop: 2, display: 'block' }}>
                         Tiempo estimado de ejecución por cada serie
                       </span>
                     </div>
@@ -235,15 +235,15 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                           textAlign: 'center',
                           fontWeight: 700,
                           fontSize: '0.85rem',
-                          background: 'var(--bg-elevated, #fff)',
-                          border: '1px solid var(--border-subtle)',
+                          background: 'var(--surface)',
+                          border: '1px solid var(--hairline)',
                           borderRadius: 6,
                           padding: '3px 4px',
-                          color: 'var(--text-primary)'
+                          color: 'var(--ink)'
                         }}
                         aria-label="Minutos por serie de trabajo"
                       />
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>min</span>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-2)' }}>min</span>
                     </div>
                   </div>
 
@@ -268,9 +268,9 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                             fontSize: '0.76rem',
                             fontWeight: 600,
                             cursor: 'pointer',
-                            background: isSelected ? 'var(--accent-primary, #0a84ff)' : 'transparent',
-                            color: isSelected ? '#ffffff' : 'var(--text-secondary)',
-                            border: isSelected ? 'none' : '1px solid var(--border-subtle)'
+                            background: isSelected ? 'var(--accent)' : 'transparent',
+                            color: isSelected ? '#ffffff' : 'var(--ink-2)',
+                            border: isSelected ? 'none' : '1px solid var(--hairline)'
                           }}
                         >
                           {preset.label}
@@ -287,20 +287,20 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   style={{
-                    background: 'var(--bg-surface, rgba(0,0,0,0.03))',
+                    background: 'var(--surface)',
                     borderRadius: 12,
                     padding: '10px 12px',
-                    border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                    border: '1px solid var(--hairline)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 8
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Timer size={14} color="var(--accent-primary, #0a84ff)" /> Descanso entre series
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Timer size={14} color="var(--accent)" /> Descanso entre series
                     </span>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-primary, #0a84ff)' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>
                       {restDuration ? `${Math.floor(restDuration / 60)}m ${restDuration % 60 ? (restDuration % 60) + 's' : ''}`.trim() : '90s (defecto)'}
                     </span>
                   </div>
@@ -328,9 +328,9 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                             fontSize: '0.78rem',
                             fontWeight: 600,
                             cursor: 'pointer',
-                            background: isSelected ? 'var(--accent-primary, #0a84ff)' : 'transparent',
-                            color: isSelected ? '#ffffff' : 'var(--text-secondary)',
-                            border: isSelected ? 'none' : '1px solid var(--border-subtle)'
+                            background: isSelected ? 'var(--accent)' : 'transparent',
+                            color: isSelected ? '#ffffff' : 'var(--ink-2)',
+                            border: isSelected ? 'none' : '1px solid var(--hairline)'
                           }}
                         >
                           {preset.label}
@@ -363,7 +363,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                         style={{
                           marginTop: 6,
                           padding: '10px 12px',
-                          background: 'var(--accent-glow, rgba(0, 122, 255, 0.06))',
+                          background: 'var(--accent-soft)',
                           borderRadius: 10,
                           border: '1px solid rgba(10, 132, 255, 0.2)',
                           display: 'flex',
@@ -372,23 +372,23 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>⏱️ Trabajo ({count} series × {workMinsPerSet} min):</span>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{totalWorkMins} min</span>
+                          <span style={{ color: 'var(--ink-2)' }}>⏱️ Trabajo ({count} series × {workMinsPerSet} min):</span>
+                          <span style={{ fontWeight: 600, color: 'var(--ink)' }}>{totalWorkMins} min</span>
                         </div>
                         {restCount > 0 && (
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
-                            <span style={{ color: 'var(--text-secondary)' }}>⏸️ Descanso ({restCount} pausas × {formatSecToMinSec(restSecs)}):</span>
-                            <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{formatSecToMinSec(totalRestSecs)}</span>
+                            <span style={{ color: 'var(--ink-2)' }}>⏸️ Descanso ({restCount} pausas × {formatSecToMinSec(restSecs)}):</span>
+                            <span style={{ fontWeight: 600, color: 'var(--ink)' }}>{formatSecToMinSec(totalRestSecs)}</span>
                           </div>
                         )}
-                        <div style={{ height: 1, background: 'var(--border-subtle)', margin: '2px 0' }} />
+                        <div style={{ height: 1, background: 'var(--hairline)', margin: '2px 0' }} />
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--accent-primary, #0a84ff)' }}>📊 Duración total calculada:</span>
-                          <span style={{ fontWeight: 700, color: 'var(--accent-primary, #0a84ff)' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--accent)' }}>📊 Duración total calculada:</span>
+                          <span style={{ fontWeight: 700, color: 'var(--accent)' }}>
                             {formatSecToMinSec(Math.round(totalActiveMins * 60))}
                           </span>
                         </div>
-                        <span style={{ fontSize: '0.70rem', color: 'var(--text-tertiary)', marginTop: 2 }}>
+                        <span style={{ fontSize: '0.70rem', color: 'var(--ink-3)', marginTop: 2 }}>
                           ✓ Los descansos se suman correctamente al tiempo total del entrenamiento.
                         </span>
                       </div>
@@ -401,21 +401,21 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                       style={{
                         marginTop: 10,
                         padding: '10px 12px',
-                        background: 'var(--bg-elevated, #ffffff)',
+                        background: 'var(--surface)',
                         borderRadius: 10,
-                        border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))'
+                        border: '1px solid var(--hairline)'
                       }}
                     >
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         🏋️ Historial de cargas registradas
                       </span>
                       {weightLogs && weightLogs.length > 0 ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {weightLogs.slice(-8).map((log, idx) => (
-                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text-primary)' }}>
+                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--ink)' }}>
                               <span>Serie {log.set || idx + 1}</span>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span style={{ fontWeight: 600, color: 'var(--accent-primary, #0a84ff)' }}>
+                                <span style={{ fontWeight: 600, color: 'var(--accent)' }}>
                                   {log.weightKg} kg {log.reps ? `× ${log.reps} reps` : ''}
                                 </span>
                                 {setWeightLogs && (
@@ -426,7 +426,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                                     style={{
                                       background: 'transparent',
                                       border: 'none',
-                                      color: 'var(--text-tertiary, #8e8e93)',
+                                      color: 'var(--ink-3)',
                                       cursor: 'pointer',
                                       padding: 2,
                                       display: 'flex',
@@ -441,7 +441,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                           ))}
                         </div>
                       ) : (
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', fontStyle: 'italic', display: 'block', marginBottom: 6 }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--ink-3)', fontStyle: 'italic', display: 'block', marginBottom: 6 }}>
                           Sin registros de peso aún.
                         </span>
                       )}
@@ -460,9 +460,9 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                               padding: '4px 6px',
                               fontSize: '0.78rem',
                               borderRadius: 6,
-                              border: '1px solid var(--border-subtle)',
-                              background: 'var(--bg-surface)',
-                              color: 'var(--text-primary)'
+                              border: '1px solid var(--hairline)',
+                              background: 'var(--surface)',
+                              color: 'var(--ink)'
                             }}
                           />
                           <input
@@ -476,9 +476,9 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                               padding: '4px 6px',
                               fontSize: '0.78rem',
                               borderRadius: 6,
-                              border: '1px solid var(--border-subtle)',
-                              background: 'var(--bg-surface)',
-                              color: 'var(--text-primary)'
+                              border: '1px solid var(--hairline)',
+                              background: 'var(--surface)',
+                              color: 'var(--ink)'
                             }}
                           />
                           <button
@@ -489,7 +489,7 @@ export const DrawerMetaSection: React.FC<DrawerMetaSectionProps> = ({
                               fontSize: '0.76rem',
                               fontWeight: 600,
                               borderRadius: 6,
-                              background: 'var(--accent-primary, #0a84ff)',
+                              background: 'var(--accent)',
                               color: '#ffffff',
                               border: 'none',
                               cursor: 'pointer',

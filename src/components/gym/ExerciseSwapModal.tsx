@@ -167,7 +167,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
               className="form-input"
             />
           </div>
-          <p className="form-group-footer" role={formError ? 'alert' : undefined} style={formError ? { color: 'var(--accent-red)' } : undefined}>
+          <p className="form-group-footer" role={formError ? 'alert' : undefined} style={formError ? { color: 'var(--red)' } : undefined}>
             {formError ?? `Se guarda en tu perfil y sustituye ahora a «${activeTitle}».`}
           </p>
           <button type="submit" data-testid="custom-exercise-save-btn" hidden disabled={!canSave} />
@@ -182,7 +182,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
         <p className="form-group-label">Ahora</p>
         <div className="form-group">
           <div className="form-row" style={{ cursor: 'default' }}>
-            <span className="form-row-icon" style={{ background: 'var(--accent-red, #ff3b30)' }} aria-hidden="true">
+            <span className="form-row-icon" style={{ background: 'var(--red)' }} aria-hidden="true">
               <Dumbbell size={16} />
             </span>
             <span className="form-row-text">
@@ -230,7 +230,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
         <p className="form-group-label">Alternativas</p>
         <div className="form-group">
           {sameGroupOptions.length === 0 && (
-            <div className="form-row" style={{ cursor: 'default', color: 'var(--text-secondary)' }}>
+            <div className="form-row" style={{ cursor: 'default', color: 'var(--ink-2)' }}>
               Nada coincide en {groupLabel}.
             </div>
           )}
@@ -249,7 +249,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
                   <span className="form-row-sub">{[opt.equipment, opt.note].filter(Boolean).join(' · ')}</span>
                 )}
               </span>
-              {opt.isCustom && <span className="form-tag" style={{ ['--tag-color' as string]: 'var(--accent-indigo, #5856d6)' }}>Tuyo</span>}
+              {opt.isCustom && <span className="form-tag" style={{ ['--tag-color' as string]: 'var(--indigo)' }}>Tuyo</span>}
               <ChevronRight size={17} className="form-row-chevron" aria-hidden="true" />
             </button>
           ))}

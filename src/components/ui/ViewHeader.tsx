@@ -15,7 +15,7 @@ interface ViewHeaderProps {
  * Cabecera de las pantallas de servicio (Estadísticas, Importar…): «‹ Listas» arriba solo en móvil
  * (en escritorio la barra lateral ya está a la vista) y el título con su icono, como Calendario o Papelera.
  */
-export function ViewHeader({ title, subtitle, icon, color = 'var(--accent-primary)', onBack, actions }: ViewHeaderProps) {
+export function ViewHeader({ title, subtitle, icon, color = 'var(--accent)', onBack, actions }: ViewHeaderProps) {
   return (
     <header className="view-header" style={{ ['--view-color' as string]: color }}>
       <button type="button" className="view-header-back" onClick={onBack}>

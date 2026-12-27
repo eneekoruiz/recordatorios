@@ -708,7 +708,7 @@ export function getGroceryCategory(title?: string | null): string | null {
  */
 export function getListBadgeInfo(list?: CustomList | null, listIdOrView?: string | null): { label: string; color: string; generic?: boolean } {
   // Las listas de usuario no llevan distintivos ruidosos estilo IA junto al título principal
-  if (!list && !listIdOrView) return { label: 'Anotar', color: 'var(--text-tertiary)', generic: true };
+  if (!list && !listIdOrView) return { label: 'Anotar', color: 'var(--ink-3)', generic: true };
   if (list?.isFinancial || isShoppingList(listIdOrView, list)) {
     return { label: 'Financiera', color: '#30d158' };
   }
@@ -728,6 +728,6 @@ export function getListBadgeInfo(list?: CustomList | null, listIdOrView?: string
   if (type === 'goals') {
     return { label: 'Propósitos', color: '#af52de' };
   }
-  return { label: 'Anotar', color: 'var(--text-tertiary)', generic: true };
+  return { label: 'Anotar', color: 'var(--ink-3)', generic: true };
 }
 

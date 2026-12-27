@@ -112,7 +112,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
           <div className="form-sheet-body">
             {/* Cabecera: inicial + nombre */}
             <div className="form-hero" style={{ paddingBottom: 4 }}>
-              <div className="form-hero-icon" style={{ background: 'var(--accent-indigo, #5856d6)', fontSize: '1.9rem', fontWeight: 700 } as React.CSSProperties}>
+              <div className="form-hero-icon" style={{ background: 'var(--indigo)', fontSize: '1.9rem', fontWeight: 700 } as React.CSSProperties}>
                 {initial}
               </div>
             </div>
@@ -133,7 +133,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
                     <span className="form-row-title">Hace {stats.daysSinceLast} días del último plan</span>
                     <span className="form-row-sub">¿Qué tal un café o una llamada?</span>
                   </span>
-                  <span style={{ color: 'var(--accent-blue, #007aff)', fontWeight: 600, fontSize: '0.9rem' }}>Planear algo</span>
+                  <span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '0.9rem' }}>Planear algo</span>
                 </button>
               </div>
             )}
@@ -143,8 +143,8 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
               <p className="form-group-label">Momentos</p>
               <div className="form-group">
                 <button type="button" className="form-row" onClick={handleAddClick}>
-                  <span className="form-row-icon" style={{ background: 'var(--accent-blue, #007aff)' }}><Plus size={16} strokeWidth={2.6} /></span>
-                  <span className="form-row-text"><span className="form-row-title" style={{ color: 'var(--accent-blue, #007aff)' }}>Añadir un momento con {personName}</span></span>
+                  <span className="form-row-icon" style={{ background: 'var(--accent)' }}><Plus size={16} strokeWidth={2.6} /></span>
+                  <span className="form-row-text"><span className="form-row-title" style={{ color: 'var(--accent)' }}>Añadir un momento con {personName}</span></span>
                 </button>
                 {stats.allPersonTasks.map(task => {
                   const dateStr = task.dueDate || task.created_at;
@@ -158,8 +158,8 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
                         <span className="form-row-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{task.title}</span>
                         {meta && <span className="form-row-sub">{meta}</span>}
                       </span>
-                      {task.price !== undefined && <span style={{ color: 'var(--text-secondary)', fontSize: '0.86rem' }}>{task.price} €</span>}
-                      <ChevronRight size={16} color="var(--text-tertiary)" />
+                      {task.price !== undefined && <span style={{ color: 'var(--ink-2)', fontSize: '0.86rem' }}>{task.price} €</span>}
+                      <ChevronRight size={16} color="var(--ink-3)" />
                     </button>
                   );
                 })}

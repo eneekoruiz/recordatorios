@@ -24,10 +24,10 @@ export const DeletedTaskToast: React.FC<DeletedTaskToastProps> = ({
           position: 'fixed',
           bottom: 'max(20px, env(safe-area-inset-bottom))',
           left: '50%',
-          background: 'var(--bg-elevated, rgba(28, 28, 30, 0.92))',
+          background: 'var(--surface)',
           backdropFilter: 'blur(30px) saturate(190%)',
           WebkitBackdropFilter: 'blur(30px) saturate(190%)',
-          border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+          border: '1px solid var(--hairline)',
           borderRadius: '999px',
           padding: '6px 14px',
           boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
@@ -53,9 +53,9 @@ export const DeletedTaskToast: React.FC<DeletedTaskToastProps> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden', whiteSpace: 'nowrap' }}>
-          <Trash2 size={14} color="var(--accent-red, #ff453a)" style={{ flexShrink: 0 }} />
+          <Trash2 size={14} color="var(--red)" style={{ flexShrink: 0 }} />
           <span style={{ 
-            fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-primary)', 
+            fontSize: '0.84rem', fontWeight: 500, color: 'var(--ink)', 
             overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '160px'
           }}>
             {toast.title ? `«${toast.title}»` : 'Recordatorio eliminado'}
@@ -66,7 +66,7 @@ export const DeletedTaskToast: React.FC<DeletedTaskToastProps> = ({
             onClick={() => onUndo(toast.id)}
             style={{
               background: 'transparent',
-              color: 'var(--accent-primary, #0a84ff)',
+              color: 'var(--accent)',
               border: 'none',
               padding: '2px 4px',
               fontSize: '0.84rem',
@@ -81,7 +81,7 @@ export const DeletedTaskToast: React.FC<DeletedTaskToastProps> = ({
             onClick={onDismiss}
             style={{
               background: 'transparent',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ink-3)',
               border: 'none',
               padding: 2,
               display: 'flex',

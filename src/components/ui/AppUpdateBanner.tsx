@@ -99,11 +99,11 @@ export const AppUpdateBanner: React.FC = () => {
         zIndex: 999998,
         maxWidth: '92vw',
         width: '420px',
-        background: 'var(--bg-material, rgba(28, 28, 30, 0.92))',
+        background: 'var(--glass)',
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        color: 'var(--text-primary, #ffffff)',
-        border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.15))',
+        color: 'var(--ink)',
+        border: '1px solid var(--hairline)',
         borderRadius: '16px',
         padding: '10px 14px',
         boxShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
@@ -116,7 +116,7 @@ export const AppUpdateBanner: React.FC = () => {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <RefreshCw size={17} className={isUpdating ? 'spin' : ''} style={{ color: 'var(--accent-primary, #0a84ff)', flexShrink: 0 }} />
+        <RefreshCw size={17} className={isUpdating ? 'spin' : ''} style={{ color: 'var(--accent)', flexShrink: 0 }} />
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           Nueva versión disponible
         </span>
@@ -128,7 +128,7 @@ export const AppUpdateBanner: React.FC = () => {
           onClick={handleUpdate}
           disabled={isUpdating}
           style={{
-            background: 'var(--accent-primary, #0a84ff)',
+            background: 'var(--accent)',
             color: '#ffffff',
             border: 'none',
             borderRadius: '9999px',
@@ -150,7 +150,7 @@ export const AppUpdateBanner: React.FC = () => {
           style={{
             background: 'transparent',
             border: 'none',
-            color: 'var(--text-secondary, rgba(255,255,255,0.6))',
+            color: 'var(--ink-2)',
             padding: '4px',
             cursor: 'pointer',
             display: 'flex',

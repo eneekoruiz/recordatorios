@@ -29,7 +29,7 @@ export const DrawerRequirementsSection: React.FC<DrawerRequirementsSectionProps>
         aria-expanded={cardReqOpen}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Link2 size={16} color="var(--accent-orange)" />
+          <Link2 size={16} color="var(--orange)" />
           Requisitos y dependencias
         </span>
         <SectionTrailing open={cardReqOpen} summary={blockedBy.length === 0 ? '' : blockedBy.length === 1 ? '1 requisito' : `${blockedBy.length} requisitos`} />
@@ -38,7 +38,7 @@ export const DrawerRequirementsSection: React.FC<DrawerRequirementsSectionProps>
         {cardReqOpen && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ height: { duration: 0.3, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.2 } }} style={{ overflow: 'hidden' }}>
             <div className="section-card-content">
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '4px 0 8px 0', lineHeight: 1.3 }}>
+              <p style={{ fontSize: '0.8rem', color: 'var(--ink-2)', margin: '4px 0 8px 0', lineHeight: 1.3 }}>
                 Esta tarea estará bloqueada y no se podrá marcar como completada hasta que se finalicen primero los requisitos seleccionados abajo:
               </p>
 
@@ -50,15 +50,15 @@ export const DrawerRequirementsSection: React.FC<DrawerRequirementsSectionProps>
                     return (
                       <div key={tId} style={{
                         display: 'flex', alignItems: 'center', gap: 4,
-                        background: 'var(--bg-surface)', padding: '4px 10px',
-                        borderRadius: 16, fontSize: '0.85rem', border: '1px solid var(--border-subtle)'
+                        background: 'var(--surface)', padding: '4px 10px',
+                        borderRadius: 16, fontSize: '0.85rem', border: '1px solid var(--hairline)'
                       }}>
                         <span>{bTask.title}</span>
                         <button
                           type="button"
                           className="chip-remove"
                           onClick={() => setBlockedBy(blockedBy.filter(id => id !== tId))}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', padding: 2 }} aria-label={`Eliminar requisito ${bTask.title}`}
+                          style={{ background: 'none', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', padding: 2 }} aria-label={`Eliminar requisito ${bTask.title}`}
                         >
                           <X size={14} />
                         </button>

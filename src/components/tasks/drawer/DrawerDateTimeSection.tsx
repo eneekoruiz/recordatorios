@@ -81,7 +81,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
         aria-expanded={cardTimeOpen}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <CalendarIcon size={16} color="var(--accent-red)" />
+          <CalendarIcon size={16} color="var(--red)" />
           Fecha y hora
         </span>
         <SectionTrailing open={cardTimeOpen} summary={hasDate ? `${formatRelativeDay(dueDate)}${hasTime ? `, ${formatTime(dueDate)}` : ''}` : timeOfDay ? ({ morning: 'Por la mañana', afternoon: 'Por la tarde', night: 'Por la noche' } as const)[timeOfDay] : ''} />
@@ -143,8 +143,8 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                         }}
                         style={{ flex: 1 }} aria-label="Hora de la alerta"
                       />
-                      <button className="icon-btn" onClick={() => removeAlert(alert.id)} style={{ background: 'var(--bg-surface)' }} aria-label={`Eliminar alerta ${alert.time || alert.label || "programada"}`}>
-                        <X size={16} color="var(--text-tertiary)" />
+                      <button className="icon-btn" onClick={() => removeAlert(alert.id)} style={{ background: 'var(--surface)' }} aria-label={`Eliminar alerta ${alert.time || alert.label || "programada"}`}>
+                        <X size={16} color="var(--ink-3)" />
                       </button>
                     </div>
                   ))}
@@ -152,7 +152,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                     type="button"
                     className="add-alert-btn"
                     onClick={() => setAlerts([...alerts, { id: `alert_${Date.now()}`, type: 'at_time', time: '12:00' }])}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--accent-primary)', background: 'transparent', border: 'none', cursor: 'pointer', padding: '8px 0', fontSize: '0.9rem' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--accent)', background: 'transparent', border: 'none', cursor: 'pointer', padding: '8px 0', fontSize: '0.9rem' }}
                   >
                     <PlusCircle size={16} /> Añadir hora
                   </button>
@@ -164,12 +164,12 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
               {/* Franja Horaria Diaria (Mañana, Tarde, Noche) */}
               <div className="detail-row" style={{ padding: '8px 0', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <span className="detail-label" style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>Momento del día</span>
+                  <span className="detail-label" style={{ fontSize: '0.86rem', color: 'var(--ink-2)' }}>Momento del día</span>
                   {timeOfDay && (
                     <button
                       type="button"
                       onClick={() => setTimeOfDay(undefined)}
-                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.78rem', cursor: 'pointer', padding: 0 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.78rem', cursor: 'pointer', padding: 0 }}
                     >
                       Restablecer (Auto)
                     </button>
@@ -177,9 +177,9 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%' }}>
                   {[
-                    { id: 'morning', label: 'Mañana', Icon: Sunrise, color: 'var(--accent-orange)' },
-                    { id: 'afternoon', label: 'Tarde', Icon: Sun, color: 'var(--accent-primary)' },
-                    { id: 'night', label: 'Noche', Icon: Moon, color: 'var(--accent-purple)' }
+                    { id: 'morning', label: 'Mañana', Icon: Sunrise, color: 'var(--orange)' },
+                    { id: 'afternoon', label: 'Tarde', Icon: Sun, color: 'var(--accent)' },
+                    { id: 'night', label: 'Noche', Icon: Moon, color: 'var(--purple)' }
                   ].map(item => {
                     const isSelected = timeOfDay === item.id;
                     return (
@@ -197,8 +197,8 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                           fontSize: '0.82rem',
                           fontWeight: isSelected ? 600 : 450,
                           background: isSelected ? `color-mix(in srgb, ${item.color} 12%, transparent)` : 'transparent',
-                          color: isSelected ? item.color : 'var(--text-secondary)',
-                          border: `1px solid ${isSelected ? `color-mix(in srgb, ${item.color} 40%, transparent)` : 'var(--border-subtle)'}`,
+                          color: isSelected ? item.color : 'var(--ink-2)',
+                          border: `1px solid ${isSelected ? `color-mix(in srgb, ${item.color} 40%, transparent)` : 'var(--hairline)'}`,
                           cursor: 'pointer',
                           transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease'
                         }}
@@ -216,7 +216,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                 <>
                   <div className="divider"></div>
                   <div style={{ padding: '8px 0' }}>
-                    <span className="detail-label" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Alertas configuradas</span>
+                    <span className="detail-label" style={{ fontSize: '0.8rem', color: 'var(--ink-2)' }}>Alertas configuradas</span>
                     <div className="chips-container" style={{ marginTop: 8 }}>
                       <AnimatePresence>
                         {alerts.map((alert) => (
@@ -242,8 +242,8 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
 
               {/* Alertas preventivas inteligentes de caducidad */}
               {(category === 'caducidades' || isCaducidadesList(category) || expirationType || hasDate) && (
-                <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-card, rgba(0,0,0,0.03))', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+                <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--hairline)' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-2)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
                     <Zap size={13} strokeWidth={2.4} /> Alertas preventivas rápidas:
                   </span>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -288,7 +288,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
     <details className="section-card drawer-duration-details" open={durationInitiallyOpen}>
       <summary className="section-card-header" aria-label="Duración de la tarea">
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Clock size={16} color="var(--accent-primary)" />
+          <Clock size={16} color="var(--accent)" />
           Duración
         </span>
         <SectionTrailing open={false} summary={disableDuration ? 'Desactivada' : typeof duration === 'number' && duration > 0 ? formatDuration(duration) : 'Sin asignar'} />
@@ -309,19 +309,19 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                       width: 32,
                       height: 32,
                       borderRadius: 8,
-                      background: disableDuration ? 'var(--bg-material, rgba(0,0,0,0.04))' : 'rgba(0, 122, 255, 0.12)',
+                      background: disableDuration ? 'var(--glass)' : 'rgba(0, 122, 255, 0.12)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0
                     }}>
-                      <Clock size={17} strokeWidth={2.4} color={disableDuration ? 'var(--text-tertiary)' : 'var(--accent-primary, #007aff)'} />
+                      <Clock size={17} strokeWidth={2.4} color={disableDuration ? 'var(--ink-3)' : 'var(--accent)'} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.86rem', fontWeight: 650, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                      <div style={{ fontSize: '0.86rem', fontWeight: 650, color: 'var(--ink)', lineHeight: 1.2 }}>
                         Duración
                       </div>
-                      <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.25, marginTop: 2 }}>
+                      <div style={{ fontSize: '0.73rem', color: 'var(--ink-2)', lineHeight: 1.25, marginTop: 2 }}>
                         {disableDuration ? 'Desactivada para esta tarea' : (isParallel ? 'Dedicación activa y espera en paralelo' : 'Tiempo estimado o asignado')}
                       </div>
                     </div>
@@ -349,15 +349,15 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                   <div style={{
                     padding: '10px 14px',
                     borderRadius: 12,
-                    background: 'var(--bg-card, rgba(0,0,0,0.02))',
-                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--hairline)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 10,
                     marginBottom: 4
                   }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                       Duración desactivada. No sumará minutos a tu rutina ni mostrará estimaciones.
                     </span>
                     <button
@@ -371,9 +371,9 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                         borderRadius: 8,
                         fontSize: '0.75rem',
                         fontWeight: 600,
-                        border: '1px solid var(--accent-primary, #007aff)',
+                        border: '1px solid var(--accent)',
                         background: 'rgba(0, 122, 255, 0.08)',
-                        color: 'var(--accent-primary, #007aff)',
+                        color: 'var(--accent)',
                         cursor: 'pointer',
                         whiteSpace: 'nowrap'
                       }}
@@ -407,7 +407,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                         background: 'rgba(10, 132, 255, 0.1)', border: '1px solid rgba(10, 132, 255, 0.25)',
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10
                       }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--accent-primary, #0a84ff)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--accent)' }}>
                           <Sparkles size={16} />
                           <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>IA: Sueles tardar {task.suggestedDuration} min</span>
                         </div>
@@ -418,7 +418,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                             setDuration?.(task.suggestedDuration as number);
                           }}
                           style={{
-                            padding: '4px 10px', borderRadius: 8, background: 'var(--accent-primary, #0a84ff)', color: 'white',
+                            padding: '4px 10px', borderRadius: 8, background: 'var(--accent)', color: 'white',
                             border: 'none', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer'
                           }}
                         >
@@ -431,7 +431,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                       <div style={{
                         marginTop: 8, padding: '10px 14px', borderRadius: 12,
                         background: 'rgba(255, 59, 48, 0.1)', border: '1px solid rgba(255, 59, 48, 0.25)',
-                        display: 'flex', alignItems: 'center', gap: 8, color: 'var(--accent-red, #ff3b30)'
+                        display: 'flex', alignItems: 'center', gap: 8, color: 'var(--red)'
                       }}>
                         <Clock size={16} />
                         <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>
@@ -446,24 +446,24 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                     marginTop: 12,
                     padding: '12px 14px',
                     borderRadius: 14,
-                    background: isParallel ? 'rgba(255, 149, 0, 0.08)' : 'var(--bg-elevated)',
-                    border: isParallel ? '1px solid rgba(255, 149, 0, 0.28)' : '1px solid var(--border-subtle)',
+                    background: isParallel ? 'rgba(255, 149, 0, 0.08)' : 'var(--surface)',
+                    border: isParallel ? '1px solid rgba(255, 149, 0, 0.28)' : '1px solid var(--hairline)',
                     transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.2s ease'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                         <div style={{
                           width: 32, height: 32, borderRadius: 8,
-                          background: isParallel ? 'rgba(255, 149, 0, 0.18)' : 'var(--bg-material, rgba(0,0,0,0.04))',
+                          background: isParallel ? 'rgba(255, 149, 0, 0.18)' : 'var(--glass)',
                           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
                         }}>
-                          <Zap size={17} strokeWidth={2.4} color={isParallel ? '#ff9500' : 'var(--text-tertiary)'} />
+                          <Zap size={17} strokeWidth={2.4} color={isParallel ? '#ff9500' : 'var(--ink-3)'} />
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.86rem', fontWeight: 650, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                          <div style={{ fontSize: '0.86rem', fontWeight: 650, color: 'var(--ink)', lineHeight: 1.2 }}>
                             Tarea en segundo plano
                           </div>
-                          <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.25, marginTop: 2 }}>
+                          <div style={{ fontSize: '0.73rem', color: 'var(--ink-2)', lineHeight: 1.25, marginTop: 2 }}>
                             Lavadora, mascarilla, secadora... se ejecuta sola mientras haces otras tareas
                           </div>
                         </div>
@@ -488,10 +488,10 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                       <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255, 149, 0, 0.18)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                           <div>
-                            <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 650 }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--ink)', fontWeight: 650 }}>
                               Tiempo de espera pasivo (actúa sola):
                             </span>
-                            <div style={{ fontSize: '0.71rem', color: 'var(--text-secondary)', marginTop: 1 }}>
+                            <div style={{ fontSize: '0.71rem', color: 'var(--ink-2)', marginTop: 1 }}>
                               No te quita tiempo de tu jornada activa.
                             </div>
                           </div>
@@ -523,9 +523,9 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                                   borderRadius: 8,
                                   fontSize: '0.75rem',
                                   fontWeight: isSelected ? 700 : 500,
-                                  background: isSelected ? '#ff9500' : 'var(--bg-material, rgba(0,0,0,0.04))',
-                                  color: isSelected ? '#ffffff' : 'var(--text-secondary)',
-                                  border: isSelected ? '1px solid #ff9500' : '1px solid var(--border-subtle)',
+                                  background: isSelected ? '#ff9500' : 'var(--glass)',
+                                  color: isSelected ? '#ffffff' : 'var(--ink-2)',
+                                  border: isSelected ? '1px solid #ff9500' : '1px solid var(--hairline)',
                                   cursor: 'pointer',
                                   transition: 'background-color, border-color, color, fill, opacity, transform, box-shadow 0.15s ease'
                                 }}
@@ -541,12 +541,12 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          background: 'var(--bg-card, rgba(0,0,0,0.03))',
+                          background: 'var(--surface)',
                           padding: '6px 12px',
                           borderRadius: 10,
-                          border: '1px solid var(--border-subtle)'
+                          border: '1px solid var(--hairline)'
                         }}>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--ink-2)', fontWeight: 600 }}>
                             Ajustar minutos exactos:
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -555,10 +555,10 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                               onClick={() => setParallelDuration?.(Math.max(1, (parallelDuration || 5) - 5))}
                               style={{
                                 width: 26, height: 26, borderRadius: 6,
-                                border: '1px solid var(--border-subtle)',
+                                border: '1px solid var(--hairline)',
                                 background: 'transparent',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                cursor: 'pointer', color: 'var(--text-primary)'
+                                cursor: 'pointer', color: 'var(--ink)'
                               }}
                               title="-5 min" aria-label="Reducir tiempo en paralelo"
                             >
@@ -580,20 +580,20 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                                 fontWeight: 700,
                                 border: 'none',
                                 background: 'transparent',
-                                color: 'var(--text-primary)',
+                                color: 'var(--ink)',
                                 outline: 'none'
                               }} aria-label="Tiempo en paralelo"
                             />
-                            <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>min</span>
+                            <span style={{ fontSize: '0.74rem', color: 'var(--ink-2)' }}>min</span>
                             <button
                               type="button"
                               onClick={() => setParallelDuration?.((parallelDuration || 5) + 5)}
                               style={{
                                 width: 26, height: 26, borderRadius: 6,
-                                border: '1px solid var(--border-subtle)',
+                                border: '1px solid var(--hairline)',
                                 background: 'transparent',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                cursor: 'pointer', color: 'var(--text-primary)'
+                                cursor: 'pointer', color: 'var(--ink)'
                               }}
                               title="+5 min" aria-label="Aumentar tiempo en paralelo"
                             >
@@ -612,7 +612,7 @@ export const DrawerDateTimeSection: React.FC<DrawerDateTimeSectionProps> = ({
                           alignItems: 'center',
                           gap: 8,
                           fontSize: '0.76rem',
-                          color: 'var(--text-primary)',
+                          color: 'var(--ink)',
                           lineHeight: 1.3
                         }}>
                           <Sparkles size={14} color="#ff9500" style={{ flexShrink: 0 }} />

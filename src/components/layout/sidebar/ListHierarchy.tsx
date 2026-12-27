@@ -162,7 +162,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
           fontSize: '1rem',
           background: 'transparent',
           border: 'none',
-          color: 'var(--text-primary)',
+          color: 'var(--ink)',
           textAlign: 'left' as const,
           cursor: 'pointer',
           borderRadius: 10,
@@ -203,8 +203,8 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                   right: 6,
                   height: 3,
                   borderRadius: 2,
-                  background: 'var(--accent-primary, #007aff)',
-                  boxShadow: '0 0 8px var(--accent-primary, #007aff)',
+                  background: 'var(--accent)',
+                  boxShadow: '0 0 8px var(--accent)',
                   zIndex: 100,
                   pointerEvents: 'none'
                 }} 
@@ -219,8 +219,8 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                   right: 6,
                   height: 3,
                   borderRadius: 2,
-                  background: 'var(--accent-primary, #007aff)',
-                  boxShadow: '0 0 8px var(--accent-primary, #007aff)',
+                  background: 'var(--accent)',
+                  boxShadow: '0 0 8px var(--accent)',
                   zIndex: 100,
                   pointerEvents: 'none'
                 }} 
@@ -260,7 +260,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
               }}
               drag={!isMobile || isEditMode}
               dragSnapToOrigin={true}
-              whileDrag={{ scale: 1.02, zIndex: 999, boxShadow: '0 8px 24px rgba(0,0,0,0.3)', backgroundColor: 'var(--bg-elevated, #2c2c2e)', cursor: 'grabbing' }}
+              whileDrag={{ scale: 1.02, zIndex: 999, boxShadow: '0 8px 24px rgba(0,0,0,0.3)', backgroundColor: 'var(--surface)', cursor: 'grabbing' }}
               animate={{
                 zIndex: draggingListId === list.id ? 999 : 'auto',
               }}
@@ -454,7 +454,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                 position: 'relative', 
                 transition: 'background-color 150ms ease', 
                 cursor: draggingListId === list.id ? 'grabbing' : 'grab',
-                outline: dropFeedback?.targetId === list.id && dropFeedback?.position === 'inside' ? '2px solid var(--accent-primary, #007aff)' : 'none',
+                outline: dropFeedback?.targetId === list.id && dropFeedback?.position === 'inside' ? '2px solid var(--accent)' : 'none',
                 outlineOffset: -1
               }}
             >
@@ -478,7 +478,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                 <span 
                   className="title" 
                   style={{ 
-                    color: isActive ? 'var(--accent-primary)' : 'var(--text-primary)', 
+                    color: isActive ? 'var(--accent)' : 'var(--ink)', 
                     fontSize: depth > 0 ? '0.88rem' : '0.94rem',
                     fontWeight: isActive ? 650 : 500,
                     whiteSpace: 'nowrap',
@@ -500,8 +500,8 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                     style={{
                       fontSize: '0.72rem',
                       fontWeight: 650,
-                      color: 'var(--text-secondary)',
-                      background: 'var(--bg-hover, rgba(0, 0, 0, 0.05))',
+                      color: 'var(--ink-2)',
+                      background: 'var(--hover)',
                       padding: '1px 5px',
                       borderRadius: 4,
                       fontVariantNumeric: 'tabular-nums'
@@ -526,7 +526,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                       }
                     }}
                     onPointerDown={(e) => e.stopPropagation()}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', padding: 4 }}
+                    style={{ background: 'none', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', padding: 4 }}
                     title="Acciones"
                   >
                     <MoreHorizontal size={14} />
@@ -550,7 +550,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ink-3)',
                     marginLeft: 4,
                     flexShrink: 0,
                     borderRadius: 6
@@ -562,14 +562,14 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                     transition={{ duration: 0.15 }}
                     style={{ display: 'flex', alignItems: 'center' }}
                   >
-                    <ChevronDown size={14} color="var(--text-tertiary)" />
+                    <ChevronDown size={14} color="var(--ink-3)" />
                   </motion.div>
                 </button>
               )}
               
               {isEditMode && (
                 <div 
-                  style={{ display: 'flex', alignItems: 'center', marginLeft: 4, color: 'var(--text-tertiary)', cursor: 'grab', flexShrink: 0 }}
+                  style={{ display: 'flex', alignItems: 'center', marginLeft: 4, color: 'var(--ink-3)', cursor: 'grab', flexShrink: 0 }}
                   title="Arrastrar para reordenar o anidar"
                 >
                   <GripVertical size={16} />
@@ -608,10 +608,10 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                       right: 0,
                       bottom: 0,
                       zIndex: 999995,
-                      background: 'var(--bg-material, rgba(255,255,255,0.85))',
+                      background: 'var(--glass)',
                       backdropFilter: 'blur(30px) saturate(180%)',
                       WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-                      borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+                      borderTop: '1px solid var(--hairline)',
                       borderRadius: '20px 20px 0 0',
                       padding: '12px 16px max(24px, env(safe-area-inset-bottom))',
                       boxShadow: '0 -10px 40px rgba(0,0,0,0.3)',
@@ -629,12 +629,12 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                       width: MENU_WIDTH,
                       maxHeight: window.innerHeight - clampMenuTop(menuCoords.top) - 12,
                       overflowY: 'auto',
-                      background: 'var(--bg-material, rgba(255,255,255,0.85))',
+                      background: 'var(--glass)',
                       backdropFilter: 'blur(30px) saturate(180%)',
                       WebkitBackdropFilter: 'blur(30px) saturate(180%)',
                       borderRadius: '14px',
                       boxShadow: '0 10px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.04)',
-                      border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+                      border: '1px solid var(--hairline)',
                       padding: 6,
                       display: 'flex',
                       flexDirection: 'column',
@@ -645,9 +645,9 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                   >
                     {isMobile && (
                       <>
-                        <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-subtle, rgba(255,255,255,0.2))', margin: '0 auto 12px', flexShrink: 0 }} />
+                        <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--hairline)', margin: '0 auto 12px', flexShrink: 0 }} />
                         <div style={{ textAlign: 'center', marginBottom: 12 }}>
-                          <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{list.name}</span>
+                          <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--ink)' }}>{list.name}</span>
                         </div>
                       </>
                     )}
@@ -781,7 +781,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                         >
                           <Edit3 size={16} /> Editar {list.isFolder ? 'carpeta' : 'lista'}
                         </button>
-                        <div className="ios-dropdown-divider" style={isMobile ? { margin: '4px 0', borderTop: '1px solid var(--border-subtle, rgba(255,255,255,0.1))' } : undefined} />
+                        <div className="ios-dropdown-divider" style={isMobile ? { margin: '4px 0', borderTop: '1px solid var(--hairline)' } : undefined} />
                         <button 
                           type="button"
                           className="ios-dropdown-item danger"
@@ -804,8 +804,8 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                               }));
                             }
                           }}
-                          style={isMobile ? { ...mobileItemStyle, color: 'var(--accent-danger, #ff3b30)' } : undefined}
-                          onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
+                          style={isMobile ? { ...mobileItemStyle, color: 'var(--red)' } : undefined}
+                          onMouseEnter={(e) => e.currentTarget.style.background = 'var(--hover)'}
                           onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                         >
                           <Trash2 size={16} /> Eliminar {list.isFolder ? 'carpeta' : 'lista'}
@@ -868,7 +868,7 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                     margin: '2px 0'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--ink-3)' }}>
                     <FolderOpen size={14} opacity={0.65} />
                     <span>Carpeta vacía</span>
                   </div>
@@ -880,9 +880,9 @@ export const ListHierarchy: React.FC<ListHierarchyProps> = ({
                         onAddSublist(list.id);
                       }}
                       style={{
-                        background: 'var(--accent-glow, rgba(10, 132, 255, 0.12))',
-                        border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.15))',
-                        color: 'var(--accent-primary)',
+                        background: 'var(--accent-soft)',
+                        border: '1px solid var(--hairline)',
+                        color: 'var(--accent)',
                         fontSize: '0.74rem',
                         fontWeight: 600,
                         cursor: 'pointer',

@@ -31,8 +31,8 @@
 }
 
 .goal-chip.is-empty {
-  color: var(--label-2, #5e5e64);
-  background: var(--fill-tertiary, rgba(118, 118, 128, 0.12));
+  color: var(--ink-2);
+  background: var(--fill);
 }
 
 .goal-last-note {
@@ -41,7 +41,7 @@
   gap: 4px;
   min-width: 0;
   font-size: 0.8rem;
-  color: var(--label-2, #5e5e64);
+  color: var(--ink-2);
 }
 
 .goal-note-count {
@@ -66,7 +66,7 @@
   margin: 6px 0 0;
   font-size: 0.88rem;
   line-height: 1.45;
-  color: var(--label-2, #5e5e64);
+  color: var(--ink-2);
 }
 
 .goal-composer {
@@ -97,7 +97,7 @@
   font-size: 0.86rem;
   font-weight: 600;
   color: #fff;
-  background: var(--accent-primary, #0a84ff);
+  background: var(--accent);
   cursor: pointer;
 }
 
@@ -110,7 +110,7 @@
   list-style: none;
   margin: 4px 0 18px;
   padding: 0 4px 0 18px;
-  border-left: 2px solid var(--fill-tertiary, rgba(118, 118, 128, 0.2));
+  border-left: 2px solid var(--fill);
 }
 
 .goal-log li {
@@ -126,15 +126,15 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent-primary, #0a84ff);
-  box-shadow: 0 0 0 3px var(--bg-primary, #fff);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--canvas);
 }
 
 .goal-log time {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--label-2, #5e5e64);
+  color: var(--ink-2);
 }
 
 .goal-log p {
@@ -154,10 +154,10 @@
   place-items: center;
   border: 0;
   background: none;
-  color: var(--label-3, #8e8e93);
+  color: var(--ink-3);
   cursor: pointer;
   border-radius: 50%;
 }
 
 .goal-outcome-row .form-row-text { flex: 1; }
-.goal-outcome-row .form-row-title { color: var(--label-1, #1c1c1e); }
+.goal-outcome-row .form-row-title { color: var(--ink); }

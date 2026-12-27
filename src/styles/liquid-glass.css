@@ -1,24 +1,7 @@
 /* Shared material layer. Keep content surfaces quiet; glass belongs to navigation
    and floating controls. Existing structure and interaction selectors stay intact. */
 :root {
-  --glass-fill: rgba(255, 255, 255, 0.78);
-  --glass-stroke: rgba(60, 60, 67, 0.14);
-  --glass-highlight: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 8px 24px rgba(24, 35, 52, 0.08), 0 2px 6px rgba(24, 35, 52, 0.04);
-  --glass-blur: blur(24px) saturate(160%);
-  --control-radius: 12px;
   --control-inset: 6px;
-  --control-group-radius: calc(var(--control-radius) + var(--control-inset));
-  --motion-press: 140ms;
-  --motion-state: 180ms;
-  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-[data-theme="dark"], html.dark, body.dark {
-  --glass-fill: rgba(38, 38, 42, 0.82);
-  --glass-stroke: rgba(235, 235, 245, 0.18);
-  --glass-highlight: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.14);
 }
 
 html {
@@ -41,33 +24,33 @@ html {
 .sidebar-container,
 [data-theme="dark"] .sidebar-container,
 body.dark .sidebar-container {
-  background: color-mix(in srgb, var(--bg-grouped) 88%, transparent) !important;
-  backdrop-filter: var(--glass-blur) !important;
-  -webkit-backdrop-filter: var(--glass-blur) !important;
+  background: color-mix(in srgb, var(--canvas) 88%, transparent) !important;
+  backdrop-filter: var(--blur) !important;
+  -webkit-backdrop-filter: var(--blur) !important;
 }
 
 .quick-add-shell,
 .ios-dropdown-menu,
 .premium-select-menu,
 .spotlight-panel {
-  background: var(--glass-fill) !important;
-  border: 1px solid var(--glass-stroke) !important;
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow) !important;
-  backdrop-filter: var(--glass-blur) !important;
-  -webkit-backdrop-filter: var(--glass-blur) !important;
+  background: var(--glass) !important;
+  border: 1px solid var(--hairline) !important;
+  box-shadow: inset 0 1px 0 var(--hairline), var(--shadow-md) !important;
+  backdrop-filter: var(--blur) !important;
+  -webkit-backdrop-filter: var(--blur) !important;
 }
 
 .sheet-navbar {
-  background: color-mix(in srgb, var(--form-bg, var(--bg-base)) 82%, transparent);
+  background: color-mix(in srgb, var(--form-bg, var(--canvas)) 82%, transparent);
 }
 
 .icon-btn, .btn-icon, .apple-nav-action-btn {
   min-width: 44px !important;
   min-height: 44px !important;
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
-  transition: transform var(--motion-press) var(--motion-ease),
-    opacity var(--motion-state) ease, background-color var(--motion-state) ease,
-    color var(--motion-state) ease, border-color var(--motion-state) ease !important;
+  box-shadow: inset 0 1px 0 var(--hairline), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+  transition: transform var(--press) var(--ease),
+    opacity var(--state) ease, background-color var(--state) ease,
+    color var(--state) ease, border-color var(--state) ease !important;
 }
 
 .custom-select-trigger, .premium-select-menu [role="option"], .sheet-navbar-btn {
@@ -76,22 +59,22 @@ body.dark .sidebar-container {
 
 /* Radius = child radius + inset, shared by grouped rows and menu items. */
 .ios-list-block {
-  border-radius: var(--control-group-radius) !important;
+  border-radius: var(--radius-lg) !important;
   padding: var(--control-inset) 0 !important;
 }
 
 .ios-list-block .ios-list-item {
   margin: 0 var(--control-inset) !important;
-  border-radius: var(--control-radius) !important;
+  border-radius: var(--radius-md) !important;
 }
 
 .ios-dropdown-menu, .premium-select-menu {
   padding: var(--control-inset);
-  border-radius: var(--control-group-radius) !important;
+  border-radius: var(--radius-lg) !important;
 }
 
 .ios-dropdown-item, .premium-select-menu [role="option"] {
-  border-radius: var(--control-radius);
+  border-radius: var(--radius-md);
 }
 
 .segmented {
@@ -104,12 +87,12 @@ body.dark .sidebar-container {
 .segmented > button { border-radius: var(--segment-radius); }
 
 :where(button, [role="button"], a[href], [role="option"]):focus-visible {
-  outline: 2px solid var(--accent-primary) !important;
+  outline: 2px solid var(--accent) !important;
   outline-offset: 3px;
 }
 
 .apple-timer-picker input:focus-visible {
-  outline: 2px solid var(--accent-primary) !important;
+  outline: 2px solid var(--accent) !important;
   outline-offset: 2px;
 }
 
@@ -121,7 +104,7 @@ body.dark .sidebar-container {
 
 .switch .slider { inset: 9px 1px; }
 .switch input:focus-visible + .slider {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -133,12 +116,6 @@ body.dark .sidebar-container {
 
 /* Real boxes, rather than overlapping invisible targets, preserve hit testing. */
 @media (pointer: coarse) {
-  /* Excepciones: controles que ya amplían su zona táctil a 44 px con ::before (sin inflar la fila) y el
-     título de la tarea, cuya zona táctil es toda la columna de contenido. */
-  :is(button, [role="button"], a[href], [role="option"]):not(.hit-44):not(.task-info-btn):not(.task-subtasks-btn):not(.task-title):not(.section-more-btn):not(.section-collapse-chevron-btn):not(.routine-chip):not(.section-duration-label):not(.section-head-start) {
-    min-width: 44px !important;
-    min-height: 44px !important;
-  }
 
   select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]) {
     min-height: 44px;
@@ -148,17 +125,9 @@ body.dark .sidebar-container {
 }
 
 /* Legible solid fallback for browsers without materials and OS transparency preferences. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glass-fill: var(--bg-elevated); }
-  [data-theme="dark"], html.dark, body.dark { --glass-fill: var(--bg-elevated); }
-}
 
 @media (prefers-reduced-transparency: reduce) {
-  :root, [data-theme="dark"], html.dark, body.dark {
-    --glass-fill: var(--bg-elevated);
-    --glass-blur: none;
-  }
-  .sidebar-container { background: var(--bg-grouped) !important; }
+  .sidebar-container { background: var(--canvas) !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

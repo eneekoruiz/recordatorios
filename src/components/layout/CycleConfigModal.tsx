@@ -242,7 +242,7 @@ function CycleConfigModalContent({
                   );
                 })}
               </div>
-              <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
+              <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-3)' }}>
                 {weeklyTasksDay === 5 ? 'Ciclo semanal de Viernes a Jueves.' : weeklyTasksDay === 6 ? 'Ciclo semanal de Sábado a Viernes.' : weeklyTasksDay === 0 ? 'Ciclo semanal de Domingo a Sábado.' : 'Ciclo semanal estándar de Lunes a Domingo.'}
               </p>
             </div>

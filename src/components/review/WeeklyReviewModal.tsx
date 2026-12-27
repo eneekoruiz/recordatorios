@@ -126,10 +126,10 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
               width: '100%',
               maxWidth: '540px',
               borderRadius: '28px',
-              background: 'var(--bg-elevated, #ffffff)',
-              color: 'var(--text-primary, #1c1c1e)',
+              background: 'var(--surface)',
+              color: 'var(--ink)',
               boxShadow: '0 28px 70px rgba(0, 0, 0, 0.32), 0 4px 16px rgba(0, 0, 0, 0.08)',
-              border: '1px solid var(--border-subtle, rgba(0, 0, 0, 0.08))',
+              border: '1px solid var(--hairline)',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -143,7 +143,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '20px 24px 16px',
-                borderBottom: '1px solid var(--border-subtle, rgba(0,0,0,0.06))'
+                borderBottom: '1px solid var(--hairline)'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -155,7 +155,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     Revisión semanal
                   </h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                    <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-2)' }}>
                       Paso {step} de 4 · {STEPS_TITLE[step - 1]}
                     </p>
                     <div style={{ display: 'inline-flex', gap: 3, marginLeft: 2 }} aria-hidden="true">
@@ -166,7 +166,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                             height: 3,
                             width: 14,
                             borderRadius: 2,
-                            background: idx <= step ? 'var(--accent-primary, #0a84ff)' : 'var(--border-subtle, rgba(0,0,0,0.12))',
+                            background: idx <= step ? 'var(--accent)' : 'var(--hairline)',
                             transition: 'background 0.25s ease'
                           }}
                         />
@@ -210,14 +210,14 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     <h4 style={{ margin: '0 0 6px', fontSize: '1.25rem', fontWeight: 800 }}>
                       ¡Celebrando tu semana!
                     </h4>
-                    <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                    <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--ink-2)' }}>
                       Revisemos lo que has conseguido durante los últimos 7 días.
                     </p>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
-                    <div style={{ padding: '16px', borderRadius: 18, background: 'var(--bg-secondary, rgba(0,0,0,0.03))', textAlign: 'center' }}>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-tertiary)' }}>
+                    <div style={{ padding: '16px', borderRadius: 18, background: 'var(--fill)', textAlign: 'center' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-3)' }}>
                         Completados
                       </span>
                       <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#30d158', marginTop: 4 }}>
@@ -225,8 +225,8 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                       </div>
                     </div>
 
-                    <div style={{ padding: '16px', borderRadius: 18, background: 'var(--bg-secondary, rgba(0,0,0,0.03))', textAlign: 'center' }}>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-tertiary)' }}>
+                    <div style={{ padding: '16px', borderRadius: 18, background: 'var(--fill)', textAlign: 'center' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-3)' }}>
                         Tiempo estimado
                       </span>
                       <div style={{ fontSize: 'clamp(1.25rem, 5vw, 1.8rem)', fontWeight: 800, color: '#0a84ff', marginTop: 4 }}>
@@ -237,7 +237,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
 
                   {report.topAchievements.length > 0 && (
                     <div>
-                      <h5 style={{ margin: '0 0 8px', fontSize: '0.82rem', color: 'var(--text-tertiary)', fontWeight: 700 }}>
+                      <h5 style={{ margin: '0 0 8px', fontSize: '0.82rem', color: 'var(--ink-3)', fontWeight: 700 }}>
                         Logros destacados
                       </h5>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -250,7 +250,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                               gap: 10,
                               padding: '10px 14px',
                               borderRadius: 12,
-                              background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
+                              background: 'var(--fill)',
                               fontSize: '0.88rem',
                               fontWeight: 600
                             }}
@@ -271,7 +271,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                   <h4 style={{ margin: '0 0 6px', fontSize: '1.1rem', fontWeight: 700 }}>
                     Triaje de tareas estancadas y vencidas
                   </h4>
-                  <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--ink-2)' }}>
                     Mantén tu mente ligera resolviendo las tareas pendientes con más de una semana.
                   </p>
 
@@ -279,7 +279,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     <div style={{ textAlign: 'center', padding: '30px 16px', color: '#30d158' }}>
                       <CheckCircle2 size={36} style={{ margin: '0 auto 10px' }} />
                       <div style={{ fontWeight: 700, fontSize: '1rem' }}>¡Bandeja impecable!</div>
-                      <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--ink-2)', marginTop: 4 }}>
                         No tienes tareas estancadas ni vencidas pendientes.
                       </div>
                     </div>
@@ -294,8 +294,8 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                             justifyContent: 'space-between',
                             padding: '12px 14px',
                             borderRadius: 14,
-                            background: 'var(--bg-secondary, rgba(0,0,0,0.025))',
-                            border: '1px solid var(--border-subtle, rgba(0,0,0,0.04))',
+                            background: 'var(--fill)',
+                            border: '1px solid var(--hairline)',
                             gap: 10
                           }}
                         >
@@ -382,22 +382,22 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     <h4 style={{ margin: '0 0 6px', fontSize: '1.2rem', fontWeight: 800 }}>
                       Hábitos Vitales & Salud
                     </h4>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-2)' }}>
                       Los hábitos esenciales aseguran tu energía para todo lo demás.
                     </p>
                   </div>
 
-                  <div style={{ padding: '18px', borderRadius: 20, background: 'var(--bg-secondary, rgba(0,0,0,0.03))', textAlign: 'center', marginBottom: 16 }}>
+                  <div style={{ padding: '18px', borderRadius: 20, background: 'var(--fill)', textAlign: 'center', marginBottom: 16 }}>
                     <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ff2d55' }}>
                       {report.vitalHabitsCompliancePercent}%
                     </div>
-                    <span style={{ fontSize: '0.80rem', fontWeight: 650, color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: '0.80rem', fontWeight: 650, color: 'var(--ink-2)' }}>
                       Cumplimiento de hábitos vitales
                     </span>
                   </div>
 
                   <div style={{ padding: '14px 16px', borderRadius: 16, background: 'rgba(50, 173, 230, 0.08)', border: '1px solid rgba(50, 173, 230, 0.2)' }}>
-                    <div style={{ fontSize: '0.86rem', lineHeight: 1.4, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: '0.86rem', lineHeight: 1.4, color: 'var(--ink)' }}>
                       💧 <strong>Recordatorio del Agente:</strong> Beber agua, comer a tus horas y descansar no son tareas opcionales ni negociables. Tu lista de hábitos vitales se reinicia cada día para ayudarte a mantener el equilibrio.
                     </div>
                   </div>
@@ -410,7 +410,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                   <h4 style={{ margin: '0 0 6px', fontSize: '1.15rem', fontWeight: 800 }}>
                     Recomendaciones para la próxima semana
                   </h4>
-                  <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--ink-2)' }}>
                     El agente ha sintetizado las claves de tu ritmo actual:
                   </p>
 
@@ -421,10 +421,10 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                         style={{
                           padding: '12px 16px',
                           borderRadius: 14,
-                          background: 'var(--bg-secondary, rgba(0,0,0,0.03))',
+                          background: 'var(--fill)',
                           fontSize: '0.88rem',
                           lineHeight: 1.45,
-                          borderLeft: '3px solid var(--accent-blue)'
+                          borderLeft: '3px solid var(--accent)'
                         }}
                       >
                         {rec}
@@ -432,7 +432,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     ))}
                   </div>
 
-                  <div style={{ padding: '14px 16px', borderRadius: 14, background: 'color-mix(in oklab, var(--accent-green) 11%, transparent)', border: '1px solid color-mix(in oklab, var(--accent-green) 30%, transparent)', textAlign: 'center', color: 'var(--accent-green)', fontWeight: 650 }}>
+                  <div style={{ padding: '14px 16px', borderRadius: 14, background: 'color-mix(in oklab, var(--green) 11%, transparent)', border: '1px solid color-mix(in oklab, var(--green) 30%, transparent)', textAlign: 'center', color: 'var(--green)', fontWeight: 650 }}>
                     Revisión semanal terminada. Ya tienes la semana organizada.
                   </div>
                 </div>
@@ -446,8 +446,8 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '16px 24px 20px',
-                borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.06))',
-                background: 'var(--bg-elevated, #ffffff)'
+                borderTop: '1px solid var(--hairline)',
+                background: 'var(--surface)'
               }}
             >
               {step > 1 ? (
@@ -460,9 +460,9 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                     gap: 6,
                     padding: '8px 14px',
                     borderRadius: 12,
-                    background: 'var(--bg-secondary, rgba(0,0,0,0.06))',
+                    background: 'var(--fill)',
                     border: 'none',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--ink-2)',
                     fontWeight: 650,
                     fontSize: '0.84rem',
                     cursor: 'pointer'
@@ -481,7 +481,7 @@ export const WeeklyReviewModal: React.FC<WeeklyReviewModalProps> = ({ isOpen, on
                   gap: 6,
                   padding: '10px 20px',
                   borderRadius: 14,
-                  background: 'var(--accent-fill, #0068d6)',
+                  background: 'var(--accent-fill)',
                   border: 'none',
                   color: '#ffffff',
                   fontWeight: 700,

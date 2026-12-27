@@ -155,8 +155,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           zIndex: 99999,
           borderRadius: 14,
           padding: 6,
-          background: 'var(--bg-elevated, #ffffff)',
-          border: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+          background: 'var(--surface)',
+          border: '1px solid var(--hairline)',
           boxShadow: '0 16px 40px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.06)'
         }}
         onClick={(e) => e.stopPropagation()}
@@ -167,32 +167,32 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           type="button"
           onClick={editName}
           title="Cambiar el nombre con el que te saluda la app"
-          style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 'none', borderBottom: '1px solid var(--border-subtle)', padding: '10px 14px 8px', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
+          style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 'none', borderBottom: '1px solid var(--hairline)', padding: '10px 14px 8px', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
         >
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-            <span style={{ fontSize: '0.76rem', color: 'var(--accent-primary)', flexShrink: 0 }}>{displayName ? 'Cambiar' : 'Poner nombre'}</span>
+            <span style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
+            <span style={{ fontSize: '0.76rem', color: 'var(--accent)', flexShrink: 0 }}>{displayName ? 'Cambiar' : 'Poner nombre'}</span>
           </div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--ink-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>
         </button>
 
         {/* Selector de Modo Estacional (Normal / Exámenes / Vacaciones) */}
-        <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-subtle)' }}>
+        <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--hairline)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontSize: '0.70rem', fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: '0.70rem', fontWeight: 600, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Modo de ritmo
             </span>
-            <span style={{ fontSize: '0.68rem', fontWeight: 500, color: activeMode.mode === 'examenes' ? '#ff9500' : activeMode.mode === 'vacaciones' ? '#34c759' : 'var(--text-secondary)' }}>
+            <span style={{ fontSize: '0.68rem', fontWeight: 500, color: activeMode.mode === 'examenes' ? '#ff9500' : activeMode.mode === 'vacaciones' ? '#34c759' : 'var(--ink-2)' }}>
               {activeMode.mode === 'examenes' ? 'Foco académico' : activeMode.mode === 'vacaciones' ? 'Descanso activo' : 'Equilibrado'}
             </span>
           </div>
           <div style={{
             display: 'flex',
-            background: 'var(--bg-base, rgba(0,0,0,0.06))',
+            background: 'var(--canvas)',
             borderRadius: 8,
             padding: 2,
             gap: 2,
-            border: '1px solid var(--border-subtle)'
+            border: '1px solid var(--hairline)'
           }}>
             <button
               type="button"
@@ -211,8 +211,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 padding: '5px 4px',
                 borderRadius: 6,
                 border: 'none',
-                background: activeMode.mode === 'normal' ? 'var(--bg-elevated, #ffffff)' : 'transparent',
-                color: activeMode.mode === 'normal' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                background: activeMode.mode === 'normal' ? 'var(--surface)' : 'transparent',
+                color: activeMode.mode === 'normal' ? 'var(--ink)' : 'var(--ink-2)',
                 boxShadow: activeMode.mode === 'normal' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 fontWeight: activeMode.mode === 'normal' ? 600 : 400,
                 fontSize: '0.72rem',
@@ -220,7 +220,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 transition: 'all 0.15s ease'
               }}
             >
-              <Zap size={12} color={activeMode.mode === 'normal' ? 'var(--accent-primary)' : 'currentColor'} />
+              <Zap size={12} color={activeMode.mode === 'normal' ? 'var(--accent)' : 'currentColor'} />
               Normal
             </button>
             <button
@@ -240,8 +240,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 padding: '5px 4px',
                 borderRadius: 6,
                 border: 'none',
-                background: activeMode.mode === 'examenes' ? 'var(--bg-elevated, #ffffff)' : 'transparent',
-                color: activeMode.mode === 'examenes' ? '#ff9500' : 'var(--text-secondary)',
+                background: activeMode.mode === 'examenes' ? 'var(--surface)' : 'transparent',
+                color: activeMode.mode === 'examenes' ? '#ff9500' : 'var(--ink-2)',
                 boxShadow: activeMode.mode === 'examenes' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 fontWeight: activeMode.mode === 'examenes' ? 600 : 400,
                 fontSize: '0.72rem',
@@ -269,8 +269,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 padding: '5px 4px',
                 borderRadius: 6,
                 border: 'none',
-                background: activeMode.mode === 'vacaciones' ? 'var(--bg-elevated, #ffffff)' : 'transparent',
-                color: activeMode.mode === 'vacaciones' ? '#34c759' : 'var(--text-secondary)',
+                background: activeMode.mode === 'vacaciones' ? 'var(--surface)' : 'transparent',
+                color: activeMode.mode === 'vacaciones' ? '#34c759' : 'var(--ink-2)',
                 boxShadow: activeMode.mode === 'vacaciones' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 fontWeight: activeMode.mode === 'vacaciones' ? 600 : 400,
                 fontSize: '0.72rem',
@@ -301,7 +301,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               <UserPlus size={16} />
               Crear cuenta o iniciar sesión
             </span>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>Conserva tus datos</span>
+            <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)' }}>Conserva tus datos</span>
           </button>
         ) : (
         <button
@@ -317,7 +317,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               <RefreshCw size={16} style={{ animation: syncStatus === 'syncing' ? 'spin-anim 1s linear infinite' : 'none' }} />
               Sincronizar ahora
             </span>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)' }}>
               {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'Pendiente'}
             </span>
           </button>
@@ -359,7 +359,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         </span>
                         <div style={{
                           width: '36px', height: '22px', borderRadius: '11px',
-                          background: soundEnabled ? 'var(--accent-primary)' : 'rgba(120,120,128,0.3)',
+                          background: soundEnabled ? 'var(--accent)' : 'rgba(120,120,128,0.3)',
                           position: 'relative', transition: 'background-color 0.2s ease', flexShrink: 0
                         }}>
                           <div style={{
@@ -383,7 +383,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         </span>
                         <div style={{
                           width: '36px', height: '22px', borderRadius: '11px',
-                          background: hapticEnabled ? 'var(--accent-primary)' : 'rgba(120,120,128,0.3)',
+                          background: hapticEnabled ? 'var(--accent)' : 'rgba(120,120,128,0.3)',
                           position: 'relative', transition: 'background-color 0.2s ease', flexShrink: 0
                         }}>
                           <div style={{
@@ -403,7 +403,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         </span>
                         <div style={{
                           width: '36px', height: '22px', borderRadius: '11px',
-                          background: theme === 'dark' ? 'var(--accent-primary)' : 'rgba(120,120,128,0.3)',
+                          background: theme === 'dark' ? 'var(--accent)' : 'rgba(120,120,128,0.3)',
                           position: 'relative', transition: 'background-color 0.2s ease', flexShrink: 0
                         }}>
                           <div style={{
@@ -426,7 +426,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                         </span>
                         <div aria-hidden="true" style={{
                           width: '36px', height: '22px', borderRadius: '11px',
-                          background: pushStatus === 'on' ? 'var(--accent-primary)' : 'rgba(120,120,128,0.3)',
+                          background: pushStatus === 'on' ? 'var(--accent)' : 'rgba(120,120,128,0.3)',
                           position: 'relative', transition: 'background-color 0.2s ease', flexShrink: 0,
                           opacity: pushStatus === 'unsupported' || pushStatus === 'denied' ? 0.45 : 1
                         }}>
@@ -448,7 +448,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                               detail: res.ok ? '🔔 Aviso de prueba enviado con éxito' : (res.reason || 'Error al enviar prueba')
                             }));
                           }}
-                          style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.85rem', color: 'var(--accent-primary)', paddingLeft: '40px', cursor: 'pointer' }}
+                          style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.85rem', color: 'var(--accent)', paddingLeft: '40px', cursor: 'pointer' }}
                           type="button"
                         >
                           <span>🔔 Enviar aviso de prueba ahora</span>
@@ -466,7 +466,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <HelpCircle size={16} /> Atajos de teclado
           </span>
-          <kbd style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', borderRadius: 4, padding: '2px 6px', fontSize: '0.75rem', fontWeight: 600 }}>?</kbd>
+          <kbd style={{ background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 4, padding: '2px 6px', fontSize: '0.75rem', fontWeight: 600 }}>?</kbd>
         </button>
         <button
           className="ios-dropdown-item"
@@ -489,7 +489,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Download size={16} /> Copia de seguridad rápida
           </span>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>JSON</span>
+          <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)' }}>JSON</span>
         </button>
         {/* Included in device preferences disclosure above. */}
         <div className="ios-dropdown-divider" />
@@ -539,9 +539,9 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
           title="Vincular con Notion, GitHub, Gmail y Google Calendar" type="button"
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Share2 size={16} color="var(--accent-purple, #af52de)" /> Conexiones e Integraciones
+            <Share2 size={16} color="var(--purple)" /> Conexiones e Integraciones
           </span>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>Notion, GitHub...</span>
+          <span style={{ fontSize: '0.72rem', color: 'var(--ink-3)' }}>Notion, GitHub...</span>
         </button>
         <div className="ios-dropdown-divider" />
         <button
@@ -582,7 +582,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
         >
           {isGuest ? <><Trash2 size={16} /> Borrar datos y salir</> : <><LogOut size={16} /> Cerrar sesión</>}
         </button>
-        <div data-testid="app-version" style={{ padding: '8px 12px 2px', fontSize: '0.72rem', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
+        <div data-testid="app-version" style={{ padding: '8px 12px 2px', fontSize: '0.72rem', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
           Versión {__BUILD_ID__} · {__BUILD_DATE__}
         </div>
       </motion.div>

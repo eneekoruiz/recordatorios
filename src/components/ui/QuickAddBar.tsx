@@ -338,12 +338,12 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
         className="quick-add-shell"
         style={{
           width: '100%',
-          background: 'var(--bg-material, rgba(255, 255, 255, 0.88))',
+          background: 'var(--glass)',
           backdropFilter: 'blur(35px) saturate(190%)',
           WebkitBackdropFilter: 'blur(35px) saturate(190%)',
-          border: isFocused ? '1px solid var(--accent-primary)' : '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+          border: isFocused ? '1px solid var(--accent)' : '1px solid var(--hairline)',
           borderRadius: 30,
-          boxShadow: isFocused ? '0 12px 36px var(--accent-glow), 0 4px 16px rgba(0,0,0,0.1)' : '0 10px 32px rgba(0,0,0,0.12)',
+          boxShadow: isFocused ? '0 12px 36px var(--accent-soft), 0 4px 16px rgba(0,0,0,0.1)' : '0 10px 32px rgba(0,0,0,0.12)',
           padding: 8,
           display: 'flex',
           flexDirection: 'column',
@@ -398,7 +398,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
                 </span>
               )}
               {nlp.suggestedPrice && (
-                <span className="qa-chip qa-chip--price" style={{ fontWeight: 600, color: 'var(--accent-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                <span className="qa-chip qa-chip--price" style={{ fontWeight: 600, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
                   <Coins size={12} /> {formatEuro(nlp.suggestedPrice)}
                 </span>
               )}
@@ -424,7 +424,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
               minHeight: 44,
               flexShrink: 0,
               borderRadius: 22,
-              color: text ? 'var(--accent-primary)' : isFocused ? 'var(--accent-primary)' : 'var(--text-tertiary)',
+              color: text ? 'var(--accent)' : isFocused ? 'var(--accent)' : 'var(--ink-3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -479,7 +479,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
               background: 'transparent',
               outline: 'none',
               fontSize: '0.94rem',
-              color: 'var(--text-primary)',
+              color: 'var(--ink)',
               fontFamily: 'var(--font-sans)',
               padding: '4px 0'
             }}
@@ -497,7 +497,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ink-3)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -524,8 +524,8 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
               height: 44,
               flexShrink: 0,
               borderRadius: '50%',
-              background: text.trim() ? 'var(--accent-primary)' : 'var(--border-subtle, rgba(0,0,0,0.08))',
-              color: text.trim() ? '#ffffff' : 'var(--text-tertiary)',
+              background: text.trim() ? 'var(--accent)' : 'var(--hairline)',
+              color: text.trim() ? '#ffffff' : 'var(--ink-3)',
               border: 'none',
               display: 'flex',
               alignItems: 'center',

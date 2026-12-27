@@ -88,7 +88,7 @@ function SubmenuHeader({ title, onBack }: { title: string; onBack: () => void })
           gap: 4,
           background: 'transparent',
           border: 'none',
-          color: 'var(--accent-primary)',
+          color: 'var(--accent)',
           cursor: 'pointer',
           fontSize: '0.88rem',
           fontWeight: 600,
@@ -98,7 +98,7 @@ function SubmenuHeader({ title, onBack }: { title: string; onBack: () => void })
       >
         <ArrowLeft size={16} /> Volver
       </button>
-      <span style={{ flex: 1, textAlign: 'center', fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-secondary)', marginRight: 24 }}>
+      <span style={{ flex: 1, textAlign: 'center', fontSize: '0.86rem', fontWeight: 600, color: 'var(--ink-2)', marginRight: 24 }}>
         {title}
       </span>
     </div>
@@ -206,10 +206,10 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
           right: 0,
           bottom: 0,
           zIndex: 999995,
-          background: 'var(--bg-material, rgba(255,255,255,0.85))',
+          background: 'var(--glass)',
           backdropFilter: 'blur(30px) saturate(180%)',
           WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-          borderTop: '1px solid var(--border-subtle, rgba(0,0,0,0.12))',
+          borderTop: '1px solid var(--hairline)',
           borderRadius: '20px 20px 0 0',
           padding: '12px 16px max(24px, env(safe-area-inset-bottom))',
           boxShadow: '0 -10px 40px rgba(0,0,0,0.3)',
@@ -225,9 +225,9 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
           top: targetY,
           zIndex: 999995,
           width: menuWidth,
-          border: '1px solid var(--border-subtle, rgba(0,0,0,0.08))',
+          border: '1px solid var(--hairline)',
           borderRadius: 14,
-          background: 'var(--bg-material, rgba(255,255,255,0.85))',
+          background: 'var(--glass)',
           backdropFilter: 'blur(30px) saturate(180%)',
           WebkitBackdropFilter: 'blur(30px) saturate(180%)',
           boxShadow: '0 10px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.04)',
@@ -245,7 +245,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {isMobile && (
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-subtle, rgba(142, 142, 147, 0.4))', margin: '0 auto 10px', flexShrink: 0 }} />
+          <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--hairline)', margin: '0 auto 10px', flexShrink: 0 }} />
         )}
 
         {/* SUBMENÚ: ORDENAR TAREAS */}
@@ -329,7 +329,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                         }}
                         style={{ gap: 8, paddingLeft: sec.isChild ? 28 : 20 }}
                       >
-                        <Layers size={14} color="var(--accent-primary)" />
+                        <Layers size={14} color="var(--accent)" />
                         <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {humanizeInternalName(formatSectionTitle(sec.label))}
                         </span>
@@ -388,7 +388,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                 className="ios-dropdown-item" 
                 onClick={() => { onClose(); onStartSequence(); }}
               >
-                <Play size={16} fill="var(--accent-primary)" color="var(--accent-primary)" />
+                <Play size={16} fill="var(--accent)" color="var(--accent)" />
                 <span style={{ fontWeight: 600 }}>
                   Empezar sección ({sectionMenu.pendingTaskCount})
                 </span>
@@ -407,7 +407,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
               >
                 {allCompleted ? (
                   <>
-                    <RotateCcw size={16} color="var(--accent-primary)" />
+                    <RotateCcw size={16} color="var(--accent)" />
                     <span>Desmarcar las {taskCount}</span>
                   </>
                 ) : (
@@ -477,7 +477,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                   <ArrowUpDown size={16} />
                   <span>Ordenar tareas</span>
                 </div>
-                <ChevronRight size={15} color="var(--text-tertiary)" />
+                <ChevronRight size={15} color="var(--ink-3)" />
               </button>
             )}
 
@@ -492,7 +492,7 @@ export const SectionContextMenu: React.FC<SectionContextMenuProps> = ({
                   <FolderInput size={16} />
                   <span>Mover tareas a...</span>
                 </div>
-                <ChevronRight size={15} color="var(--text-tertiary)" />
+                <ChevronRight size={15} color="var(--ink-3)" />
               </button>
             )}
 

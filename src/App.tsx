@@ -469,7 +469,7 @@ function App() {
           {navView === 'ANALYTICS' && (
             <Suspense fallback={
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
-                <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid rgba(120,120,128,0.25)', borderTopColor: 'var(--accent-purple, #af52de)', animation: 'spin 0.8s linear infinite' }} />
+                <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid rgba(120,120,128,0.25)', borderTopColor: 'var(--purple)', animation: 'spin 0.8s linear infinite' }} />
               </div>
             }>
               <AnalyticsView onBack={handleBack} onOpenTask={(taskId: string) => { setEditingTaskId(taskId); setDrawerInitialFocus(undefined); setIsDrawerOpen(true); }} />
@@ -609,7 +609,7 @@ function App() {
               )}
               <button
                 onClick={() => setGlobalToast(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex', padding: 4 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', display: 'flex', padding: 4 }}
                 title="Cerrar"
               >
                 <X size={16} />

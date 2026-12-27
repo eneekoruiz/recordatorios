@@ -23,8 +23,8 @@
   width: min(94vw, 540px);
   height: min(88vh, 820px);
   max-height: min(88vh, 820px);
-  background: var(--bg-surface, #f2f2f7);
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.1)) !important;
+  background: var(--surface);
+  border: 1px solid var(--hairline) !important;
   border-radius: 24px !important;
   box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.22), 0 8px 24px -4px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
   z-index: 100001;
@@ -53,8 +53,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 0.5px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
-  background: var(--bg-card, #ffffff);
+  border-bottom: 0.5px solid var(--hairline);
+  background: var(--surface);
   flex-shrink: 0;
 }
 
@@ -70,7 +70,7 @@
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   font-weight: 650;
   margin: 0;
-  color: var(--text-primary);
+  color: var(--ink);
   text-align: center;
 }
 
@@ -78,7 +78,7 @@
 .save-btn {
   background: none;
   border: none;
-  color: var(--accent-primary, #007aff);
+  color: var(--accent);
   font-size: 0.98rem;
   cursor: pointer;
   padding: 6px 8px;
@@ -118,16 +118,16 @@
   gap: 14px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  background: var(--bg-base, #f2f2f7);
+  background: var(--canvas);
 }
 
 /* Inset Grouped Cards (Apple HIG style) */
 .input-group,
 .details-group,
 .section-card {
-  background: var(--bg-card, #ffffff);
+  background: var(--surface);
   border-radius: 14px;
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  border: 1px solid var(--hairline);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   overflow: hidden;
   flex-shrink: 0;
@@ -137,7 +137,7 @@
 .input-group:focus-within,
 .section-card:focus-within,
 .details-group:focus-within {
-  border-color: var(--accent-primary, #007aff);
+  border-color: var(--accent);
 }
 
 /* Title & Notes inputs */
@@ -146,7 +146,7 @@
   width: 100%;
   border: none;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   box-sizing: border-box;
 }
@@ -156,7 +156,7 @@
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.35;
-  border-bottom: 0.5px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  border-bottom: 0.5px solid var(--hairline);
 }
 
 .notes-input {
@@ -174,13 +174,13 @@
 
 .title-input::placeholder, 
 .notes-input::placeholder {
-  color: var(--text-tertiary);
+  color: var(--ink-3);
 }
 
 /* Section titles */
 .section-title {
   font-size: 0.76rem;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   font-weight: 600;
   margin-top: 4px;
   margin-bottom: -6px;
@@ -204,14 +204,14 @@
 .detail-label {
   font-size: 0.92rem;
   font-weight: 550;
-  color: var(--text-primary);
+  color: var(--ink);
   white-space: nowrap;
 }
 
 .detail-select {
-  background: var(--bg-elevated, rgba(120, 120, 128, 0.08));
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
   border-radius: 9px;
   font-family: inherit;
   font-size: 0.88rem;
@@ -228,17 +228,17 @@
 }
 
 .detail-select:focus {
-  border-color: var(--accent-primary, #007aff);
+  border-color: var(--accent);
 }
 
 .detail-select option {
-  background-color: var(--bg-card, #ffffff);
-  color: var(--text-primary);
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 .divider {
   height: 0.5px;
-  background-color: var(--border-subtle, rgba(0, 0, 0, 0.08));
+  background-color: var(--hairline);
 }
 
 /* Frequency row */
@@ -256,9 +256,9 @@
 }
 
 .freq-btn {
-  background: var(--bg-elevated, rgba(120, 120, 128, 0.08));
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
-  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: var(--ink-2);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 0.82rem;
@@ -268,13 +268,13 @@
 }
 
 .freq-btn:hover {
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
+  border-color: var(--accent);
+  color: var(--ink);
 }
 
 .freq-btn.active {
-  background: var(--accent-primary, #007aff);
-  border-color: var(--accent-primary, #007aff);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(0, 122, 255, 0.3);
 }
@@ -289,7 +289,7 @@
 
 .alerts-description {
   font-size: 0.82rem;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   line-height: 1.4;
 }
 
@@ -304,8 +304,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: var(--accent-glow, rgba(0, 122, 255, 0.12));
-  color: var(--accent-primary, #007aff);
+  background-color: var(--accent-soft);
+  color: var(--accent);
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 0.82rem;
@@ -337,7 +337,7 @@
   padding: 13px 16px;
   background: transparent;
   border: none;
-  color: var(--text-primary);
+  color: var(--ink);
   font-weight: 600;
   font-size: 0.92rem;
   cursor: pointer;
@@ -347,13 +347,13 @@
 }
 
 .section-card-header:hover {
-  background-color: var(--bg-hover, rgba(0, 0, 0, 0.02));
+  background-color: var(--hover);
 }
 
 .section-card-content {
   overflow: hidden;
   padding: 8px 16px 16px 16px;
-  border-top: 0.5px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  border-top: 0.5px solid var(--hairline);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -384,7 +384,7 @@
     width: 36px;
     height: 5px;
     border-radius: 3px;
-    background: var(--border-strong, rgba(0, 0, 0, 0.22));
+    background: var(--line-strong);
     margin: 8px auto 2px auto;
     flex-shrink: 0;
   }
@@ -396,20 +396,20 @@
 
 /* Dark mode theme */
 [data-theme="dark"] .drawer {
-  background: var(--bg-base, #1c1c1e);
+  background: var(--canvas);
   border-color: rgba(255, 255, 255, 0.1);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
 [data-theme="dark"] .drawer-header {
-  background: var(--bg-card, #2c2c2e);
+  background: var(--surface);
   border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 
 [data-theme="dark"] .input-group,
 [data-theme="dark"] .details-group,
 [data-theme="dark"] .section-card {
-  background: var(--bg-card, #2c2c2e);
+  background: var(--surface);
   border-color: rgba(255, 255, 255, 0.08);
 }
 
