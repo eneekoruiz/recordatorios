@@ -4358,24 +4358,24 @@ const CORE_CYCLES = [
         document.body
       )}
 
-      <Suspense fallback={null}>
+      <AnimatePresence>
         {selectedPersonForProfile && (
-          <PersonProfileModal
+          <Suspense key="persona" fallback={null}><PersonProfileModal
             personName={selectedPersonForProfile}
             isOpen
             onClose={() => setSelectedPersonForProfile(null)}
             allTasks={allTasksArray}
             onEditTask={onEditTask}
             onAddMemoryWithPerson={() => onOpenNewTask('que_he_hecho')}
-          />
+          /></Suspense>
         )}
         {monthlySummaryModal.open && (
-          <MonthlySummaryModal
+          <Suspense key="mes" fallback={null}><MonthlySummaryModal
             modal={monthlySummaryModal}
             onClose={() => setMonthlySummaryModal(prev => ({ ...prev, open: false }))}
-          />
+          /></Suspense>
         )}
-      </Suspense>
+      </AnimatePresence>
 
       {currentView !== 'TRASH' && (
         <div className="dock">

@@ -67,6 +67,9 @@
 .form-sheet-body, .form-stack { display: flex; flex-direction: column; gap: 22px; }
 .form-sheet-body > *, .form-stack > * { flex: none; }
 
+/* Fijo abajo: la acción que decide. */
+.form-sheet-footer { flex: none; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hairline); background: var(--sheet); }
+
 /* ── Grupos y filas ─────────────────────────────────────────────── */
 .form-group-label { display: flex; align-items: baseline; justify-content: space-between; margin: 0 16px 8px; font-family: var(--font-display); font-size: var(--type-headline); font-weight: 700; letter-spacing: -0.014em; color: var(--ink); }
 .form-group-footer { margin: 8px 16px 0; font-size: var(--type-footnote); line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
@@ -257,3 +260,34 @@ textarea.form-input { field-sizing: content; }
   .form-row { min-height: 48px; }
   .form-chip { height: 34px; font-size: 0.875rem; }
 }
+
+/* ── Aspecto de una lista: icono, nombre, tipo y color ──────────── */
+.name-hero { display: grid; justify-items: center; gap: 18px; padding: 22px 16px 16px; }
+.name-hero-icon { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; transition: background-color 260ms ease; }
+.name-hero input { box-sizing: border-box; width: 100%; height: 52px; min-height: 0; padding: 0 16px; border: 0; border-radius: 14px; background: var(--fill); font-family: var(--font-display); font-size: var(--type-title3); font-weight: 700; letter-spacing: -0.02em; text-align: center; color: var(--ink); outline: none; }
+.name-hero input::placeholder { font-weight: 500; color: var(--ink-3); opacity: 1; }
+.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.type-tile { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 78px; padding: 8px 4px; border: 0; border-radius: 16px; background: var(--fill); font: inherit; font-size: 0.8125rem; font-weight: 550; letter-spacing: -0.005em; color: var(--ink); cursor: pointer; transition: background-color var(--state) ease, scale var(--press) ease; }
+.type-tile > svg { color: var(--ink-2); }
+.type-tile:active { scale: 0.97; }
+.type-tile[aria-checked='true'] { background: color-mix(in srgb, var(--tile) 18%, transparent); box-shadow: inset 0 0 0 2px var(--tile); font-weight: 650; }
+.type-tile[aria-checked='true'] > svg { color: color-mix(in srgb, var(--tile) 82%, var(--ink)); }
+.look-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; gap: 12px 4px; }
+.look-grid.is-icons { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--hairline); }
+.swatch, .icon-choice { position: relative; display: grid; place-items: center; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer; transition: background-color var(--state) ease, scale var(--press) ease; }
+.swatch { width: 36px; height: 36px; background: var(--swatch); }
+.swatch::after, .icon-choice::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+.swatch[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--sheet-card), 0 0 0 5px var(--swatch); }
+.icon-choice { background: var(--fill); color: var(--ink-2); }
+.swatch:active, .icon-choice:active { scale: 0.92; }
+.look-more { display: block; min-height: 44px; margin: 10px auto -8px; padding: 0 14px; border: 0; border-radius: 14px; background: none; font: inherit; font-size: 0.9375rem; font-weight: 550; color: var(--accent); cursor: pointer; }
+:is(.type-tile, .swatch, .icon-choice, .look-more):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.person-mark { align-self: center; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--indigo); font-family: var(--font-display); font-size: 1.875rem; font-weight: 700; color: #ffffff; }
+/* Un desplegable corto dentro de una hoja: «cómo se hace», «más opciones». */
+.context-details { min-width: 0; font-size: var(--type-subhead); color: var(--ink-2); }
+.context-details > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; list-style: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.context-details > summary::-webkit-details-marker { display: none; }
+.context-details > summary svg { transition: transform 200ms var(--ease); }
+.context-details[open] > summary svg { transform: rotate(90deg); }
+.context-details > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.context-details:not([open]) > :not(summary) { display: none !important; }

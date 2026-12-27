@@ -1,9 +1,12 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useDragControls } from 'framer-motion';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useModalFocus } from '../../hooks/useModalFocus';
 import { SheetNavBar } from './SheetNavBar';
+
+/** Los gestos sobre la hoja no llegan a la fila que la abrió (en React suben por el árbol, no por la página). */
+const stop = (e: SyntheticEvent) => e.stopPropagation();
 
 interface FormSheetProps {
   title: string;
@@ -24,6 +27,8 @@ interface FormSheetProps {
   wide?: boolean;
   /** Fijo bajo la barra de título: una búsqueda, unas pestañas. */
   header?: ReactNode;
+  /** Fijo abajo: la acción que decide. */
+  footer?: ReactNode;
   className?: string;
   testId?: string;
 }
@@ -33,7 +38,7 @@ interface FormSheetProps {
  * ordenador. Mismo fondo, misma barra y mismas filas, se edite lo que se edite.
  */
 export function FormSheet({
-  title, onClose, children, onConfirm, confirmLabel, confirmDisabled, confirmTitle, cancelLabel, onCancel, tint, wide, header, className = '', testId,
+  title, onClose, children, onConfirm, confirmLabel, confirmDisabled, confirmTitle, cancelLabel, onCancel, tint, wide, header, footer, className = '', testId,
 }: FormSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
@@ -46,7 +51,7 @@ export function FormSheet({
   }, []);
 
   return createPortal(
-    <motion.div className="sheet-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={onClose}>
+    <motion.div className="sheet-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={(e) => { e.stopPropagation(); onClose(); }} onPointerDown={stop} onTouchStart={stop} onContextMenu={stop}>
       <motion.div
         ref={sheetRef}
         className={`form-sheet${wide ? ' is-wide' : ''} ${className}`.trim()}
@@ -69,6 +74,7 @@ export function FormSheet({
           {header}
         </div>
         <div className="form-sheet-body">{children}</div>
+        {footer && <div className="form-sheet-footer">{footer}</div>}
       </motion.div>
     </motion.div>,
     document.body,

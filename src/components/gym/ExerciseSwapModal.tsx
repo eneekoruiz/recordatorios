@@ -182,7 +182,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
         <p className="form-group-label">Ahora</p>
         <div className="form-group">
           <div className="form-row" style={{ cursor: 'default' }}>
-            <span className="form-row-icon" style={{ background: 'var(--red)' }} aria-hidden="true">
+            <span className="form-row-icon" style={{ color: 'var(--red)' }} aria-hidden="true">
               <Dumbbell size={16} />
             </span>
             <span className="form-row-text">
@@ -259,7 +259,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
             onClick={() => setIsCreatingCustom(true)}
             className="form-row is-action"
           >
-            <span className="form-row-icon" aria-hidden="true"><Plus size={18} /></span>
+            <span className="form-row-icon" aria-hidden="true"><Plus size={20} /></span>
             <span className="form-row-text"><span className="form-row-title">Añadir otro ejercicio</span></span>
           </button>
         </div>

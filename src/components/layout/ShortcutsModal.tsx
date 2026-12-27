@@ -1,10 +1,8 @@
 import { useEffect, type FC } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { SheetNavBar } from '../ui/SheetNavBar';
+import { AnimatePresence } from 'framer-motion';
+import { FormGroup } from '../ui/FormRows';
+import { FormSheet } from '../ui/FormSheet';
 import { modKey } from '../../utils/platform';
-import { useRef as useSheetRef } from "react";
-import { useModalFocus } from "../../hooks/useModalFocus";
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -12,8 +10,6 @@ interface ShortcutsModalProps {
 }
 
 export const ShortcutsModal: FC<ShortcutsModalProps> = ({ isOpen, onClose }) => {
-    const sheetRef = useSheetRef<HTMLDivElement>(null);
-    useModalFocus(sheetRef, isOpen, onClose);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isOpen && e.key === 'Escape') {
@@ -62,46 +58,22 @@ export const ShortcutsModal: FC<ShortcutsModalProps> = ({ isOpen, onClose }) => 
     },
   ];
 
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
+  return (
     <AnimatePresence>
       {isOpen && (
-        <div className="premium-overlay list-config-overlay" style={{ position: 'fixed', inset: 0, zIndex: 100000 }} onClick={onClose}>
-          <motion.div
-            role="dialog"
-            data-testid="shortcuts-modal"
-            aria-modal="true"
-            aria-label="Atajos de teclado"
-            className="shortcuts-sheet form-sheet"
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            onClick={(e) => e.stopPropagation()} ref={sheetRef}
-          >
-            <SheetNavBar title="Atajos de teclado" onConfirm={onClose} confirmLabel="Listo" />
-            <div className="form-sheet-body" tabIndex={0}>
-              {groups.map((group) => (
-                <div key={group.title}>
-                  <p className="form-group-label">{group.title}</p>
-                  <div className="form-group">
-                    {group.items.map((item) => (
-                      <div key={item.label} className="form-row" style={{ cursor: 'default' }}>
-                        <span className="form-row-text"><span className="form-row-title">{item.label}</span></span>
-                        <span className="kbd-group">
-                          {item.keys.map((k) => <kbd key={k} className="kbd">{k}</kbd>)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+        <FormSheet title="Atajos de teclado" onClose={onClose} onConfirm={onClose} confirmLabel="Listo" cancelLabel={null} testId="shortcuts-modal">
+          {groups.map((group) => (
+            <FormGroup key={group.title} title={group.title}>
+              {group.items.map((item) => (
+                <div key={item.label} className="form-row">
+                  <span className="form-row-text">{item.label}</span>
+                  <span className="kbd-group">{item.keys.map((k) => <kbd key={k} className="kbd">{k}</kbd>)}</span>
                 </div>
               ))}
-            </div>
-          </motion.div>
-        </div>
+            </FormGroup>
+          ))}
+        </FormSheet>
       )}
-    </AnimatePresence>,
-    document.body
+    </AnimatePresence>
   );
 };

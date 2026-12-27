@@ -63,7 +63,6 @@ body,
 
 /* Scrollable containers, lists, cards, and touch targets must strictly allow only vertical panning */
 .sidebar-container,
-.list-config-modal,
 .auth-stage,
 .auth-card {
   touch-action: pan-y !important;
@@ -359,8 +358,7 @@ button:disabled {
 }
 
 .premium-overlay,
-.prompt-overlay,
-.list-config-overlay {
+.prompt-overlay {
   position: fixed;
   inset: 0;
   z-index: 100000;
@@ -375,13 +373,7 @@ button:disabled {
   box-sizing: border-box;
 }
 
-.premium-sheet,
-.list-config-modal,
-.cycle-config-modal,
-.shortcuts-sheet,
-.person-profile-sheet,
-.monthly-summary-sheet,
-.security-sheet {
+.premium-sheet {
   position: relative;
   width: min(100%, 460px);
   max-height: min(90dvh, 740px);
@@ -401,15 +393,7 @@ button:disabled {
 }
 
 [data-theme="dark"] .premium-sheet,
-[data-theme="dark"] .list-config-modal,
-[data-theme="dark"] .cycle-config-modal,
-[data-theme="dark"] .shortcuts-sheet,
-[data-theme="dark"] .person-profile-sheet,
-[data-theme="dark"] .monthly-summary-sheet,
-[data-theme="dark"] .security-sheet,
-.dark .premium-sheet,
-.dark .list-config-modal,
-.dark .cycle-config-modal {
+.dark .premium-sheet {
   border-color: rgba(255, 255, 255, 0.12) !important;
   /* background: #1c1c1e !important; */
   box-shadow: 0 32px 80px -16px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
@@ -517,7 +501,7 @@ button:disabled {
   .premium-sheet-actions { margin-top: 22px; }
 }
 
-[data-theme="dark"] .premium-sheet, [data-theme="dark"] .list-config-modal {
+[data-theme="dark"] .premium-sheet {
   border-color: rgba(255,255,255,.1) !important;
   /* background: #1c1c1e !important; */
   box-shadow: 0 34px 100px rgba(0,0,0,.54), inset 0 1px 0 rgba(255,255,255,.08) !important;
@@ -629,49 +613,6 @@ html, body {
 /* ========================================================
    ListConfigModal (Apple HIG Sovereign Architecture)
 ======================================================== */
-.list-config-modal {
-  width: min(92%, 460px) !important;
-  max-height: 88vh;
-  overflow-y: auto;
-  color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none !important;
-}
-
-.list-config-overlay {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 16px;
-  box-sizing: border-box;
-}
-
-@media (max-width: 768px) {
-  .list-config-overlay {
-    align-items: flex-end !important;
-    padding: 0 !important;
-  }
-  .list-config-modal {
-    width: 100% !important;
-    max-width: none !important;
-    max-height: min(88dvh, 760px) !important;
-    margin: 0 !important;
-    padding: 24px 20px calc(20px + env(safe-area-inset-bottom)) !important;
-    border-width: 1px 0 0 !important;
-    border-radius: 24px 24px 0 0 !important;
-  }
-  .list-config-modal::before {
-    content: "";
-    position: absolute;
-    top: 9px;
-    left: 50%;
-    width: 38px;
-    transform: translateX(-50%);
-  }
-}
 
 @keyframes spin-anim {
   from { transform: rotate(0deg); }

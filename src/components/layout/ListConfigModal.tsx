@@ -1,25 +1,22 @@
-import { useRef, useState } from 'react';
-import type React from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  BookOpen, Calendar, Check, CheckSquare, CreditCard, Dumbbell, Film, Folder, ShoppingCart, Sparkles, Target,
-} from 'lucide-react';
-import { useAppStore } from '../../store/useAppStore';
-import { LIST_AVAILABLE_COLORS, isReservedFrequencyColor } from '../../constants/colors';
+import { useState, type CSSProperties } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { BookOpen, Calendar, CheckSquare, CreditCard, Dumbbell, Film, Folder, ShoppingCart, Sparkles, Target } from 'lucide-react';
+import { LIST_AVAILABLE_COLORS as COLORS, isReservedFrequencyColor } from '../../constants/colors';
 import { LIST_ICON_MAP as ICONS, getListIcon, getSuggestedListIconAndColor } from '../../constants/icons';
-import { ensureCaducidadesSections, getListType, LIST_TYPE_CONFIG } from '../../utils/specialLists';
-import type { CustomList, ListType, SmartFilter } from '../../models/Task';
 import { createListFromTemplate } from '../../data/listTemplates';
-import { useModalFocus } from '../../hooks/useModalFocus';
-import { focusOnMount } from '../../utils/focusOnMount';
+import type { CustomList, ListType, SmartFilter } from '../../models/Task';
+import { HapticService } from '../../services/HapticService';
+import { useAppStore } from '../../store/useAppStore';
+import { ensureCaducidadesSections, getListType, LIST_TYPE_CONFIG } from '../../utils/specialLists';
 import { showUndoToast } from '../../utils/undoToast';
-import { AppleSegmentedControl } from '../ui/AppleSegmentedControl';
-import { SheetNavBar } from '../ui/SheetNavBar';
-import { SwitchRow } from '../ui/FormRows';
 import { ListOptions } from '../lists/ListOptions';
 import { SmartFilterEditor } from '../lists/SmartFilterEditor';
 import { TemplateGrid } from '../lists/TemplateGrid';
+import { AppearanceFields, COLOR_PREVIEW, NameHero } from '../ui/AppearanceFields';
+import { AppleSegmentedControl } from '../ui/AppleSegmentedControl';
+import { notify } from '../ui/confirmDialog';
+import { FormGroup, SwitchRow } from '../ui/FormRows';
+import { FormSheet } from '../ui/FormSheet';
 
 interface ListConfigModalProps {
   isOpen: boolean;
@@ -30,11 +27,6 @@ interface ListConfigModalProps {
   /** Se llama con la lista recién creada, para abrirla. */
   onCreated?: (listId: string) => void;
 }
-
-const COLORS = LIST_AVAILABLE_COLORS;
-// Una fila completa de muestras (7 columnas) antes de «Ver más»: sin muestras huérfanas.
-const COLOR_PREVIEW_COUNT = 7;
-const ICON_PREVIEW_COUNT = 12;
 
 type Mode = 'list' | 'smart' | 'templates';
 
@@ -90,68 +82,32 @@ const pickOptions = (list?: CustomList | null): Partial<CustomList> => ({
   weeklyGoalDays: list?.weeklyGoalDays,
 });
 
-export function ListConfigModal({ isOpen, onClose, listId, parentId, defaultIsFolder, onCreated }: ListConfigModalProps) {
-  const sheetRef = useRef<HTMLDivElement>(null);
-  useModalFocus(sheetRef, isOpen, onClose);
-  const lists = useAppStore(state => state.lists);
-  const addList = useAppStore(state => state.addList);
-  const updateList = useAppStore(state => state.updateList);
-  const removeList = useAppStore(state => state.removeList);
-  const addListSection = useAppStore(state => state.addListSection);
-  const listSections = useAppStore(state => state.listSections);
+/** Crear una lista o cambiarla: qué es, cómo se ve y las opciones de su tipo. */
+export function ListConfigModal({ isOpen, ...props }: ListConfigModalProps) {
+  return <AnimatePresence>{isOpen && <ListForm key={props.listId ?? (props.defaultIsFolder ? 'folder' : 'new')} {...props} />}</AnimatePresence>;
+}
 
-  const existingList = listId ? lists.find(l => l.id === listId) : null;
+function ListForm({ onClose, listId, parentId, defaultIsFolder, onCreated }: Omit<ListConfigModalProps, 'isOpen'>) {
+  const lists = useAppStore((state) => state.lists);
+  const existing = listId ? lists.find((l) => l.id === listId) : undefined;
 
-  const [mode, setMode] = useState<Mode>('list');
-  const [name, setName] = useState('');
-  const [color, setColor] = useState<string>(COLORS[0]);
-  const [icon, setIcon] = useState('list');
-  const [isFolder, setIsFolder] = useState(defaultIsFolder || false);
-  const [listType, setListType] = useState<ListType>('simple');
-  const [options, setOptions] = useState<Partial<CustomList>>(pickOptions());
-  const [filter, setFilter] = useState<SmartFilter>({});
-  const [showAllColors, setShowAllColors] = useState(false);
-  const [showAllIcons, setShowAllIcons] = useState(false);
+  const [mode, setMode] = useState<Mode>(existing?.smartFilter ? 'smart' : 'list');
+  const [name, setName] = useState(existing?.name ?? '');
+  // Cada lista nueva estrena el siguiente color de los que se ven.
+  const [color, setColor] = useState<string>(existing ? (existing.color && !isReservedFrequencyColor(existing.color) ? existing.color : COLORS[0]) : COLORS[lists.length % COLOR_PREVIEW]);
+  const [icon, setIcon] = useState(existing?.icon || (existing?.isFolder || defaultIsFolder ? 'folder' : 'list'));
+  const [isFolder, setIsFolder] = useState(existing ? Boolean(existing.isFolder) : Boolean(defaultIsFolder));
+  const [listType, setListType] = useState<ListType>(existing ? getListType(existing, existing.id) : 'simple');
+  const [options, setOptions] = useState<Partial<CustomList>>(() => pickOptions(existing));
+  const [filter, setFilter] = useState<SmartFilter>(existing?.smartFilter ?? {});
+  const smart = mode === 'smart';
 
-  // El formulario se rellena al abrirse (o al cambiar de lista), durante el render.
-  // Antes era un efecto que dependía del objeto de la lista y reiniciaba lo escrito
-  // si llegaba una sincronización con el modal abierto.
-  const formKey = isOpen ? `${listId || ''}|${defaultIsFolder ? 'folder' : 'list'}` : null;
-  const [loadedFormKey, setLoadedFormKey] = useState<string | null>(null);
-  if (formKey !== loadedFormKey) {
-    setLoadedFormKey(formKey);
-    if (formKey !== null) {
-      const initialColor = existingList
-        ? (isReservedFrequencyColor(existingList.color) ? COLORS[0] : existingList.color || COLORS[0])
-        // Cada lista nueva estrena el siguiente color de la paleta visible.
-        : COLORS[lists.length % COLOR_PREVIEW_COUNT];
-      const initialIcon = existingList?.icon || (existingList?.isFolder || defaultIsFolder ? 'folder' : 'list');
-      setMode(existingList?.smartFilter ? 'smart' : 'list');
-      setName(existingList?.name ?? '');
-      setColor(initialColor);
-      setIcon(initialIcon);
-      setIsFolder(existingList ? Boolean(existingList.isFolder) : Boolean(defaultIsFolder));
-      setListType(existingList ? getListType(existingList, existingList.id) : 'simple');
-      setOptions(pickOptions(existingList));
-      setFilter(existingList?.smartFilter ?? {});
-      setShowAllColors(!COLORS.slice(0, COLOR_PREVIEW_COUNT).some((c) => c.toLowerCase() === initialColor.toLowerCase()));
-      setShowAllIcons(!Object.keys(ICONS).slice(0, ICON_PREVIEW_COUNT).includes(initialIcon));
-    }
-  }
-
-  if (!isOpen) return null;
-
-  const isSmart = mode === 'smart';
-
-  const handleNameChange = (val: string) => {
-    setName(val);
-    if (existingList || isFolder || isSmart) return;
-    const suggested = getSuggestedListIconAndColor(val);
-    if (suggested) {
-      setIcon(suggested.icon);
-      setColor(suggested.color);
-    }
-    const guessed = guessType(val);
+  const rename = (value: string) => {
+    setName(value);
+    if (existing || isFolder || smart) return;
+    const suggested = getSuggestedListIconAndColor(value);
+    if (suggested) { setIcon(suggested.icon); setColor(suggested.color); }
+    const guessed = guessType(value);
     if (guessed) setListType(guessed);
   };
 
@@ -161,226 +117,105 @@ export function ListConfigModal({ isOpen, onClose, listId, parentId, defaultIsFo
     if (next === 'list' && icon === 'zap') setIcon('list');
   };
 
-  const canSave = Boolean(name.trim()) && (!isSmart || Object.values(filter).some(Boolean));
-
-  const handleSave = () => {
+  const canSave = Boolean(name.trim()) && (!smart || Object.values(filter).some(Boolean));
+  const save = () => {
     if (!canSave) return;
+    const { updateList, addList, listSections, addListSection } = useAppStore.getState();
     const cleanName = name.trim();
-    const isPlain = !isFolder && !isSmart;
-    const type = isPlain ? listType : undefined;
+    const plain = !isFolder && !smart;
+    const type = plain ? listType : undefined;
     const data: Omit<CustomList, 'id'> = {
       name: cleanName,
       color,
       icon: isFolder && icon === 'list' ? 'folder' : icon,
-      isFolder: isSmart ? false : isFolder,
+      isFolder: smart ? false : isFolder,
       listType: type,
       specialType: type === 'caducidades' || type === 'que_he_hecho' ? type : undefined,
-      smartFilter: isSmart ? filter : undefined,
-      ...(isPlain ? { ...options, breakSeconds: options.guidedBreaks ? options.breakSeconds : undefined } : {}),
+      smartFilter: smart ? filter : undefined,
+      ...(plain ? { ...options, breakSeconds: options.guidedBreaks ? options.breakSeconds : undefined } : {}),
     };
     const kind = isFolder ? 'Carpeta' : 'Lista';
-    let id = existingList?.id;
-    if (id) {
-      updateList(id, data);
-      window.dispatchEvent(new CustomEvent('show-toast', { detail: `${kind} «${cleanName}» actualizada` }));
-    } else {
-      id = `${cleanName.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
+    const id = existing?.id ?? `${cleanName.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
+    if (existing) updateList(id, data);
+    else {
       addList({ id, parentId, showCompleted: false, ...data });
-      window.dispatchEvent(new CustomEvent('show-toast', { detail: `${kind} «${cleanName}» creada` }));
       if (!isFolder) onCreated?.(id);
     }
+    notify(`${kind} «${cleanName}» ${existing ? 'actualizada' : 'creada'}`);
     if (type === 'caducidades') ensureCaducidadesSections(id, listSections, addListSection);
     onClose();
   };
 
-  const title = existingList
-    ? (existingList.isFolder ? 'Editar carpeta' : 'Editar lista')
-    : (isFolder ? 'Nueva carpeta' : (parentId ? 'Nueva lista anidada' : 'Nueva lista'));
-  const HeroIcon = getListIcon(icon);
-  const visibleIcons = showAllIcons ? Object.keys(ICONS) : Object.keys(ICONS).slice(0, ICON_PREVIEW_COUNT);
+  const title = existing
+    ? (existing.isFolder ? 'Editar carpeta' : 'Editar lista')
+    : isFolder ? 'Nueva carpeta' : parentId ? 'Nueva lista anidada' : 'Nueva lista';
 
-  return createPortal(
-    <AnimatePresence>
-      <div className="prompt-overlay list-config-overlay" onClick={onClose} style={{ zIndex: 100000, position: 'fixed', inset: 0 }}>
-        <motion.div
-          className="list-config-modal form-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          initial={{ opacity: 0, scale: 0.96, y: 24 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 24 }}
-          transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-          onClick={e => e.stopPropagation()}
-          onKeyDown={e => { if (e.key === 'Escape') onClose(); }}
-          style={{ ['--hero-color' as string]: color } as React.CSSProperties} ref={sheetRef}
-        >
-          <SheetNavBar
-            title={title}
-            onCancel={onClose}
-            onConfirm={mode === 'templates' ? undefined : handleSave}
-            confirmLabel={existingList ? 'Guardar' : 'Crear'}
-            confirmDisabled={!canSave}
-          />
+  return (
+    <FormSheet title={title} onClose={onClose} onConfirm={mode === 'templates' ? undefined : save} confirmLabel={existing ? 'Guardar' : 'Crear'} confirmDisabled={!canSave} tint={color}>
+      {!existing && !isFolder && !parentId && (
+        <AppleSegmentedControl<Mode>
+          fullWidth ariaLabel="Qué quieres crear" value={mode} onChange={chooseMode}
+          options={[{ value: 'list', label: 'Lista' }, { value: 'smart', label: 'Inteligente' }, { value: 'templates', label: 'Plantillas' }]}
+        />
+      )}
 
-          <div className="form-sheet-body">
-            {!existingList && !isFolder && !parentId && (
-              <AppleSegmentedControl<Mode>
-                fullWidth ariaLabel="Qué quieres crear" value={mode} onChange={chooseMode}
-                options={[{ value: 'list', label: 'Lista' }, { value: 'smart', label: 'Inteligente' }, { value: 'templates', label: 'Plantillas' }]}
-              />
-            )}
-
-            {mode === 'templates' ? (
-              <TemplateGrid
-                owned={lists.filter(l => !l.deleted_at).map(l => l.id)}
-                onPick={(template) => {
-                  const id = createListFromTemplate(template);
-                  onClose();
-                  onCreated?.(id);
-                  showUndoToast(`Lista «${template.name}» creada`, () => { removeList(id); });
-                }}
-              />
-            ) : (<>
-            {/* Icono + nombre */}
-            <div className="form-group form-hero">
-              <div className="form-hero-icon" style={{ background: color, ['--hero-color' as string]: `${color}88` } as React.CSSProperties}>
-                <HeroIcon size={34} color="white" />
-              </div>
-              <input
-                type="text"
-                className="form-name-input"
-                value={name}
-                onChange={e => handleNameChange(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && canSave && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleSave();
-                  }
-                }}
-                placeholder={isFolder ? 'Nombre de la carpeta' : 'Nombre de la lista'}
-                aria-label={isFolder ? 'Nombre de la carpeta' : 'Nombre de la lista'}
-                ref={focusOnMount}
-              />
-            </div>
-
-            {isSmart && <SmartFilterEditor filter={filter} onChange={setFilter} />}
-
-            {/* Tipo de lista */}
-            {!isFolder && !isSmart && (
-              <div>
-                <p className="form-group-label">Tipo</p>
-                <div className="form-group is-padded">
-                  <div className="type-grid" role="radiogroup" aria-label="Tipo de lista">
-                    {TYPE_KEYS.map(typeKey => {
-                      const item = LIST_TYPE_CONFIG[typeKey];
-                      const isSelected = listType === typeKey;
-                      const TypeIcon = TYPE_ICON[typeKey];
-                      return (
-                        <button
-                          key={typeKey}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          data-testid={TYPE_TEST_ID[typeKey] ?? `template-${typeKey}-btn`}
-                          className={`type-tile${isSelected ? ' is-selected' : ''}`}
-                          style={{ ['--tile-color' as string]: item.color } as React.CSSProperties}
-                          onClick={() => {
-                            setListType(typeKey);
-                            if (typeKey === 'shopping' && !existingList) setOptions(o => ({ ...o, groupBy: 'aisles', isFinancial: true }));
-                            if (!existingList) setIcon(TYPE_LIST_ICON[typeKey]);
-                          }}
-                        >
-                          <TypeIcon size={19} strokeWidth={2.2} />
-                          <span>{item.badgeLabel}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <p className="form-group-footer">{TYPE_HINT[listType]}</p>
-              </div>
-            )}
-
-            {!isFolder && !isSmart && (
-              <ListOptions type={listType} draft={options} onChange={(patch) => setOptions(o => ({ ...o, ...patch }))} />
-            )}
-
-            {/* Color */}
-            <div>
-              <p className="form-group-label">Color</p>
-              <div className="form-group is-padded">
-                <div className="swatch-grid color-grid">
-                  {(showAllColors ? COLORS : COLORS.slice(0, COLOR_PREVIEW_COUNT)).map(c => {
-                    const isSelected = color === c;
+      {mode === 'templates' ? (
+        <TemplateGrid
+          owned={lists.filter((l) => !l.deleted_at).map((l) => l.id)}
+          onPick={(template) => {
+            const id = createListFromTemplate(template);
+            onClose();
+            onCreated?.(id);
+            showUndoToast(`Lista «${template.name}» creada`, () => { useAppStore.getState().removeList(id); });
+          }}
+        />
+      ) : (
+        <>
+          <NameHero icon={getListIcon(icon)} color={color} value={name} onChange={rename} onEnter={save} label={isFolder ? 'Nombre de la carpeta' : 'Nombre de la lista'} />
+          {smart && <SmartFilterEditor filter={filter} onChange={setFilter} />}
+          {!isFolder && !smart && (
+            <>
+              <FormGroup title="Para qué es" className="is-padded" note={TYPE_HINT[listType]}>
+                <div className="type-grid" role="radiogroup" aria-label="Tipo de lista">
+                  {TYPE_KEYS.map((key) => {
+                    const Icon = TYPE_ICON[key];
                     return (
                       <button
-                        key={c}
-                        type="button"
-                        className={`swatch${isSelected ? ' is-selected' : ''}`}
-                        style={{ background: c, ['--swatch' as string]: c } as React.CSSProperties}
-                        onClick={() => setColor(c)}
-                        aria-label={`Color ${c}`}
-                        aria-pressed={isSelected}
+                        key={key} type="button" role="radio" aria-checked={listType === key} data-testid={TYPE_TEST_ID[key] ?? `template-${key}-btn`}
+                        className="type-tile" style={{ ['--tile' as string]: LIST_TYPE_CONFIG[key].color } as CSSProperties}
+                        onClick={() => {
+                          HapticService.selection();
+                          setListType(key);
+                          if (existing) return;
+                          setIcon(TYPE_LIST_ICON[key]);
+                          if (key === 'shopping') setOptions((o) => ({ ...o, groupBy: 'aisles', isFinancial: true }));
+                        }}
                       >
-                        {isSelected && <Check size={16} color="white" strokeWidth={3} />}
+                        <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                        <span>{LIST_TYPE_CONFIG[key].badgeLabel}</span>
                       </button>
                     );
                   })}
                 </div>
-                <button type="button" className="form-more-btn" onClick={() => setShowAllColors(!showAllColors)}>
-                  {showAllColors ? 'Menos colores' : 'Más colores'}
-                </button>
-              </div>
-              </div>
-
-            {/* Icono */}
-            <div>
-              <p className="form-group-label">Icono</p>
-              <div className="form-group is-padded">
-                <div className="swatch-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(42px, 1fr))' }}>
-                  {visibleIcons.map(k => {
-                    const IconComp = ICONS[k];
-                    const isActive = icon === k;
-                    return (
-                      <button
-                        key={k}
-                        type="button"
-                        className={`icon-choice${isActive ? ' is-selected' : ''}`}
-                        onClick={() => setIcon(k)}
-                        aria-label={`Icono ${k}`}
-                        aria-pressed={isActive}
-                      >
-                        <IconComp size={20} />
-                      </button>
-                    );
-                  })}
-                </div>
-                <button type="button" className="form-more-btn" onClick={() => setShowAllIcons(!showAllIcons)}>
-                  {showAllIcons ? 'Menos iconos' : 'Más iconos'}
-                </button>
-              </div>
-              </div>
-
-            {!isSmart && (
-              <div className="form-group">
-                <SwitchRow
-                  title="Es una carpeta" sub="Agrupa listas en lugar de recordatorios" icon={<Folder size={16} />}
-                  checked={isFolder}
-                  onChange={(next) => {
-                    setIsFolder(next);
-                    if (next && icon === 'list') setIcon('folder');
-                    if (!next && (icon === 'folder' || icon === 'folder-open')) setIcon('list');
-                  }}
-                />
-              </div>
-            )}
-            </>)}
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>,
-    document.body
+              </FormGroup>
+              <ListOptions type={listType} draft={options} onChange={(patch) => setOptions((o) => ({ ...o, ...patch }))} />
+            </>
+          )}
+          <AppearanceFields colors={COLORS} color={color} onColor={setColor} icons={ICONS} icon={icon} onIcon={setIcon} />
+          {!smart && (
+            <FormGroup>
+              <SwitchRow
+                title="Es una carpeta" sub="Agrupa listas en lugar de recordatorios" icon={<Folder size={20} />} checked={isFolder}
+                onChange={(next) => {
+                  setIsFolder(next);
+                  if (next && icon === 'list') setIcon('folder');
+                  if (!next && (icon === 'folder' || icon === 'folder-open')) setIcon('list');
+                }}
+              />
+            </FormGroup>
+          )}
+        </>
+      )}
+    </FormSheet>
   );
 }

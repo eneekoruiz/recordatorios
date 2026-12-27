@@ -39,7 +39,7 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
     <FormSheet title={stageBadge} testId="emergency-motivation-modal" onClose={onDismiss} cancelLabel="Cerrar">
       <div className="form-group is-padded" data-emergency-stage={evaluation.stage}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-          <span className="form-row-icon" style={{ background: tint }} aria-hidden="true">
+          <span className="form-row-icon" style={{ color: tint }} aria-hidden="true">
             {isCriticalStage ? <Flame size={16} /> : <AlertTriangle size={16} />}
           </span>
           <div style={{ minWidth: 0 }}>
@@ -64,12 +64,12 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
 
       <div className="form-group">
         <button type="button" data-testid="activate-emergency-plan-btn" onClick={onActivateEmergency} className="form-row is-action" style={{ color: tint }}>
-          <span className="form-row-icon" aria-hidden="true" style={{ color: tint }}><ShieldCheck size={18} /></span>
+          <span className="form-row-icon" aria-hidden="true" style={{ color: tint }}><ShieldCheck size={20} /></span>
           <span className="form-row-text"><span className="form-row-title">Activar plan de emergencia</span></span>
         </button>
         {firstSuggested && (
           <button type="button" onClick={() => onStartQuickTask(firstSuggested.id)} className="form-row is-action">
-            <span className="form-row-icon" aria-hidden="true"><Play size={16} /></span>
+            <span className="form-row-icon" aria-hidden="true"><Play size={20} /></span>
             <span className="form-row-text">
               <span className="form-row-title">Hacer una ahora</span>
               <span className="form-row-sub">{firstSuggested.title}</span>
@@ -78,7 +78,7 @@ export const EmergencyMotivationModal: React.FC<EmergencyMotivationModalProps> =
         )}
         {onSkipUntracked && (
           <button type="button" data-testid="skip-untracked-emergency-btn" onClick={onSkipUntracked} className="form-row is-action">
-            <span className="form-row-icon" aria-hidden="true"><NotebookPen size={16} /></span>
+            <span className="form-row-icon" aria-hidden="true"><NotebookPen size={20} /></span>
             <span className="form-row-text">
               <span className="form-row-title">Omitir: lo he hecho, pero no lo apunté</span>
               <span className="form-row-sub">Deja de contar los días anteriores y no vuelve a avisar este mes</span>

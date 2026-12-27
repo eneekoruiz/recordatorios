@@ -2,7 +2,7 @@ import { CalendarDays, Flag, ListFilter, SignalHigh } from 'lucide-react';
 import type { SmartFilter } from '../../models/Task';
 import { useAppStore } from '../../store/useAppStore';
 import { collectTags, matchesSmartFilter } from '../../utils/listOptions';
-import { SelectRow, SwitchRow } from '../ui/FormRows';
+import { Chips, FormGroup, SelectRow, SwitchRow } from '../ui/FormRows';
 
 const DATES = [
   { value: '', label: 'Da igual' }, { value: 'overdue', label: 'Vencidos' }, { value: 'today', label: 'Hoy' },
@@ -26,53 +26,32 @@ export function SmartFilterEditor({ filter, onChange }: { filter: SmartFilter; o
 
   return (
     <>
-      <div>
-        <p className="form-group-label">Reunir los recordatorios con…</p>
-        <div className="form-group">
-          <SelectRow title="Fecha" icon={<CalendarDays size={16} />} iconColor="#E63946" value={filter.date ?? ''} options={DATES} onChange={(v) => set({ date: v || undefined })} />
-          <SelectRow title="Prioridad" icon={<SignalHigh size={16} />} iconColor="#F59E0B" value={filter.priority ?? ''} options={PRIORITIES} onChange={(v) => set({ priority: v || undefined })} />
-          <SwitchRow title="Con marca" icon={<Flag size={16} />} iconColor="#F4A261" checked={Boolean(filter.flagged)} onChange={(on) => set({ flagged: on || undefined })} />
-        </div>
-      </div>
+      <FormGroup title="Reunir los recordatorios con…">
+        <SelectRow title="Fecha" icon={<CalendarDays size={20} />} iconColor="#E63946" value={filter.date ?? ''} options={DATES} onChange={(v) => set({ date: v || undefined })} />
+        <SelectRow title="Prioridad" icon={<SignalHigh size={20} />} iconColor="#F59E0B" value={filter.priority ?? ''} options={PRIORITIES} onChange={(v) => set({ priority: v || undefined })} />
+        <SwitchRow title="Con marca" icon={<Flag size={20} />} iconColor="#F4A261" checked={Boolean(filter.flagged)} onChange={(on) => set({ flagged: on || undefined })} />
+      </FormGroup>
 
-      <div>
-        <p className="form-group-label">Etiquetas</p>
-        <div className="form-group is-padded">
-          {tags.length ? (
-            <div className="chip-wrap">
-              {tags.map(({ tag }) => (
-                <button key={tag} type="button" className="tag-chip" aria-pressed={Boolean(filter.tags?.includes(tag))} onClick={() => set({ tags: toggle(filter.tags, tag) })}>
-                  #{tag}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="form-empty">Todavía no usas etiquetas. Escribe «#casa» al añadir un recordatorio y saldrá aquí.</p>
-          )}
-        </div>
-      </div>
+      <FormGroup title="Etiquetas" className="is-padded">
+        {tags.length
+          ? <Chips label="Etiquetas" options={tags.map(({ tag }) => ({ value: tag, label: `#${tag}` }))} selected={filter.tags ?? []} onToggle={(tag) => set({ tags: toggle(filter.tags, tag) })} />
+          : <p className="form-empty">Todavía no usas etiquetas. Escribe «#casa» al añadir un recordatorio y saldrá aquí.</p>}
+      </FormGroup>
 
-      <div>
-        <p className="form-group-label">De estas listas</p>
-        <div className="form-group is-padded">
-          <div className="chip-wrap">
-            {[{ id: 'inbox', name: 'Bandeja de entrada' }, ...lists.filter((l) => !l.isFolder && !l.smartFilter && !l.deleted_at)].map((l) => (
-              <button key={l.id} type="button" className="tag-chip" aria-pressed={Boolean(filter.listIds?.includes(l.id))} onClick={() => set({ listIds: toggle(filter.listIds, l.id) })}>
-                {l.name}
-              </button>
-            ))}
-          </div>
-        </div>
-        <p className="form-group-footer">Sin elegir ninguna, mira en todas.</p>
-      </div>
+      <FormGroup title="De estas listas" className="is-padded" note="Sin elegir ninguna, mira en todas.">
+        <Chips
+          label="Listas" selected={filter.listIds ?? []} onToggle={(id) => set({ listIds: toggle(filter.listIds, id) })}
+          options={[{ value: 'inbox', label: 'Bandeja de entrada' }, ...lists.filter((l) => !l.isFolder && !l.smartFilter && !l.deleted_at).map((l) => ({ value: l.id, label: l.name }))]}
+        />
+      </FormGroup>
 
       {conditions > 1 && (
-        <div className="form-group">
+        <FormGroup>
           <SwitchRow
-            title="Basta con que cumpla una" sub="Apagado, tiene que cumplirlas todas" icon={<ListFilter size={16} />} iconColor="#6366F1"
+            title="Basta con que cumpla una" sub="Apagado, tiene que cumplirlas todas" icon={<ListFilter size={20} />} iconColor="#6366F1"
             checked={filter.match === 'any'} onChange={(on) => set({ match: on ? 'any' : undefined })}
           />
-        </div>
+        </FormGroup>
       )}
       <p className="form-result" role="status">
         {!conditions ? 'Elige al menos una condición.' : found === 1 ? 'Ahora mismo reúne 1 recordatorio.' : `Ahora mismo reúne ${found} recordatorios.`}

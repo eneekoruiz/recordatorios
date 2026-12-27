@@ -4,7 +4,6 @@
    y color solo donde significa algo (la acción principal).
 ════════════════════════════════════════════════════════════════════════════ */
 .gym-other,
-.gym-rd-sheet,
 .gym-day-preview {
   --gym-label-1: var(--ink);
   --gym-label-2: var(--ink-2);
@@ -13,26 +12,6 @@
   --gym-fill: var(--fill);
   --gym-tint: var(--accent);
   --gym-group-bg: #f2f2f7;
-}
-:where([data-theme="dark"], html.dark) :is(.gym-other, .gym-rd-sheet, .gym-day-preview) {
-  --gym-label-1: #f2f2f7;
-  --gym-label-2: #aeaeb2;
-  --gym-label-3: #98989e;
-  --gym-hair: rgba(235, 235, 245, 0.16);
-  --gym-fill: rgba(118, 118, 128, 0.24);
-  --gym-tint: #0a84ff;
-  --gym-group-bg: #1c1c1e;
-}
-@media (prefers-color-scheme: dark) {
-  :where(:root:not([data-theme="light"])) :is(.gym-other, .gym-rd-sheet, .gym-day-preview) {
-    --gym-label-1: #f2f2f7;
-    --gym-label-2: #aeaeb2;
-    --gym-label-3: #98989e;
-    --gym-hair: rgba(235, 235, 245, 0.16);
-    --gym-fill: rgba(118, 118, 128, 0.24);
-    --gym-tint: #0a84ff;
-    --gym-group-bg: #1c1c1e;
-  }
 }
 
 /* ── «Otras rutinas» al pie de la lista ── */
@@ -170,7 +149,6 @@
 .gym-day-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0 2px; }
 .gym-day-preview-title { font-size: var(--type-subhead); font-weight: 600; color: var(--gym-label-1); }
 .gym-day-preview-meta { font-size: var(--type-footnote); color: var(--gym-label-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gym-rd-body { gap: 16px; }
 .gym-rd-hero { padding: 2px 4px 4px; }
 .gym-rd-title {
   margin: 0;
@@ -252,14 +230,6 @@
 }
 /* Los números de los ejercicios se alinean con el círculo del día. */
 .gym-rd-day .gym-ex-index { width: 28px; }
-
-/* Acción principal fija abajo: siempre a mano aunque la rutina sea larga. */
-.gym-rd-footer {
-  flex-shrink: 0;
-  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--form-bg, #f2f2f7);
-  border-top: 0.5px solid var(--gym-hair);
-}
 .gym-rd-activate {
   display: block;
   width: 100%;
@@ -276,10 +246,6 @@
 }
 .gym-rd-activate:active { opacity: 0.85; transform: scale(0.99); }
 .gym-rd-activate:focus-visible { outline: 2px solid var(--gym-tint); outline-offset: 3px; }
-
-@media (max-width: 768px) {
-  .gym-rd-sheet { max-height: min(92dvh, 820px) !important; }
-}
 @media (prefers-reduced-motion: reduce) {
   .gym-rd-day-chevron, .gym-other-row, .gym-ex-row.is-button, .gym-rd-activate { transition: none; }
 }

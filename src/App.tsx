@@ -35,6 +35,7 @@ import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 
 
 import { fromHelen, insideHelen } from './utils/embed';
+import { AnimatePresence } from 'framer-motion';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
 // Piezas pesadas o de uso ocasional: se descargan bajo demanda con recuperación de chunks.
@@ -509,11 +510,9 @@ function App() {
         onOpenTask={(taskId) => { handleSelectView('smart_today'); setEditingTaskId(taskId); setIsDrawerOpen(true); }}
         onStartTask={(taskId) => setZenModeTaskId(taskId)}
       />
-      {securityOpen && (
-        <Suspense fallback={null}>
-          <SecuritySheet onClose={() => setSecurityOpen(false)} />
-        </Suspense>
-      )}
+      <AnimatePresence>
+        {securityOpen && <Suspense key="seguridad" fallback={null}><SecuritySheet onClose={() => setSecurityOpen(false)} /></Suspense>}
+      </AnimatePresence>
       <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
       {isIntegrationsOpen && (
         <Suspense fallback={

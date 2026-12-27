@@ -2,7 +2,7 @@ import { Bell, CalendarCheck, Clock, Coffee, Columns3, Dumbbell, Euro, ShoppingB
 import type { CustomList, ListType } from '../../models/Task';
 import { alertDaysLabel } from '../../utils/listOptions';
 import { LIST_TYPE_CONFIG } from '../../utils/specialLists';
-import { NumberRow, SelectRow, SwitchRow } from '../ui/FormRows';
+import { FormGroup, NumberRow, SelectRow, SwitchRow } from '../ui/FormRows';
 
 const ALERTS = [
   { value: -1, label: 'Sin aviso' },
@@ -28,11 +28,11 @@ export function ListOptions({ type, draft, onChange }: {
           <>
             <SwitchRow
               title="Ordenar por pasillos" sub="Fruta, lácteos, congelados… Cada producto va a su sitio"
-              icon={<ShoppingBasket size={16} />} iconColor="#F59E0B"
+              icon={<ShoppingBasket size={20} />} iconColor="#F59E0B"
               checked={draft.groupBy === 'aisles'} onChange={(on) => onChange({ groupBy: on ? 'aisles' : 'sections' })}
             />
             <NumberRow
-              title="Presupuesto al mes" icon={<Wallet size={16} />} iconColor="#2A9D8F" unit="€" placeholder="Sin límite"
+              title="Presupuesto al mes" icon={<Wallet size={20} />} iconColor="#2A9D8F" unit="€" placeholder="Sin límite"
               value={draft.monthlyBudget} onChange={(monthlyBudget) => onChange({ monthlyBudget })}
             />
           </>
@@ -41,11 +41,11 @@ export function ListOptions({ type, draft, onChange }: {
         return (
           <>
             <SelectRow
-              title="Objetivo por semana" icon={<Dumbbell size={16} />} iconColor="#E63946"
+              title="Objetivo por semana" icon={<Dumbbell size={20} />} iconColor="#E63946"
               value={draft.weeklyGoalDays ?? 0} options={WEEK_DAYS} onChange={(n) => onChange({ weeklyGoalDays: n || undefined })}
             />
             <SelectRow
-              title="Descanso entre series" sub="Para los ejercicios que añadas" icon={<Timer size={16} />} iconColor="#457B9D"
+              title="Descanso entre series" sub="Para los ejercicios que añadas" icon={<Timer size={20} />} iconColor="#457B9D"
               value={draft.defaultRestSeconds ?? 0} options={RESTS} onChange={(n) => onChange({ defaultRestSeconds: n || undefined })}
             />
           </>
@@ -54,11 +54,11 @@ export function ListOptions({ type, draft, onChange }: {
         return (
           <>
             <SwitchRow
-              title="Estimar duración" sub="Calcula cuánto lleva cada tarea por su nombre" icon={<Clock size={16} />} iconColor="#0284C7"
+              title="Estimar duración" sub="Calcula cuánto lleva cada tarea por su nombre" icon={<Clock size={20} />} iconColor="#0284C7"
               checked={draft.autoEstimateDuration !== false} onChange={(autoEstimateDuration) => onChange({ autoEstimateDuration })}
             />
             <SwitchRow
-              title="Pausas entre tareas" sub="Un descanso opcional tras cada tarea al hacer la lista seguida" icon={<Coffee size={16} />} iconColor="#A0522D"
+              title="Pausas entre tareas" sub="Un descanso opcional tras cada tarea al hacer la lista seguida" icon={<Coffee size={20} />} iconColor="#A0522D"
               checked={Boolean(draft.guidedBreaks)} onChange={(guidedBreaks) => onChange({ guidedBreaks })}
             />
             {draft.guidedBreaks && (
@@ -70,7 +70,7 @@ export function ListOptions({ type, draft, onChange }: {
       case 'caducidades':
         return (
           <SelectRow
-            title="Avisarme" sub="En los recordatorios nuevos con fecha" icon={<Bell size={16} />} iconColor="#FF375F"
+            title="Avisarme" sub="En los recordatorios nuevos con fecha" icon={<Bell size={20} />} iconColor="#FF375F"
             value={draft.defaultAlertDays ?? -1} options={ALERTS} onChange={(n) => onChange({ defaultAlertDays: n < 0 ? undefined : n })}
           />
         );
@@ -84,34 +84,26 @@ export function ListOptions({ type, draft, onChange }: {
 
   return (
     <>
-      {own && (
-        <div>
-          <p className="form-group-label">Opciones de {LIST_TYPE_CONFIG[type].label}</p>
-          <div className="form-group">{own}</div>
-        </div>
-      )}
-      <div>
-        <p className="form-group-label">General</p>
-        <div className="form-group">
+      {own && <FormGroup title={`Opciones de ${LIST_TYPE_CONFIG[type].label}`}>{own}</FormGroup>}
+      <FormGroup title="General">
           {columnsMakeSense && (
             <SwitchRow
               title="Ver en columnas" sub={type === 'library' ? 'Pendiente, a medias y visto' : 'Una por sección, para mover arrastrando'}
-              icon={<Columns3 size={16} />} iconColor="#6366F1"
+              icon={<Columns3 size={20} />} iconColor="#6366F1"
               checked={draft.layout === 'columns'} onChange={(on) => onChange({ layout: on ? 'columns' : 'list' })}
             />
           )}
           {todayMakesSense && (
             <SwitchRow
-              title="Lo nuevo, para hoy" sub="Lo que apuntes aquí saldrá también en Hoy" icon={<CalendarCheck size={16} />} iconColor="#0284C7"
+              title="Lo nuevo, para hoy" sub="Lo que apuntes aquí saldrá también en Hoy" icon={<CalendarCheck size={20} />} iconColor="#0284C7"
               checked={Boolean(draft.defaultToday)} onChange={(defaultToday) => onChange({ defaultToday })}
             />
           )}
           <SwitchRow
-            title="Precios y totales" sub="Suma lo que cuesta cada cosa" icon={<Euro size={16} />} iconColor="#2A9D8F"
+            title="Precios y totales" sub="Suma lo que cuesta cada cosa" icon={<Euro size={20} />} iconColor="#2A9D8F"
             checked={Boolean(draft.isFinancial)} onChange={(isFinancial) => onChange({ isFinancial })}
           />
-        </div>
-      </div>
+      </FormGroup>
     </>
   );
 }
