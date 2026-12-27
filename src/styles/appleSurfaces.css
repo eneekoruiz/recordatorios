@@ -3,65 +3,6 @@
    Tokenized light/dark parity, WCAG AA contrast, zero-overflow.
    ======================================================== */
 
-.apple-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.44);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  overscroll-behavior: contain;
-  box-sizing: border-box;
-}
-
-.apple-sheet-card {
-  width: 100%;
-  max-width: 480px;
-  max-height: min(86vh, 680px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 20px;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-lg);
-  box-sizing: border-box;
-}
-
-.apple-sheet-card--compact {
-  max-width: 440px;
-  padding: 20px;
-  gap: 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.apple-sheet-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.apple-sheet-header--bare {
-  padding: 0;
-  border-bottom: none;
-}
-
-.apple-sheet-title-group {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
 .apple-sheet-badge-icon {
   width: 34px;
   height: 34px;
@@ -90,23 +31,6 @@
   border-radius: 13px;
 }
 
-.apple-sheet-kicker {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
-.apple-sheet-kicker--amber {
-  color: var(--accent-amber-ink, #9a4d00);
-}
-
-.apple-sheet-kicker--danger {
-  color: var(--accent-red);
-}
-
 .apple-sheet-title {
   margin: 0;
   font-size: 1.04rem;
@@ -114,13 +38,6 @@
   line-height: 1.25;
   letter-spacing: -0.015em;
   color: var(--text-primary);
-}
-
-.apple-sheet-subtitle {
-  margin: 3px 0 0;
-  font-size: 0.82rem;
-  line-height: 1.4;
-  color: var(--text-secondary);
 }
 
 .apple-sheet-close {
@@ -147,68 +64,6 @@
 
 .apple-sheet-close:active {
   transform: scale(0.94);
-}
-
-.apple-sheet-body {
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 12px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.apple-sheet-footer {
-  padding: 12px 18px 16px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-base);
-}
-
-.apple-field-input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 0.88rem;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.apple-field-input:focus-visible {
-  outline: none;
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-blue) 18%, transparent);
-}
-
-.apple-field-input--search {
-  padding-inline-start: 34px;
-}
-
-.apple-field-input--sm {
-  flex: 1;
-  padding: 8px 10px;
-  font-size: 0.82rem;
-}
-
-.apple-search-wrap {
-  position: relative;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-base);
-}
-
-.apple-search-icon {
-  position: absolute;
-  inset-inline-start: 29px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-secondary);
-  pointer-events: none;
 }
 
 /* Exercise swap option rows */
@@ -240,11 +95,6 @@
   transform: scale(0.99);
 }
 
-.swap-option-btn--current {
-  border-color: var(--accent-blue);
-  background: color-mix(in oklab, var(--accent-blue) 8%, var(--bg-surface));
-}
-
 .swap-pill-badge {
   display: inline-flex;
   align-items: center;
@@ -254,11 +104,6 @@
   border-radius: 999px;
   background: color-mix(in oklab, var(--accent-blue) 12%, transparent);
   color: var(--accent-blue);
-}
-
-.swap-pill-badge--custom {
-  background: color-mix(in oklab, var(--accent-indigo, #5856d6) 13%, transparent);
-  color: var(--accent-indigo, #5856d6);
 }
 
 /* Tactile buttons (AA verified in light & dark) */
@@ -301,29 +146,6 @@
   }
 }
 
-.apple-btn--amber {
-  background: var(--accent-amber-bg, #b85d00);
-  color: var(--accent-amber-fg, #ffffff);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .apple-btn--amber:hover:not(:disabled) {
-    filter: brightness(1.06);
-  }
-}
-
-.apple-btn--tinted {
-  background: color-mix(in oklab, var(--accent-blue) 10%, var(--bg-surface));
-  border-color: color-mix(in oklab, var(--accent-blue) 28%, var(--border-subtle));
-  color: var(--accent-blue);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .apple-btn--tinted:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--accent-blue) 16%, var(--bg-surface));
-  }
-}
-
 .apple-btn--secondary {
   background: var(--bg-surface);
   border-color: var(--border-subtle);
@@ -345,19 +167,6 @@
 @media (hover: hover) and (pointer: fine) {
   .apple-btn--danger-outline:hover:not(:disabled) {
     background: color-mix(in oklab, var(--accent-red) 10%, transparent);
-  }
-}
-
-.apple-btn--ghost {
-  min-height: 36px;
-  background: transparent;
-  color: var(--text-secondary);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .apple-btn--ghost:hover:not(:disabled) {
-    background: var(--bg-hover);
-    color: var(--text-primary);
   }
 }
 
@@ -478,32 +287,6 @@
   }
 }
 
-.apple-essentials-list {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.apple-essential-check-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
-  color: var(--text-primary);
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 8px;
-}
-
-.apple-essential-check-row.is-checked {
-  background: color-mix(in oklab, var(--accent-orange) 10%, transparent);
-}
-
 /* Flashback card (sober grouped surface, no purple-orange AI wash) */
 .apple-flashback-card {
   margin-top: 8px;
@@ -570,7 +353,6 @@
 }
 
 @media (forced-colors: active) {
-  .apple-sheet-card,
   .apple-inline-banner,
   .sync-blocking-card,
   .swap-option-btn,

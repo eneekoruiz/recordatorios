@@ -32,15 +32,6 @@ html {
   text-wrap: balance;
 }
 
-:where(.text-body, .text-muted, .empty-state p, .form-hint) {
-  text-wrap: pretty;
-}
-
-:where(.count, .time-pill, .stat-chip, .cad-summary, .section-total-count,
-  .apple-large-counter, .apple-period-navigator-capsule) {
-  font-variant-numeric: tabular-nums;
-}
-
 .content-header .text-display {
   letter-spacing: -0.035em;
   line-height: 1.08;
@@ -56,7 +47,6 @@ body.dark .sidebar-container {
 }
 
 .quick-add-shell,
-.apple-sidebar-ai-btn,
 .ios-dropdown-menu,
 .premium-select-menu,
 .spotlight-panel {
@@ -69,8 +59,6 @@ body.dark .sidebar-container {
 
 .sheet-navbar {
   background: color-mix(in srgb, var(--form-bg, var(--bg-base)) 82%, transparent);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .icon-btn, .btn-icon, .apple-nav-action-btn {
@@ -82,8 +70,7 @@ body.dark .sidebar-container {
     color var(--motion-state) ease, border-color var(--motion-state) ease !important;
 }
 
-.custom-select-trigger, .premium-select-menu [role="option"], .sheet-navbar-btn,
-.apple-sidebar-ai-btn {
+.custom-select-trigger, .premium-select-menu [role="option"], .sheet-navbar-btn {
   min-height: 44px;
 }
 
@@ -115,17 +102,6 @@ body.dark .sidebar-container {
 }
 
 .segmented > button { border-radius: var(--segment-radius); }
-
-:where(.sheet-navbar-btn, .custom-select-trigger, .custom-select-option,
-  .ios-dropdown-item, .apple-sidebar-ai-btn, .segmented > button) {
-  transition: transform var(--motion-press) var(--motion-ease),
-    opacity var(--motion-state) ease, background-color var(--motion-state) ease,
-    color var(--motion-state) ease;
-}
-
-:where(.sheet-navbar-btn, .apple-sidebar-ai-btn, .segmented > button):active:not(:disabled) {
-  transform: scale(0.97);
-}
 
 :where(button, [role="button"], a[href], [role="option"]):focus-visible {
   outline: 2px solid var(--accent-primary) !important;

@@ -51,7 +51,6 @@
 /* ---------- Accesibilidad AA en tema claro para acentos naranja ---------- */
 .apple-large-counter {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
@@ -60,46 +59,17 @@
   color: var(--accent-orange, #c95100) !important;
 }
 
-:root:not([data-theme="dark"]):not(.dark) .apple-header-start-btn,
-:root:not([data-theme="dark"]):not(.dark) .apple-header-start-btn > span,
-:root:not([data-theme="dark"]):not(.dark) .section-play-btn,
-:root:not([data-theme="dark"]):not(.dark) .section-play-btn > span,
 :root:not([data-theme="dark"]):not(.dark) .apple-nav-start-btn,
 :root:not([data-theme="dark"]):not(.dark) .apple-nav-start-btn > span {
   color: #1c1c1e !important;
 }
 
-:root:not([data-theme="dark"]):not(.dark) .apple-header-start-btn svg,
-:root:not([data-theme="dark"]):not(.dark) .section-play-btn svg,
 :root:not([data-theme="dark"]):not(.dark) .apple-nav-start-btn svg {
   color: #1c1c1e !important;
 }
 
-[data-theme="dark"] .apple-header-start-btn,
-[data-theme="dark"] .apple-header-start-btn > span,
-[data-theme="dark"] .section-play-btn,
-[data-theme="dark"] .section-play-btn > span,
-html.dark .apple-header-start-btn,
-html.dark .apple-header-start-btn > span,
-html.dark .section-play-btn,
-html.dark .section-play-btn > span {
-  color: #ffffff !important;
-}
-
-[data-theme="dark"] .apple-header-start-btn svg,
-[data-theme="dark"] .section-play-btn svg,
-html.dark .apple-header-start-btn svg,
-html.dark .section-play-btn svg {
-  color: #ffffff !important;
-}
-
 :root:not([data-theme="dark"]):not(.dark) .empty-section-btn[style*="#ff9500"],
 :root:not([data-theme="dark"]):not(.dark) .empty-section-btn[style*="rgb(255, 149, 0)"] {
-  color: var(--accent-orange, #c95100) !important;
-}
-
-:root:not([data-theme="dark"]):not(.dark) .task-meta-list-name[style*="#ff9500"],
-:root:not([data-theme="dark"]):not(.dark) .task-meta-list-name[style*="rgb(255, 149, 0)"] {
   color: var(--accent-orange, #c95100) !important;
 }
 
@@ -139,17 +109,7 @@ h1, h2, h3,
 }
 
 /* Filas de lista: estilo auténtico iOS / macOS Inset-Grouped con selección en pastilla */
-.ios-list-block {
-  background: var(--bg-grouped-card) !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 14px !important;
-  overflow: hidden !important;
-  padding: 4px 0 !important;
-}
 .ios-list-block .ios-list-item {
-  margin: 1px 6px !important;
-  border-radius: 9px !important;
   padding: 8px 12px !important;
   min-height: 44px !important;
   position: relative !important;
@@ -270,7 +230,6 @@ h1, h2, h3,
   }
 }
 .task-info-btn:focus-visible {
-  opacity: 1;
   color: var(--accent-primary) !important;
 }
 
@@ -381,85 +340,20 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   color: var(--text-primary) !important;
 }
 .drawer-header .save-btn {
-  min-height: 34px;
-  padding: 0 14px;
   border-radius: 999px;
-  background: var(--accent-primary);
-  color: #fff;
-  font-weight: 600;
 }
-.drawer-header .save-btn:disabled { opacity: 0.45; }
-.section-title { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.82rem !important; }
 
 /* ═══════════════════════════════════════════════════════════
    PROGRESS BAR — Lista con completadas
    ═══════════════════════════════════════════════════════════ */
-.list-progress-bar-track {
-  position: relative;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--separator, rgba(60,60,67,0.14));
-  overflow: hidden;
-  flex: 1;
-  min-width: 60px;
-}
-.list-progress-bar-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  height: 100%;
-  transition: width 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  transform-origin: left;
-}
 
 /* ═══════════════════════════════════════════════════════════
    SECTION DURATION PILL — polished chip
    ═══════════════════════════════════════════════════════════ */
-.section-duration-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px 3px 6px;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: default;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .section-duration-pill:hover {
-    transform: scale(1.04);
-  }
-}
 
 /* ═══════════════════════════════════════════════════════════
    SECTION START BUTTON — "▶ Empezar" enhanced
    ═══════════════════════════════════════════════════════════ */
-.section-start-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
-  flex-shrink: 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .section-start-btn:hover {
-    opacity: 0.88;
-    transform: scale(1.04);
-  }
-}
-.section-start-btn:active {
-  transform: scale(0.96);
-}
 
 .apple-nav-start-btn {
   width: auto !important;
@@ -504,14 +398,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 }
 
 /* Progress bar countdown inside toast */
-.toast-progress-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  border-radius: 0 0 16px 16px;
-  animation: toast-countdown linear forwards;
-}
 @keyframes toast-countdown {
   from { width: 100%; }
   to { width: 0%; }
@@ -520,16 +406,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 /* ═══════════════════════════════════════════════════════════
    GLASS HEADER — deeper blur on scroll
    ═══════════════════════════════════════════════════════════ */
-.glass-header-bar {
-  /* Enhanced backdrop-filter with saturate for premium feel */
-  backdrop-filter: blur(32px) saturate(200%) brightness(1.02) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.02) !important;
-  transition: box-shadow 0.2s ease !important;
-}
-.glass-header-bar.scrolled {
-  box-shadow: 0 1px 0 var(--separator, rgba(60,60,67,0.18)),
-              0 4px 24px rgba(0,0,0,0.10) !important;
-}
 
 /* ═══════════════════════════════════════════════════════════
    MOBILE — responsive tap target improvements
@@ -546,23 +422,12 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
     align-items: center;
     justify-content: center;
   }
-  .section-start-btn {
-    min-height: 36px;
-    font-size: 0.8rem;
-  }
   /* En móvil los chips de duración van al final de la fila, no en la misma línea que el título */
-  .section-duration-pill {
-    font-size: 0.72rem;
-    padding: 2px 7px;
-  }
   /* QuickAdd: más alto para facilitar escritura con teclado en pantalla */
   .quick-add-shell {
     padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
   }
   /* Drawer: altura máxima en móvil */
-  .task-drawer-sheet {
-    max-height: calc(92dvh - env(safe-area-inset-bottom, 0px)) !important;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -574,23 +439,8 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   0% { background-position: -200% center; }
   100% { background-position: 200% center; }
 }
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--bg-surface, #f2f2f7) 25%,
-    color-mix(in srgb, var(--bg-surface, #f2f2f7) 60%, white) 50%,
-    var(--bg-surface, #f2f2f7) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite linear;
-}
 
 /* Section header hover highlight */
-@media (hover: hover) and (pointer: fine) {
-  .group-header:hover .section-start-btn {
-    opacity: 1;
-  }
-}
 
 /* Smooth focus ring system-wide with color from accent */
 /* Los contenedores que reciben el foco por código (tabindex=-1) no llevan anillo. */
@@ -603,30 +453,10 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 /* ═══════════════════════════════════════════════════════════
    WEEKLY STREAK WIDGET — mobile tweaks
    ═══════════════════════════════════════════════════════════ */
-@media (max-width: 480px) {
-  /* Heatmap columns get smaller labels on very small screens */
-  .weekly-heatmap-label {
-    font-size: 0.62rem !important;
-  }
-}
 
 /* ═══════════════════════════════════════════════════════════
    PARALLEL TASK BADGE — in sequence mode
    ═══════════════════════════════════════════════════════════ */
-.parallel-task-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: rgba(255, 149, 0, 0.12);
-  color: #ff9500;
-  border: 1px solid rgba(255, 149, 0, 0.24);
-  white-space: nowrap;
-  animation: pulse-badge 2s ease-in-out infinite;
-}
 @keyframes pulse-badge {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.72; }
@@ -647,26 +477,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 /* ═══════════════════════════════════════════════════════════
    COMPLETION SUMMARY — sequence mode finished screen
    ═══════════════════════════════════════════════════════════ */
-.sequence-summary-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  flex: 1;
-  padding: 12px 8px;
-  border-radius: 14px;
-}
-.sequence-summary-stat-value {
-  font-size: 1.8rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-.sequence-summary-stat-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  opacity: 0.55;
-}
 
 /* ═══════════════════════════════════════════════════════════
    APPLE FOCUS PULSE — Resaltado suave al editar campo directo
@@ -697,12 +507,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   0% { transform: scaleY(0.3); }
   50% { transform: scaleY(1); }
   100% { transform: scaleY(0.4); }
-}
-
-.equalizer-bar {
-  display: inline-block;
-  transform-origin: bottom;
-  animation: equalizerPulse 0.9s ease-in-out infinite alternate;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -880,8 +684,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
   --bg-grouped: #f2f2f7;
   --bg-grouped-card: #ffffff;
   --scrim: rgba(0, 0, 0, 0.22);
-  --glass-fill: rgba(255, 255, 255, 0.62);
-  --glass-stroke: rgba(0, 0, 0, 0.08);
 }
 [data-theme="dark"], [data-theme="dark"] :root, html.dark, body.dark {
   --list-row-bg: #000000;
@@ -894,22 +696,9 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 
 /* Pantalla principal / barra lateral: gris agrupado con tarjetas blancas
    (el selector cubre también la regla oscura de index.css, más específica) */
-.sidebar-container,
-[data-theme="dark"] .sidebar-container,
-body.dark .sidebar-container {
-  background: var(--bg-grouped) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 .ios-smart-card {
   position: relative;
   overflow: hidden;
-}
-@media (hover: hover) {
-  .ios-smart-card:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.03);
-  }
 }
 /* Selección: la tarjeta inteligente activa se rellena completamente con su color característico */
 .ios-smart-card.is-active {
@@ -943,7 +732,6 @@ body.dark .sidebar-container {
   background: var(--bg-grouped-card) !important;
   border: none !important;
   box-shadow: none !important;
-  border-radius: 14px !important;
   overflow: hidden !important;
 }
 
@@ -986,45 +774,6 @@ body.dark .sidebar-container {
 }
 
 /* Barra inferior de la barra lateral: acceso unificado a hablar con la IA */
-.apple-sidebar-ai-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  color: var(--accent-primary, #0a84ff);
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 7px 18px;
-  border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  width: 100%;
-  max-width: 260px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .apple-sidebar-ai-btn:hover {
-    transform: translateY(-0.5px);
-    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.18);
-    border-color: var(--accent-primary, #0a84ff);
-  }
-}
-.apple-sidebar-ai-btn:active {
-  transform: scale(0.98);
-}
-.ai-icon-sparkle {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent-blue, #0068d6);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
 
 /* Hoja del asistente IA: ventana centrada en escritorio, hoja inferior en móvil */
 .ai-assistant-modal {
@@ -1063,8 +812,7 @@ body.dark .sidebar-container {
 }
 
 /* Velos: oscurecen poco y no desenfocan (como las hojas de iOS) */
-.drawer-overlay,
-.drawer-backdrop {
+.drawer-overlay {
   background: var(--scrim) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -1074,7 +822,6 @@ body.dark .sidebar-container {
 .apple-nav-action-btn {
   background: var(--glass-fill) !important;
   border: 0.5px solid var(--glass-stroke) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
@@ -1110,12 +857,10 @@ button[aria-label="Opciones de sección"]::before {
 /* Con el dedo (no con ratón), los botones pequeños de las cabeceras y de la barra de añadir también llegan a 44 pt. */
 @media (pointer: coarse) {
   .back-btn-ios,
-  .briefing-toggle,
   .section-collapse-chevron-btn {
     position: relative;
   }
   .back-btn-ios::before,
-  .briefing-toggle::before,
   .section-collapse-chevron-btn::before {
     content: "";
     position: absolute;
@@ -1191,13 +936,6 @@ button[aria-label="Opciones de sección"]::before {
 }
 
 /* ---------- Barra de añadir: cápsula de cristal ligera ---------- */
-.quick-add-shell {
-  background: var(--glass-fill) !important;
-  border: 0.5px solid var(--glass-stroke) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-}
 .quick-add-shell:focus-within {
   box-shadow: 0 0 0 3px var(--accent-glow), 0 4px 16px rgba(0, 0, 0, 0.08) !important;
 }
@@ -1235,22 +973,8 @@ body.dark .cad-summary-cost strong {
 }
 
 /* Pistas de teclado («Esc para salir»…): solo donde hay teclado y ratón */
-@media (hover: none) {
-  .kbd-hint {
-    display: none !important;
-  }
-}
 
 /* Cabecera de sección: línea gris bajo el nombre (duración · precio), sin iconos */
-.section-meta {
-  margin-top: 1px;
-  color: var(--text-tertiary);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* «+ Diarias»: una sola cápsula que se enciende con el color de la lista */
 .routine-chip {
@@ -1292,43 +1016,8 @@ body.dark .cad-summary-cost strong {
 }
 
 /* Desglose de tareas periódicas propias e incluidas (ej. 22 (7 + 15)) */
-.section-routine-breakdown {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--text-tertiary);
-  opacity: 0.78;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  margin-left: 2px;
-}
 
 /* Vistas de frecuencia: «Incluir diarias» como una fila de Ajustes bajo el título */
-.routine-include-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  align-self: stretch;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 6px 0;
-  margin-top: 2px;
-  border-top: 0.5px solid var(--separator);
-  border-bottom: 0.5px solid var(--separator);
-}
-.routine-include-text {
-  font-size: 17px;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.routine-include-sub {
-  display: block;
-  margin-top: 1px;
-  font-size: 13px;
-  color: var(--text-tertiary);
-}
 
 /* «···» de la sección en el escritorio: aparece al pasar el ratón (o con el teclado), como en macOS */
 .section-more-btn {
@@ -1368,7 +1057,6 @@ body.dark .cad-summary-cost strong {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
   border: 0;
   border-radius: 10px;
   font: inherit;
@@ -1525,14 +1213,10 @@ body.dark .cad-summary-cost strong {
   top: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
   min-height: 56px;
   padding: 8px 10px;
-  background: color-mix(in srgb, var(--form-bg, var(--bg-base)) 86%, transparent);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--separator, rgba(60, 60, 67, 0.16));
 }
 .sheet-navbar-title {
@@ -1542,7 +1226,6 @@ body.dark .cad-summary-cost strong {
   letter-spacing: -0.01em;
   color: var(--text-primary);
   text-align: center;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1557,7 +1240,6 @@ body.dark .cad-summary-cost strong {
   border-radius: 10px;
   cursor: pointer;
   justify-self: start;
-  min-height: 44px;
 }
 .sheet-navbar-btn.is-primary {
   justify-self: end;
@@ -1723,7 +1405,6 @@ body.dark .cad-summary-cost strong {
 /* Fichas de tipo (Checklist, Rutinas…) */
 .type-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .type-tile {
@@ -1955,10 +1636,6 @@ body.dark .cad-summary-cost strong {
   flex-direction: column;
   overflow: hidden;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 24px 64px -12px rgba(0, 0, 0, 0.32);
   color: var(--text-primary);
 }
 [data-theme="dark"] .spotlight-panel {
@@ -2176,14 +1853,11 @@ body.dark .cad-summary-cost strong {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 2px;
-  border-radius: 9px;
   background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 .segmented > button {
   border: none;
   background: transparent;
-  border-radius: 7px;
   padding: 6px 8px;
   font: inherit;
   font-size: 0.84rem;
@@ -2520,58 +2194,9 @@ body.dark .cad-summary-cost strong {
 }
 
 /* ---------- Metadato de duración tipográfico estilo Apple (secciones) ---------- */
-.section-duration-label {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 3.5px !important;
-  height: 20px !important;
-  padding: 0 5px !important;
-  border-radius: 5px !important;
-  background: transparent !important;
-  border: none !important;
-  color: var(--text-tertiary, rgba(60, 60, 67, 0.55)) !important;
-  cursor: pointer !important;
-  font-size: 0.75rem !important;
-  font-weight: 450 !important;
-  font-variant-numeric: tabular-nums !important;
-  letter-spacing: -0.01em !important;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease !important;
-  box-shadow: none !important;
-  user-select: none !important;
-  flex-shrink: 0 !important;
-  text-decoration: none !important;
-  outline: none !important;
-}
-
-.section-duration-label .section-duration-icon {
-  opacity: 0.6 !important;
-  color: currentColor !important;
-  flex-shrink: 0 !important;
-}
-
-.section-duration-label:hover {
-  background: transparent !important;
-  color: var(--text-secondary, #3a3a3c) !important;
-}
-
-.section-duration-label:active {
-  transform: scale(0.96) !important;
-}
-
-[data-theme="dark"] .section-duration-label,
-html.dark .section-duration-label {
-  color: rgba(235, 235, 245, 0.55) !important;
-}
-
-[data-theme="dark"] .section-duration-label:hover,
-html.dark .section-duration-label:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: rgba(255, 255, 255, 0.9) !important;
-}
 
 /* ---------- Chip de duración de cabecera de lista (Apple Reminders style) ---------- */
-.apple-list-duration-chip,
-.apple-duration-chip {
+.apple-list-duration-chip {
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
@@ -2600,89 +2225,31 @@ html.dark .section-duration-label:hover {
   flex-shrink: 0 !important;
 }
 
-.apple-list-duration-chip:hover,
-.apple-duration-chip:hover {
+.apple-list-duration-chip:hover {
   background: var(--apple-fill-tertiary, rgba(142, 142, 147, 0.2)) !important;
   color: var(--text-primary, #000) !important;
 }
 
-.apple-list-duration-chip:active,
-.apple-duration-chip:active {
+.apple-list-duration-chip:active {
   transform: scale(0.97) !important;
 }
 
 [data-theme="dark"] .apple-list-duration-chip,
-[data-theme="dark"] .apple-duration-chip,
-html.dark .apple-list-duration-chip,
-html.dark .apple-duration-chip {
+html.dark .apple-list-duration-chip {
   background: transparent !important;
   border: none !important;
   color: rgba(235, 235, 245, 0.75) !important;
 }
 
 [data-theme="dark"] .apple-list-duration-chip:hover,
-[data-theme="dark"] .apple-duration-chip:hover,
-html.dark .apple-list-duration-chip:hover,
-html.dark .apple-duration-chip:hover {
+html.dark .apple-list-duration-chip:hover {
   background: rgba(255, 255, 255, 0.15) !important;
   color: rgba(255, 255, 255, 0.95) !important;
 }
 
 /* Conteo numérico vertical compacto en cabeceras de sección */
-.section-total-count {
-  display: inline-flex !important;
-  flex-direction: column !important;
-  align-items: flex-end !important;
-  justify-content: center !important;
-  line-height: 1.1 !important;
-  padding-right: 2px !important;
-  font-variant-numeric: tabular-nums !important;
-  user-select: none !important;
-}
-
-.section-main-count {
-  font-size: 0.92rem !important;
-  font-weight: 700 !important;
-  color: var(--text-secondary, #6c6c70) !important;
-  line-height: 1 !important;
-}
-
-.section-routine-breakdown {
-  font-size: 0.68rem !important;
-  font-weight: 650 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 1.5px !important;
-  letter-spacing: -0.01em !important;
-  font-variant-numeric: tabular-nums !important;
-  margin-top: 1px !important;
-  opacity: 0.95 !important;
-  line-height: 1 !important;
-}
 
 /* ── Distintivo contextual temporal para secciones y cabeceras de frecuencia (estilo Apple) ── */
-.section-period-context-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.72rem;
-  font-weight: 520;
-  letter-spacing: -0.01em;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--bg-material, rgba(255, 255, 255, 0.65));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-  flex-shrink: 0;
-}
-
-.section-period-context-badge:hover {
-  background: var(--bg-elevated, rgba(255, 255, 255, 0.9));
-  border-color: var(--border-subtle, rgba(0, 0, 0, 0.14));
-}
 
 .apple-period-navigator-capsule:hover {
   background: var(--bg-elevated, rgba(255, 255, 255, 0.9)) !important;
@@ -2714,38 +2281,6 @@ body.dark .stats-page .stat-card-hint {
   color: #b8b8bd;
 }
 
-.task-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px 16px;
-  color: var(--text-primary);
-  font-size: 0.86rem;
-}
-.task-pagination button {
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 9px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font: inherit;
-  cursor: pointer;
-}
-.task-pagination button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.task-pagination button:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
-@media (max-width: 480px) {
-  .task-pagination { gap: 8px; font-size: 0.78rem; }
-  .task-pagination button { min-height: 44px; padding: 6px 10px; }
-}
-
 .account-options .ios-dropdown-item {
   border: 0;
   background: transparent;
@@ -2773,17 +2308,6 @@ body.dark .stats-page .stat-card-hint {
 .context-details > summary svg { transition: transform 160ms ease; }
 .context-details[open] > summary svg { transform: rotate(90deg); }
 .context-details > summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
-.context-details-body { padding: 8px; border-radius: 14px; /* outer 14 = control 6 + padding 8 */ background: var(--bg-elevated); }
-.task-context { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 12px; min-width: 0; }
-.task-context-essential { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.task-meta-fields { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.task-context.task-meta-fields { gap: 0 8px; font-size: 0.75rem; line-height: 1.2; }
-.task-context .task-meta-action { font-weight: 500 !important; }
-.compact-scope-row.routine-include-row { padding: 0; min-height: 44px; border: 0; background: transparent; gap: 12px; }
-.compact-scope-row .routine-include-text { min-height: 44px; display: flex; align-items: center; font-size: 0.82rem; font-weight: 500; }
-.compact-scope-row .routine-include-sub { display: none; }
-.compact-scope-row .switch { min-height: 44px; display: inline-flex; align-items: center; }
-.compact-scope-row .slider { top: 10px; bottom: auto; height: 24px; }
 .manage-list-row { flex-wrap: wrap; }
 .manage-list-options { flex: 0 0 auto; }
 .manage-list-options[open] { flex: 1 0 100%; }
@@ -2794,12 +2318,9 @@ body.dark .stats-page .stat-card-hint {
 .appearance-details { margin-top: 12px; }
 .ai-card-row[role="checkbox"]:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 [role="checkbox"].ai-card-row { min-height: 44px; }
-.section-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .page-context-metadata { min-width: 0; }
 .page-context-metadata .list-duration-meta { opacity: 1 !important; flex-wrap: wrap; }
 .page-context-row { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 12px; }
-.page-context-row .compact-scope-row { flex: 1; min-width: 190px; }
-.section-title-row { flex-wrap: wrap; }
 .account-preferences > summary { padding: 0 14px; font-size: 0.85rem; color: var(--text-primary); }
 .apple-period-navigator-capsule button { min-height: 44px; min-width: 44px; }
 .integration-instructions { margin-bottom: 8px; }
@@ -2976,7 +2497,6 @@ body.dark .stats-page .stat-card-hint {
   flex-wrap: wrap;
   gap: 4px 10px;
   min-width: 0;
-  min-height: 28px;
   margin-top: 1px;
 }
 .section-head-meta {
@@ -2985,10 +2505,8 @@ body.dark .stats-page .stat-card-hint {
   gap: 6px;
   min-width: 0;
   flex: 1 1 auto;
-  font-size: 0.82rem;
   font-weight: 500;
   letter-spacing: -0.005em;
-  color: var(--text-tertiary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -3049,11 +2567,6 @@ html.dark .section-head-weekly {
   min-width: 44px;
   margin-top: -10px;
   margin-bottom: -10px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .section-head-duration.is-button:hover {
-    color: var(--text-secondary);
-  }
 }
 .section-head-duration.is-button:focus-visible {
   outline: 2px solid var(--accent-primary);
@@ -3116,22 +2629,8 @@ html.dark .section-head-weekly {
 /* Metadatos de la fila de tarea (frecuencia, duración, precio…): cada dato sigue siendo un
    botón real de 44 × 44 px, pero con márgenes negativos para que la línea mida lo que el texto
    (antes los 44 px empujaban la fila hasta casi 100 px y separaban los datos con huecos). */
-.task-meta-fields > button,
-.task-meta-fields button.task-meta-action {
-  min-height: 44px !important;
-  min-width: 44px !important;
-  margin-top: -13px;
-  margin-bottom: -13px;
-  padding: 0;
-  justify-content: flex-start;
-}
 /* Si los datos ocupan dos líneas, 26 px entre ellas (18 de texto + 26 = 44): así las cajas de
    44 px de una línea no tapan las de la siguiente. En una sola línea no cambia nada. */
-.task-context.task-meta-fields {
-  gap: 26px 10px;
-  align-items: center;
-  margin-top: 2px;
-}
 
 /* Vista de frecuencia: el selector de periodo y el progreso son información, no tarjetas.
    Sin caja, sin sombra ni desenfoque; las flechas mantienen su zona táctil. */
@@ -3170,9 +2669,6 @@ html.dark .section-head-weekly {
 .cycle-strip-meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  min-height: 24px;
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--text-tertiary);

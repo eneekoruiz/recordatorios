@@ -57,7 +57,7 @@
 }
 
 /* Cifras que cambian: anchura fija para que nada baile. */
-.task-meta-num, .section-total-count, .apple-large-counter, .count, .tabular { font-variant-numeric: tabular-nums; }
+.task-meta-num, .apple-large-counter, .count, .tabular { font-variant-numeric: tabular-nums; }
 
 /* ---------- Fila de tarea ---------- */
 .task-row .task-title { display: inline-block; }
@@ -120,7 +120,7 @@
 }
 
 /* ---------- Cabecera de sección (section-head): nombre en negrita, número y duración en gris ---------- */
-.category-group, .section-container { margin-bottom: 0 !important; }
+.section-container { margin-bottom: 0 !important; }
 .group-header .section-head-count { color: var(--label-2); font-weight: 500; }
 .section-head-meta { color: var(--label-2); font-size: var(--type-footnote); }
 /* La línea de periodo/duración no reserva 28 px: su botón ya crece a 44 px con márgenes negativos. */
@@ -128,7 +128,7 @@
 .section-head-sub .routine-chip { height: 26px; font-size: var(--type-footnote); }
 
 /* ---------- Cabecera de página ---------- */
-.content-header .page-context-row { gap: 0 16px; align-items: center; }
+.content-header .page-context-row { gap: 0 16px; }
 .content-header .list-duration-meta { margin-top: 0 !important; font-size: var(--type-subhead) !important; color: var(--label-2) !important; }
 .content-header .apple-list-duration-chip {
   position: relative;
@@ -143,10 +143,6 @@
   inset: -8px -4px;
 }
 .content-header .apple-large-counter { font-weight: 600; }
-.content-header .compact-scope-row { flex: 0 1 auto !important; min-width: 0 !important; gap: 8px !important; }
-.content-header .compact-scope-row .routine-include-text { font-size: var(--type-subhead); color: var(--label-2); }
-
-.cycle-status-text-btn:hover { background: color-mix(in srgb, var(--label-1) 6%, transparent) !important; }
 
 /* ---------- Barra superior: botones redondos de cristal, una acción principal ---------- */
 .glass-header .apple-nav-action-btn {
@@ -171,7 +167,6 @@
 .content-header .page-context-metadata .list-duration-meta { width: auto !important; }
 .content-header .page-context-row { flex-wrap: wrap; align-items: center; }
 .cycle-routine-status-strip { padding-bottom: 0 !important; }
-.content-header .compact-scope-row { width: auto !important; justify-content: flex-start !important; margin-left: auto; }
 
 /* ---------- Menús: filas de 44 px, grupos separados, lo destructivo al final ---------- */
 .ios-dropdown-item { min-height: 44px; }
@@ -181,7 +176,7 @@
 
 /* Vista de frecuencia: «Rutina completa» comparte línea con el recuento, así el navegador cabe solo. */
 .cycle-strip-meta { flex-wrap: wrap; min-height: 32px; gap: 6px; }
-.cycle-strip-toggle { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
+.cycle-strip-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .cycle-strip-toggle .routine-chip { margin: 0; }
 
 /* Periodo hecho: «✓ Octubre hecho» en verde; de cuándo son las tareas que se ven, en gris. */
@@ -715,191 +710,8 @@ html .drag-ghost .task-row.task-row { background: transparent !important; }
 }
 
 /* Desglose serie a serie en ejercicios de gimnasio */
-.gym-series-breakdown {
-  margin-top: 10px;
-  margin-left: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 10px;
-  border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-}
-.gym-series-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--bg-secondary, rgba(120, 120, 128, 0.08));
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.15s ease;
-}
-.gym-series-row:hover {
-  background: var(--bg-hover, rgba(120, 120, 128, 0.16));
-}
-.gym-series-row.is-done {
-  opacity: 0.65;
-}
-.gym-series-row.is-current {
-  box-shadow: inset 0 0 0 1px var(--rest-accent, #ff9f0a);
-}
-.gym-series-check {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-subtle, rgba(255, 255, 255, 0.3));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: #fff;
-  transition: all 0.15s ease;
-}
-.gym-series-check.is-done {
-  background: var(--gym-green, #30d158);
-  border-color: var(--gym-green, #30d158);
-}
-.gym-series-info {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  width: 100%;
-  min-width: 0;
-}
-.gym-series-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--label-1);
-}
-.gym-series-row.is-done .gym-series-title {
-  text-decoration: line-through;
-  color: var(--label-2);
-}
-.gym-series-meta {
-  font-size: 0.8125rem;
-  color: var(--label-2);
-  font-variant-numeric: tabular-nums;
-}
-.gym-series-rest-container {
-  padding-left: 6px;
-  margin: 2px 0;
-}
 
 /* Tarjeta destacada de registro de peso / repeticiones durante el descanso */
-.gym-set-log-card {
-  margin: 6px 0 8px 6px;
-  background: var(--bg-elevated, #242426);
-  border: 1px solid var(--rest-accent, #ff9f0a);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-  border-radius: 14px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.gym-set-log-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.gym-set-log-title {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--label-1);
-}
-.gym-set-log-skip {
-  background: none;
-  border: none;
-  color: var(--label-3, rgba(255, 255, 255, 0.4));
-  font-size: 0.75rem;
-  cursor: pointer;
-  padding: 2px 6px;
-}
-.gym-set-log-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.gym-set-log-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--label-2);
-}
-.gym-set-log-btn-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.gym-set-adjust-btn {
-  background: var(--bg-secondary, rgba(120, 120, 128, 0.16));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-  color: var(--label-1);
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.gym-set-adjust-btn:active {
-  transform: scale(0.95);
-}
-.gym-set-val-badge {
-  background: var(--bg-hover, rgba(255, 255, 255, 0.12));
-  color: var(--rest-accent, #ff9f0a);
-  font-weight: 700;
-  font-size: 0.875rem;
-  padding: 4px 8px;
-  border-radius: 8px;
-  min-width: 54px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.gym-set-log-confirm-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 8px;
-  margin-top: 4px;
-  border: none;
-  border-radius: 10px;
-  background: var(--rest-accent, #ff9f0a);
-  color: #000;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(255, 159, 10, 0.25);
-}
 
 .cycle-strip-row { flex-wrap: wrap; }
 .cycle-strip-toggle { min-width: 0; flex-shrink: 1; }
-.cycle-layout-options {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-}
-.cycle-layout-options button {
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.cycle-layout-options button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
-  font-weight: 650;
-}
-.cycle-layout-options button:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
