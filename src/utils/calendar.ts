@@ -7,6 +7,7 @@
 import type { CustomCycle, CustomList, ListSection, TaskItem } from '../models/Task';
 import type { PeriodicityType } from '../../shared/periodicity.js';
 import { routineRoundsOn } from '../../shared/periodicity.js';
+import { dueTime } from './dueTime';
 import { getTaskPeriodicity } from './sectionRoutine';
 import { getStartOfWeek, isCompletedInCurrentPeriod } from '../services/TaskService';
 
@@ -77,15 +78,6 @@ export function addMonthsClamped(date: Date, months: number): Date {
   return next;
 }
 
-/** Hora del primer aviso a hora fija ("09:30"), o null. */
-export function firstAlertTime(task: Partial<TaskItem>): string | null {
-  const times = (task.alerts || [])
-    .filter((a) => a?.type === 'at_time' && typeof a.time === 'string' && /^\d{1,2}:\d{2}$/.test(a.time))
-    .map((a) => a.time!.padStart(5, '0'))
-    .sort();
-  return times[0] || null;
-}
-
 // Mismo criterio que isTaskCompleted (store) sin importar el store en una utilidad pura.
 const isMarkedDone = (task: TaskItem): boolean =>
   task.targetCount && task.targetCount > 1
@@ -139,7 +131,7 @@ export function buildCalendar(tasks: TaskItem[], options: CalendarOptions): Map<
     if (due && !Number.isNaN(due.getTime())) {
       const dueDay = startOfDay(due);
       const done = isMarkedDone(task);
-      const time = firstAlertTime(task);
+      const time = dueTime(task);
       if (inRange(dueDay)) {
         dayOf(dayKey(dueDay)).items.push({
           key: `${task.id}@${dayKey(dueDay)}`,

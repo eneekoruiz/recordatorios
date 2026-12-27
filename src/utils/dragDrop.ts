@@ -47,7 +47,7 @@ export function getVisibleListBounds(scroller: HTMLElement | Window): { top: num
     ? { top: 0, bottom: window.innerHeight }
     : (scroller as HTMLElement).getBoundingClientRect();
   let { top, bottom } = base;
-  const bar = document.querySelector<HTMLElement>('.quick-add-shell');
+  const bar = document.querySelector<HTMLElement>('.dock > *');
   const barRect = bar?.getBoundingClientRect();
   if (barRect && barRect.height > 0 && barRect.top < bottom && barRect.top > top + (bottom - top) / 2) {
     bottom = barRect.top;

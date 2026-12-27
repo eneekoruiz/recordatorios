@@ -1,3 +1,4 @@
+import { nextAt, withTime } from './dueTime';
 import { extractPrice } from './priceExtractor';
 
 export interface ParsedNLPResult {
@@ -471,6 +472,9 @@ export function parseNaturalLanguage(text: string): ParsedNLPResult {
     suggestedPrice = priceExtracted.price;
     cleanTitle = priceExtracted.cleanText || cleanTitle;
   }
+
+  if (suggestedDueDate) suggestedDueDate = withTime(suggestedDueDate, times[0]);
+  else if (times.length > 0 && !suggestedCycleId) suggestedDueDate = nextAt(times[0], now);
 
   return {
     times: [...new Set(times)],

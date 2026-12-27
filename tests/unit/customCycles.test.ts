@@ -100,7 +100,7 @@ describe('Gestión de Ciclos Temporales y Frecuencias', () => {
     // Lista simple/checklist -> Anotar, marcada como genérica (las cabeceras no pintan distintivo)
     expect(getListBadgeInfo({ id: 'l4', name: 'Ideas sueltas', color: '#ff9500', listType: 'simple' })).toEqual({
       label: 'Anotar',
-      color: 'var(--text-tertiary)',
+      color: 'var(--ink-3)',
       generic: true
     });
   });

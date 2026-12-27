@@ -492,20 +492,6 @@ button:disabled {
   .modal-btn-secondary:hover { background: var(--hairline); }
 }
 
-.premium-toast {
-  color: var(--ink);
-  border-radius: 999px;
-  font-size: .88rem;
-  font-weight: 600;
-}
-
-[data-theme="light"] .premium-toast {
-  color: #1d1d1f;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
 /* Modernize legacy prompt-based configuration surfaces without changing data logic. */
 .prompt-overlay {
   position: fixed !important;
@@ -808,17 +794,6 @@ html, body {
     left: 50%;
     width: 38px;
     transform: translateX(-50%);
-  }
-}
-
-@media (min-width: 769px) {
-  .desktop-shortcut-bar {
-    display: flex !important;
-  }
-}
-@media (max-width: 768px) {
-  .desktop-shortcut-bar {
-    display: none !important;
   }
 }
 

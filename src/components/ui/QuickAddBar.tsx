@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, SlidersHorizontal, ArrowUp, Calendar, Clock, AlertCircle, Hash, List as ListIcon, Repeat, Users, Coins, Loader2, X } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, ArrowUp, Calendar, Clock, Flag, Hash, List as ListIcon, Repeat, Users, Coins, Loader2, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { parseNaturalLanguage } from '../../utils/nlp';
 import { SoundService } from '../../services/SoundService';
@@ -9,6 +9,7 @@ import { isCaducidadesList } from '../../utils/specialLists';
 import { formatEuro } from '../../utils/format';
 import { useCalendarStore } from '../../store/useCalendarStore';
 import { parseDayKey } from '../../utils/calendar';
+import { withTime } from '../../utils/dueTime';
 import { AIService, type ProposedBatch } from '../../services/AIService';
 import { smartViewDefaults, withoutTags } from '../../utils/listOptions';
 import { HapticService } from '../../services/HapticService';
@@ -25,18 +26,23 @@ interface QuickAddBarProps {
 
 const PRIORITY_LABELS: Record<string, string> = { high: 'alta', medium: 'media', low: 'baja' };
 
+const shortDate = (date: Date) => date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/**
+ * La barra de abajo, la misma en toda la app. Se escribe o se dicta como a una persona: un recordatorio se
+ * apunta al momento (con «Deshacer») y una pregunta sigue en el chat.
+ */
 export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarProps) {
   const [text, setText] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
   // La barra es la conversación con la IA: mientras piensa, y lo que responde después.
   const [isThinking, setIsThinking] = useState(false);
   const [aiReply, setAiReply] = useState<{ text: string; detail?: string; createdIds: string[]; request?: AssistantRequest } | null>(null);
   const replyTimerRef = useRef<number | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const addTask = useAppStore(state => state.addTask);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const addTasksBatch = useAppStore(state => state.addTasksBatch);
   const deleteTask = useAppStore(state => state.deleteTask);
   const lists = useAppStore(state => state.lists);
+  const cycles = useAppStore(state => state.cycles);
   const listSections = useAppStore(state => state.listSections);
   // Una etiqueta o una lista inteligente no guarda nada: lo escrito va a su lista real con lo que haga falta para verse aquí.
   const smartView = smartViewDefaults(view, lists);
@@ -116,10 +122,10 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
     if (nlp.suggestedDueDate) {
       targetDueDate = nlp.suggestedDueDate.toISOString();
     } else if (currentView === 'smart_today') {
-      targetDueDate = new Date().toISOString();
+      targetDueDate = withTime(new Date()).toISOString();
     } else if (currentView === 'smart_calendar') {
       const day = calendarDay ? parseDayKey(calendarDay) : new Date();
-      targetDueDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).toISOString();
+      targetDueDate = withTime(day).toISOString();
     }
 
     // Alertas por hora
@@ -170,10 +176,10 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
   const viewDefaults = () => {
     const defaultListId = currentView.startsWith('list_') ? currentView.replace('list_', '') : undefined;
     let defaultDueDate: string | undefined;
-    if (currentView === 'smart_today') defaultDueDate = new Date().toISOString();
+    if (currentView === 'smart_today') defaultDueDate = withTime(new Date()).toISOString();
     else if (currentView === 'smart_calendar') {
       const day = calendarDay ? parseDayKey(calendarDay) : new Date();
-      defaultDueDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).toISOString();
+      defaultDueDate = withTime(day).toISOString();
     }
     const defaultCycleId = currentView.startsWith('cycle_') ? currentView : undefined;
     return { defaultListId, defaultDueDate, defaultCycleId };
@@ -282,266 +288,109 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
     showReply({ text: 'Deshecho.', createdIds: [] }, 2500);
   };
 
+  // El campo crece con el texto, hasta cinco líneas.
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 132)}px`;
+  }, [text]);
+
+  // Una lista pegada: un recordatorio por línea, y se pueden deshacer juntos.
+  const addLines = (lines: string[]) => {
+    const categoryId = currentView.startsWith('list_') ? currentView.replace('list_', '') : 'inbox';
+    const created = lines.map((line): Partial<TaskItem> => {
+      const read = parseNaturalLanguage(line);
+      return { id: crypto.randomUUID(), title: read.cleanTitle || line, categoryId, type: 'task', status: 'pending', priority: read.suggestedPriority || 'none', dueDate: read.suggestedDueDate?.toISOString(), ...smartView, created_at: new Date().toISOString() };
+    });
+    addTasksBatch(created);
+    SoundService.playPop();
+    showReply({ text: summarizeCreated(created, lists), createdIds: created.map((t) => t.id!) });
+  };
+
+  const openChat = () => {
+    const draft = text.trim();
+    HapticService.selection();
+    sendToAssistant({ text: draft });
+    if (draft) setText('');
+  };
+
   const showCalendarDay = Boolean(calendarDate && text.trim() && !nlp.suggestedDueDate);
-  const hasChips = nlp.times.length > 0 || Boolean(nlp.tags) || nlp.suggestedDueDate || showCalendarDay || nlp.suggestedCycleId || nlp.suggestedPriority || nlp.suggestedCategory || extractedPeople.length > 0 || Boolean(nlp.suggestedPrice);
+  const chips: { key: string; icon: typeof Calendar; label: string }[] = [];
+  if (nlp.suggestedDueDate) chips.push({ key: 'date', icon: Calendar, label: shortDate(nlp.suggestedDueDate) });
+  else if (showCalendarDay && calendarDate) chips.push({ key: 'date', icon: Calendar, label: shortDate(calendarDate) });
+  nlp.times.forEach((time) => chips.push({ key: `time-${time}`, icon: Clock, label: time }));
+  if (nlp.suggestedPriority) chips.push({ key: 'priority', icon: Flag, label: `Prioridad ${PRIORITY_LABELS[nlp.suggestedPriority] || nlp.suggestedPriority}` });
+  if (nlp.suggestedCategory) chips.push({ key: 'list', icon: ListIcon, label: matchedList?.name || nlp.suggestedCategory });
+  if (nlp.suggestedCycleId) chips.push({ key: 'cycle', icon: Repeat, label: 'Se repite' });
+  nlp.tags?.forEach((tag) => chips.push({ key: `tag-${tag}`, icon: Hash, label: tag }));
+  if (extractedPeople.length) chips.push({ key: 'people', icon: Users, label: extractedPeople.join(', ') });
+  if (nlp.suggestedPrice) chips.push({ key: 'price', icon: Coins, label: formatEuro(nlp.suggestedPrice) });
+
+  // El campo dice adónde va lo que se escriba.
+  const placeholder = isThinking ? 'Pensando…'
+    : view === 'smart_home' ? 'Apunta algo o pregunta'
+    : view === 'smart_today' ? 'Añadir para hoy'
+    : calendarDate ? `Añadir para el ${calendarDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }).replace(',', '')}`
+    : view === 'list_inbox' ? 'Añadir a la bandeja'
+    : view.startsWith('list_') ? `Añadir a ${lists.find((l) => l.id === view.slice(5))?.name ?? 'la lista'}`
+    : view.startsWith('cycle_') ? `Añadir a ${cycles.find((c) => c.id === view)?.name ?? 'la frecuencia'}`
+    : 'Nuevo recordatorio';
+  const ready = Boolean(text.trim());
 
   return (
-    <div 
-      style={{
-        width: '100%',
-        boxSizing: 'border-box'
-      }}
-    >
-      {/* Respuesta de la IA: qué ha apuntado, con «Deshacer» y «Abrir chat» para seguir hablando */}
+    <div className="ask">
       <AnimatePresence>
         {aiReply && (
           <motion.div
-            key="qa-ai-reply"
-            className="qa-ai-reply"
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.18 }}
+            key="reply" className="ask-reply" role="status" aria-live="polite"
+            initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            <Sparkles size={15} aria-hidden="true" className="qa-ai-reply-icon" />
-            <div className="qa-ai-reply-body">
-              <p className="qa-ai-reply-text">{aiReply.text}</p>
-              {aiReply.detail && <p className="qa-ai-reply-detail">{aiReply.detail}</p>}
+            <div className="ask-reply-text">
+              <p>{aiReply.text}</p>
+              {aiReply.detail && <small>{aiReply.detail}</small>}
             </div>
-            <div className="qa-ai-reply-actions">
-              {aiReply.createdIds.length > 0 && (
-                <button type="button" onClick={undoLastReply}>Deshacer</button>
-              )}
-              {aiReply.request && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const request = aiReply.request!;
-                    setAiReply(null);
-                    sendToAssistant(request);
-                  }}
-                >
-                  Abrir chat
-                </button>
-              )}
-              <button type="button" className="qa-ai-reply-close" aria-label="Cerrar respuesta" onClick={() => setAiReply(null)}>
-                <X size={14} aria-hidden="true" />
-              </button>
-            </div>
+            {aiReply.createdIds.length > 0 && <button type="button" onClick={undoLastReply}>Deshacer</button>}
+            {aiReply.request && !aiReply.createdIds.length && <button type="button" onClick={() => { const request = aiReply.request!; setAiReply(null); sendToAssistant(request); }}>Abrir chat</button>}
+            <button type="button" className="ask-reply-close" aria-label="Cerrar respuesta" onClick={() => setAiReply(null)}><X size={16} aria-hidden="true" /></button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div
-        className="quick-add-shell"
-        style={{
-          width: '100%',
-          background: 'var(--glass)',
-          backdropFilter: 'blur(35px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(35px) saturate(190%)',
-          border: isFocused ? '1px solid var(--accent)' : '1px solid var(--hairline)',
-          borderRadius: 30,
-          boxShadow: isFocused ? '0 12px 36px var(--accent-soft), 0 4px 16px rgba(0,0,0,0.1)' : '0 10px 32px rgba(0,0,0,0.12)',
-          padding: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: hasChips ? 8 : 0,
-          transition: 'border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-          boxSizing: 'border-box'
-        }}
-      >
-        {/* NLP Interactive Chips Row */}
-        <AnimatePresence>
-          {hasChips && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              style={{ display: 'flex', gap: 6, flexWrap: 'wrap', overflow: 'hidden' }}
-            >
-              {nlp.suggestedDueDate && (
-                <span className="qa-chip">
-                  <Calendar size={12} /> {nlp.suggestedDueDate.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}
-                </span>
-              )}
-              {showCalendarDay && calendarDate && (
-                <span className="qa-chip">
-                  <Calendar size={12} /> {calendarDate.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}
-                </span>
-              )}
-              {nlp.times.map(t => (
-                <span key={t} className="qa-chip">
-                  <Clock size={12} /> {t}
-                </span>
-              ))}
-              {nlp.suggestedPriority && (
-                <span className="qa-chip qa-chip--priority">
-                  <AlertCircle size={12} /> Prioridad {PRIORITY_LABELS[nlp.suggestedPriority] || nlp.suggestedPriority}
-                </span>
-              )}
-              {nlp.suggestedCategory && (
-                <span className="qa-chip qa-chip--list">
-                  <ListIcon size={12} /> {matchedList?.name || nlp.suggestedCategory}
-                </span>
-              )}
-              {nlp.suggestedCycleId && (
-                <span className="qa-chip qa-chip--cycle">
-                  <Repeat size={12} /> Se repite
-                </span>
-              )}
-              {nlp.tags?.map(tag => <span key={tag} className="qa-chip qa-chip--list"><Hash size={12} /> {tag}</span>)}
-              {extractedPeople.length > 0 && (
-                <span className="qa-chip qa-chip--people">
-                  <Users size={12} /> {extractedPeople.join(', ')}
-                </span>
-              )}
-              {nlp.suggestedPrice && (
-                <span className="qa-chip qa-chip--price" style={{ fontWeight: 600, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
-                  <Coins size={12} /> {formatEuro(nlp.suggestedPrice)}
-                </span>
-              )}
+      <form className="ask-bar" data-ready={ready || undefined} onSubmit={handleSubmit}>
+        <AnimatePresence initial={false}>
+          {chips.length > 0 && (
+            <motion.div className="ask-chips" aria-label="Entendido" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }}>
+              {chips.map(({ key, icon: Icon, label }) => <span key={key}><Icon size={14} strokeWidth={2.2} aria-hidden="true" />{label}</span>)}
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Input Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
-          <button
-            type="button"
-            onClick={() => {
-              const draft = text.trim();
-              sendToAssistant({ text: draft });
-              if (draft) setText('');
-            }}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              padding: 10,
-              minWidth: 44,
-              minHeight: 44,
-              flexShrink: 0,
-              borderRadius: 22,
-              color: text ? 'var(--accent)' : isFocused ? 'var(--accent)' : 'var(--ink-3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'color 0.2s ease, transform 0.2s ease'
-            }}
-            title="Abrir el chat de la IA (Ctrl+J)"
-            aria-label="Abrir el chat de la IA"
-          >
-            <Sparkles size={18} />
+        <button type="button" className="ask-spark" title="Abrir el chat (Ctrl+J)" aria-label="Abrir el chat de la IA" onClick={openChat}><Sparkles size={19} strokeWidth={2.1} /></button>
+        <textarea
+          ref={inputRef} rows={1} value={text} readOnly={isThinking} aria-busy={isThinking} placeholder={placeholder}
+          aria-label="Nuevo recordatorio o mensaje para la IA" enterKeyHint="send" autoComplete="off"
+          onChange={(e) => { setText(e.target.value); if (aiReply) setAiReply(null); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void handleSubmit(); }
+            if (e.key === 'Escape') e.currentTarget.blur();
+          }}
+          onPaste={(e) => {
+            const lines = e.clipboardData.getData('text').split('\n').map((l) => l.trim()).filter(Boolean);
+            if (lines.length < 2 || text.trim()) return;
+            e.preventDefault();
+            addLines(lines);
+          }}
+        />
+        <button
+          type="button" className="ask-more" title="Con todos los detalles" aria-label="Nuevo recordatorio con todos los detalles"
+          onClick={() => { const draft = text.trim(); onExpandDrawer(draft || undefined); if (draft) setText(''); }}
+        ><SlidersHorizontal size={19} strokeWidth={2.1} /></button>
+        {(ready || isThinking) && (
+          <button type="submit" className="ask-send" disabled={isThinking} title="Enviar (Intro)" aria-label={isThinking ? 'La IA está pensando' : 'Enviar'}>
+            {isThinking ? <Loader2 size={19} strokeWidth={2.4} className="spin-anim" aria-hidden="true" /> : <ArrowUp size={20} strokeWidth={2.5} aria-hidden="true" />}
           </button>
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={text}
-            onChange={e => { setText(e.target.value); if (aiReply) setAiReply(null); }}
-            readOnly={isThinking}
-            aria-busy={isThinking}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onPaste={e => {
-              const pasted = e.clipboardData.getData('text');
-              if (pasted.includes('\n')) {
-                e.preventDefault();
-                const lines = pasted.split('\n').map(l => l.trim()).filter(Boolean);
-                if (lines.length > 0) {
-                  setText(lines[0]);
-                  const defaultCategory = currentView.startsWith('list_') ? currentView.replace('list_', '') : 'inbox';
-                  lines.slice(1).forEach(line => {
-                    const extracted = parseNaturalLanguage(line);
-                    addTask({
-                      id: crypto.randomUUID(),
-                      title: extracted.cleanTitle || line,
-                      categoryId: defaultCategory,
-                      type: 'task',
-                      status: 'pending',
-                      priority: extracted.suggestedPriority || 'none',
-                      dueDate: extracted.suggestedDueDate ? extracted.suggestedDueDate.toISOString() : undefined,
-                      created_at: new Date().toISOString()
-                    }, { allowDuplicate: true });
-                  });
-                }
-              }
-            }}
-            placeholder={isThinking ? 'Pensando…' : 'Nuevo recordatorio'}
-            aria-label="Nuevo recordatorio o mensaje para la IA"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 44,
-              border: 'none',
-              background: 'transparent',
-              outline: 'none',
-              fontSize: '0.94rem',
-              color: 'var(--ink)',
-              fontFamily: 'var(--font-sans)',
-              padding: '4px 0'
-            }}
-          />
-
-          {/* Expand into full drawer */}
-          <button
-            type="button"
-            onClick={() => {
-              const draft = text.trim();
-              onExpandDrawer(draft || undefined);
-              if (draft) setText('');
-            }}
-            title="Opciones detalladas (editor completo)"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--ink-3)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 12,
-              minWidth: 44,
-              minHeight: 44,
-              flexShrink: 0,
-              borderRadius: 22,
-              transition: 'color 0.15s ease, background-color 0.15s ease'
-            }}
-          >
-            <SlidersHorizontal size={17} />
-          </button>
-
-          {/* Quick Submit Button */}
-          <button
-            type="submit"
-            disabled={!text.trim() || isThinking}
-            title="Enviar a la IA (Intro)"
-            aria-label={isThinking ? 'La IA está pensando' : 'Enviar a la IA'}
-            style={{
-              width: 44,
-              height: 44,
-              flexShrink: 0,
-              borderRadius: '50%',
-              background: text.trim() ? 'var(--accent)' : 'var(--hairline)',
-              color: text.trim() ? '#ffffff' : 'var(--ink-3)',
-              border: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: text.trim() ? 'pointer' : 'default',
-              transition: 'background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-              boxShadow: text.trim() ? '0 2px 8px rgba(0, 122, 255, 0.35)' : 'none',
-              opacity: text.trim() ? 1 : 0.4
-            }}
-          >
-            {isThinking
-              ? <Loader2 size={16} strokeWidth={2.5} className="spin-anim" aria-hidden="true" />
-              : <ArrowUp size={15} strokeWidth={2.5} aria-hidden="true" />}
-          </button>
-        </form>
-      </div>
+        )}
+      </form>
     </div>
   );
 }

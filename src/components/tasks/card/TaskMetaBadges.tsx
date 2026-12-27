@@ -9,6 +9,7 @@ import { getSeriesBreakdown } from '../../../utils/seriesTasks';
 import { parseRepRange, previousSessions, suggestLoad } from '../../../utils/gymProgression';
 import { isGymList, isShoppingList } from '../../../utils/specialLists';
 import { formatEuro } from '../../../utils/format';
+import { dueTime } from '../../../utils/dueTime';
 
 export interface TaskMetaBadgesProps {
   task: TaskItem;
@@ -170,9 +171,9 @@ export function TaskMetaBadges({
   let hasExactTime = false;
   if (task.dueDate && !dateIsRedundant) {
     const due = new Date(task.dueDate);
-    hasExactTime = due.getHours() !== 0 || due.getMinutes() !== 0;
-    const time = hasExactTime ? `, ${due.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : '';
-    add('due-date', 'date', <>{isRed && <span className="sr-only">Vencida: </span>}{sayDate(due)}{time}</>, isRed ? 'is-overdue' : isBlue ? 'is-today' : '', { title: 'Fecha: tocar para cambiarla' });
+    const at = dueTime(task);
+    hasExactTime = Boolean(at);
+    add('due-date', 'date', <>{isRed && <span className="sr-only">Vencida: </span>}{sayDate(due)}{at && `, ${at}`}</>, isRed ? 'is-overdue' : isBlue ? 'is-today' : '', { title: 'Fecha: tocar para cambiarla' });
   }
   // Con hora exacta, el momento del día sobra (y «Hoy, 14:55, por la mañana» se contradecía).
   if (timeOfDayInfo && !hasExactTime) {

@@ -1,11 +1,8 @@
 import { BackgroundTimersBar } from './components/layout/BackgroundTimersBar';
 import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, Suspense } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { MainContent } from './components/layout/MainContent';
-import { undoLastDeletion } from './utils/undoToast';
+import { Toast } from './components/ui/Toast';
 import { WidgetDashboard } from './components/layout/WidgetDashboard';
 
 import { PromptModal } from './components/layout/PromptModal';
@@ -167,17 +164,6 @@ function App() {
     };
   }, []);
 
-  // Ctrl/⌘+Z fuera de un campo de texto: deshace la última eliminación (30 s de margen).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
-      if (undoLastDeletion()) e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   // Limpieza higiénica al arrancar: purgar recordatorios vacíos residuales
   useEffect(() => {
@@ -218,8 +204,6 @@ function App() {
   const navStack = useNavigation((state) => state.stack);
   const navView = useNavigation((state) => state.currentView());
   const { pop: navPop, reset: navReset } = useNavigation();
-  const [globalToast, setGlobalToast] = useState<{ message: string; onUndo?: () => void } | string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
   const theme = useAppStore((state) => state.theme) || 'light';
 
   // ── Theme synchronization (Always light mode by default) ─────────
@@ -250,20 +234,6 @@ function App() {
       root.classList.remove('theme-switching');
     };
   }, [theme]);
-
-  useEffect(() => {
-    const handleToast = (e: any) => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-      setGlobalToast(e.detail);
-      const timeoutMs = (typeof e.detail === 'object' && e.detail?.onUndo) ? 6000 : 3500;
-      toastTimerRef.current = window.setTimeout(() => setGlobalToast(null), timeoutMs);
-    };
-    window.addEventListener('show-toast', handleToast);
-    return () => {
-      window.removeEventListener('show-toast', handleToast);
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    };
-  }, []);
 
   useAppLayout(setIsMobile);
 
@@ -439,7 +409,10 @@ function App() {
   return (
     <div className={`app-container ${isMobile ? `mobile-${mobileView}` : ''}`}>
       <div className="sidebar-container">
-        <Sidebar currentView={currentView} onSelectView={handleSelectView} isMobile={isMobile} />
+        <Sidebar
+          currentView={currentView} onSelectView={handleSelectView} isMobile={isMobile}
+          onOpenNewTask={(title) => { setEditingTaskId(null); setDrawerInitialFocus(undefined); setDrawerInitialTitle(title); setDefaultSectionId(undefined); setIsDrawerOpen(true); }}
+        />
       </div>
 
       <div className="main-container">
@@ -558,67 +531,7 @@ function App() {
       )}
       <ConfirmHost />
 
-      {globalToast && createPortal(
-        <AnimatePresence>
-          <motion.div
-            className="premium-toast"
-            role="status"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 12, 
-              justifyContent: 'space-between', 
-              minWidth: 280, 
-              maxWidth: '90vw', 
-              boxSizing: 'border-box',
-              zIndex: 999999 
-            }}
-            initial={{ opacity: 0, y: 16, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: 16, x: "-50%" }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            drag="x"
-            dragConstraints={{ left: -100, right: 100 }}
-            onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 50) setGlobalToast(null); }}
-          >
-            <span style={{ fontSize: '0.86rem', fontWeight: 550 }}>
-              {typeof globalToast === 'string' ? globalToast : globalToast.message}
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              {typeof globalToast !== 'string' && globalToast.onUndo && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    globalToast.onUndo?.();
-                    setGlobalToast(null);
-                  }}
-                  style={{
-                    background: '#0071e3',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '4px 10px',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(0, 122, 255, 0.3)'
-                  }}
-                >
-                  Deshacer
-                </button>
-              )}
-              <button
-                onClick={() => setGlobalToast(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', display: 'flex', padding: 4 }}
-                title="Cerrar"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </motion.div>
-        </AnimatePresence>,
-        document.body
-      )}
+      <Toast />
     </div>
   );
 }

@@ -30,10 +30,10 @@ export function MenuSurface({ open, onClose, label, asSheet, anchorRef, width = 
     const anchor = anchorRef.current?.getBoundingClientRect();
     if (!anchor) return;
     const top = anchor.bottom + 8;
-    const below = window.innerHeight - top - 12;
-    // Si debajo no cabe, sube lo justo para verse entero.
     const height = Math.min(ref.current?.scrollHeight ?? 320, window.innerHeight - 24);
-    const y = height > below ? Math.max(12, window.innerHeight - 12 - height) : top;
+    const fits = height <= window.innerHeight - top - 12;
+    // Si debajo no cabe, va encima del botón; si tampoco, sube lo justo para verse entero.
+    const y = fits ? top : anchor.top - 8 - height >= 12 ? anchor.top - 8 - height : Math.max(12, window.innerHeight - 12 - height);
     setPlace({ top: y, left: Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12)), maxHeight: window.innerHeight - y - 12 });
   }, [open, asSheet, anchorRef, width]);
 

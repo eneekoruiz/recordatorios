@@ -14,7 +14,6 @@ import { SMART_LISTS } from '../../constants/smartLists';
 import { QuickAddBar } from '../ui/QuickAddBar';
 import { InsightCard } from '../training/InsightCard';
 import '../training/Training.css';
-import { BottomShortcutBar } from './BottomShortcutBar';
 import { HapticService } from '../../services/HapticService';
 import { SoundService } from '../../services/SoundService';
 import { extractPeopleFromText, calculateExpirationStatus, calculateSubscriptionCosts, findFlashbackMemories, isCompletedInCurrentPeriod, isSkippedInCurrentPeriod, isTaskActuallyCompletedInCurrentPeriod, getRoutineSessionDates, matchesPeriod, getStartOfWeek } from '../../services/TaskService';
@@ -46,7 +45,6 @@ import { QuickWeightPromptModal } from '../tasks/QuickWeightPromptModal';
 import { withoutUnusedRoutines, shouldPromptWeight, isSectionInGymSplit, switchGymRoutineSplit, type GymRoutineSplit } from '../../utils/gymExercises';
 import { MainGlassHeader } from './main/MainGlassHeader';
 import { MainSectionHeader } from './main/MainSectionHeader';
-import { DeletedTaskToast } from './main/DeletedTaskToast';
 import { SectionContextMenu, type SectionMenuState } from './main/SectionContextMenu';
 import { MainPageHeader } from './main/MainPageHeader';
 import { DailyBriefingBanner } from './DailyBriefingBanner';
@@ -72,7 +70,7 @@ import { getReservedFrequencyColor } from '../../constants/colors';
 import { BatchTaskActionsBar } from '../tasks/BatchTaskActionsBar';
 import { downloadIcsFile } from '../../utils/icsExporter';
 import { exportReportToPdf } from '../../utils/pdfExport';
-import { parseTaskPrice } from '../../utils/format';
+import { parseTaskPrice, plural } from '../../utils/format';
 import { createEdgeAutoScroll, findScrollableParent } from '../../utils/dragDrop';
 import { insideHelen } from '../../utils/embed';
 import { ROOM_ANY_FREQUENCY_PREFIX, roomSectionId } from '../../utils/limpiezaRooms';
@@ -205,7 +203,6 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
   const [confirmProps, setConfirmProps] = useState<{ title: string; message: string; onConfirm: () => void }>({ title: '', message: '', onConfirm: () => {} });
   // Orden fuera de una lista (vistas inteligentes y de frecuencia). Cada lista guarda el suyo.
   const [sortByState, setSortByState] = useState<TaskSortMode>('manual');
-  const [deletedToast, setDeletedToast] = useState<{ id: string; title: string; timeoutId: number } | null>(null);
   const [isEditingCycle, setIsEditingCycle] = useState(false);
   const [cycleEditName, setCycleEditName] = useState('');
   const [showCelebration, setShowCelebration] = useState(false);
@@ -309,15 +306,6 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
     HapticService.selection();
   }, []);
 
-  const handleUndoDelete = useCallback((taskId: string) => {
-    if (deletedToast && deletedToast.timeoutId) {
-      window.clearTimeout(deletedToast.timeoutId);
-    }
-    updateTask(taskId, { deleted_at: undefined });
-    setDeletedToast(null);
-    SoundService.playUncomplete();
-    HapticService.selection();
-  }, [deletedToast, updateTask]);
   // Vista especial para "Qué he hecho": Por Personas o Línea de Tiempo (Timeline)
   const [lifeLogViewMode, setLifeLogViewMode] = useState<'people' | 'timeline'>('people');
   // Filtro de persona específica en Qué he hecho
@@ -980,11 +968,10 @@ const CORE_CYCLES = [
     // no hay nada que recuperar y el aviso «eliminado» solo confunde.
     if (!(task.title || '').trim()) return;
 
-    const timeoutId = window.setTimeout(() => {
-      setDeletedToast(null);
-    }, 6000);
-
-    setDeletedToast({ id: taskId, title: task.title, timeoutId });
+    showUndoToast(`«${task.title}» eliminado`, () => {
+      useAppStore.getState().updateTask(taskId, { deleted_at: undefined });
+      SoundService.playUncomplete();
+    });
   }, [tasks, updateTask]);
 
   const isCatCollapsed = useCallback((category: string) => {
@@ -1139,11 +1126,8 @@ const CORE_CYCLES = [
     });
     if (ok) {
       emptySection(sectionMenu.sectionId || '', uniqueTasks.map(t => t.id));
-      const timeoutId = window.setTimeout(() => setDeletedToast(null), 5000);
-      setDeletedToast({
-        id: sectionMenu.sectionId || 'section',
-        title: `Se vació «${sectionMenu.sectionName}» (${uniqueTasks.length} recordatorios)`,
-        timeoutId: timeoutId as unknown as number
+      showUndoToast(`«${sectionMenu.sectionName}» vaciada, ${plural(uniqueTasks.length, 'recordatorio')} a la papelera`, () => {
+        uniqueTasks.forEach((t) => useAppStore.getState().updateTask(t.id, { deleted_at: undefined }));
       });
     }
   }, [sectionMenu, groupedTasks, emptySection]);
@@ -4479,57 +4463,17 @@ const CORE_CYCLES = [
       </Suspense>
 
       {currentView !== 'TRASH' && (
-        <>
-          {/* Capa de desenfoque y degradado inferior para controles flotantes */}
-          <div
-            className="bottom-floating-glass-bar"
-            aria-hidden="true"
-          />
-
-          <div
-            className="bottom-dock-container"
-            style={{
-              position: 'absolute',
-              bottom: 'max(18px, env(safe-area-inset-bottom))',
-              left: 0,
-              right: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              padding: '0 20px',
-              pointerEvents: 'none',
-              zIndex: 42,
-              boxSizing: 'border-box'
-            }}
-          >
-            <div style={{ flex: 1, maxWidth: 560, minWidth: 0, pointerEvents: 'auto' }}>
-              <QuickAddBar currentView={currentView} onExpandDrawer={(draft) => onOpenNewTask(undefined, draft)} />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, pointerEvents: 'auto', flexShrink: 0 }}>
-              <BottomShortcutBar />
-            </div>
-          </div>
-        </>
+        <div className="dock">
+          {selectedTaskIds.size > 0 || isExplicitSelectionMode
+            ? (
+              <BatchTaskActionsBar
+                selectedTaskIds={selectedTaskIds} listSections={listSections || []} tasks={tasks} currentListId={currentList?.id}
+                onClearSelection={() => { setSelectedTaskIds(new Set()); setIsExplicitSelectionMode(false); }}
+              />
+            )
+            : <QuickAddBar currentView={currentView} onExpandDrawer={(draft) => onOpenNewTask(undefined, draft)} />}
+        </div>
       )}
-
-      <DeletedTaskToast
-        toast={deletedToast}
-        onUndo={handleUndoDelete}
-        onDismiss={() => {
-          if (deletedToast?.timeoutId) window.clearTimeout(deletedToast.timeoutId);
-          setDeletedToast(null);
-        }}
-      />
-
-      <BatchTaskActionsBar
-        selectedTaskIds={selectedTaskIds}
-        isExplicitSelectionMode={isExplicitSelectionMode}
-        onClearSelection={() => { setSelectedTaskIds(new Set()); setIsExplicitSelectionMode(false); }}
-        listSections={listSections || []}
-        tasks={tasks}
-        currentListId={currentList?.id}
-      />
 
       <QuickWeightPromptModal
         isOpen={Boolean(pendingWeightPrompt)}

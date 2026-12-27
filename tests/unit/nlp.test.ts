@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseNaturalLanguage } from '../../src/utils/nlp';
+import { dueTime, nextAt } from '../../src/utils/dueTime';
 
 describe('lenguaje natural', () => {
   it('extrae prioridad, lista y hora del ejemplo del onboarding', () => {
@@ -53,9 +54,17 @@ describe('lenguaje natural', () => {
     expect(r.suggestedDueDate).toBeDefined();
   });
 
+  it('una hora sin día es la próxima vez que el reloj la marque, y un día sin hora va a mediodía', () => {
+    const at = (h: number, m = 0) => new Date(2026, 11, 27, h, m);
+    expect(nextAt('18:00', at(10))).toEqual(at(18));
+    expect(nextAt('18:00', at(19, 51))).toEqual(new Date(2026, 11, 28, 18));
+    expect(dueTime({ dueDate: parseNaturalLanguage('Regar las plantas mañana').suggestedDueDate!.toISOString() })).toBeNull();
+    expect(dueTime({ dueDate: parseNaturalLanguage('Llamar a Ane mañana a las 18').suggestedDueDate!.toISOString() })).toBe('18:00');
+  });
+
   it('«de la mañana» o «por la mañana» no significan «mañana»', () => {
     const pastillas = parseNaturalLanguage('Tomar pastillas a las 9 de la mañana');
-    expect(pastillas.suggestedDueDate).toBeUndefined();
+    expect(pastillas.suggestedDueDate).toEqual(nextAt('09:00'));
     expect(pastillas.times).toEqual(['09:00']);
     expect(pastillas.cleanTitle).toBe('Tomar pastillas');
     expect(parseNaturalLanguage('Correr por la mañana').suggestedDueDate).toBeUndefined();

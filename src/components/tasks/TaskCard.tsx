@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { motion, useMotionValue, useTransform, useMotionValueEvent, animate } from 'framer-motion';
 import { ArrowLeftRight, ChevronDown, Flag, GripVertical, Info, Lock, RotateCcw, X } from 'lucide-react';
 import type { TaskItem, ListSection } from '../../models/Task';
@@ -274,7 +273,6 @@ export const TaskCard = React.memo(function TaskCard({
   }, []);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isSwapModalOpen, setIsSwapModalOpen] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title || '');
   const [isEditingNote, setIsEditingNote] = useState(false);
@@ -1028,10 +1026,12 @@ export const TaskCard = React.memo(function TaskCard({
         }
       }}
       onClickCapture={(e) => {
-        if (didLongPressRef.current) {
-          e.stopPropagation();
-          e.preventDefault();
-        }
+        // Eligiendo varios, tocar la fila solo la marca (en pointerdown): ni se edita ni se completa.
+        const selecting = Boolean(onToggleSelect && (isSelectionMode || e.ctrlKey || e.metaKey));
+        if (!selecting && !didLongPressRef.current) return;
+        e.stopPropagation();
+        e.preventDefault();
+        if (selecting && e.detail === 0) onToggleSelect?.(task.id);
       }}
       onPointerMove={(e) => {
         if (e.pointerType === 'touch' && didLongPressRef.current && touchDragLiftedRef.current && !touchDragActiveRef.current && !isDraggingTouch) {
@@ -1556,30 +1556,6 @@ export const TaskCard = React.memo(function TaskCard({
         />
       )}
 
-      {feedback && createPortal(
-        <motion.div
-          className="premium-toast"
-          role="status"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', minWidth: 260, boxSizing: 'border-box' }}
-          initial={{ opacity: 0, y: 14, x: '-50%' }}
-          animate={{ opacity: 1, y: 0, x: '-50%' }}
-          exit={{ opacity: 0, y: 14, x: '-50%' }}
-          transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-          drag="x"
-          dragConstraints={{ left: -100, right: 100 }}
-          onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 50) setFeedback(null); }}
-        >
-          <span>{feedback}</span>
-          <button
-            onClick={() => setFeedback(null)}
-            style={{ background: 'transparent', border: 'none', color: 'var(--ink-3)', cursor: 'pointer', display: 'flex', padding: 4 }}
-            title="Cerrar"
-          >
-            <X size={16} />
-          </button>
-        </motion.div>,
-        document.body
-      )}
     </div>
   );
 });

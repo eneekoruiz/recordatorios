@@ -7,7 +7,8 @@ import { buildDailyBriefing } from '../../services/DailyBriefingService';
 import { HapticService } from '../../services/HapticService';
 import { insideHelen } from '../../utils/embed';
 import { getUserFirstName } from '../../utils/userIdentity';
-import { formatRelativeDay, formatTime, plural } from '../../utils/format';
+import { formatRelativeDay, plural } from '../../utils/format';
+import { dueTime } from '../../utils/dueTime';
 import './DailyGreetingModal.css';
 import { RoutineRecovery } from './RoutineRecovery';
 import { QuickMood } from '../mood/QuickMood';
@@ -232,7 +233,7 @@ export const DailyGreetingModal: React.FC<DailyGreetingModalProps> = ({ onSelect
                 <span className="greeting-focus-label">Por dónde empezar</span>
                 {briefing.focus.map((task) => {
                   const due = task.dueDate ? new Date(task.dueDate) : null;
-                  const hasTime = due && (due.getHours() !== 0 || due.getMinutes() !== 0);
+                  const at = dueTime(task);
                   return (
                     <button type="button" key={task.id} className="greeting-task" onClick={() => openTask(task.id)}>
                       <span className="greeting-task-dot" data-priority={task.priority || 'none'} aria-hidden="true" />
@@ -240,7 +241,7 @@ export const DailyGreetingModal: React.FC<DailyGreetingModalProps> = ({ onSelect
                         <span className="greeting-task-title">{task.title}</span>
                         {due && (
                           <span className="greeting-task-meta">
-                            {hasTime ? `${formatRelativeDay(due)} · ${formatTime(due)}` : formatRelativeDay(due)}
+                            {at ? `${formatRelativeDay(due)}, ${at}` : formatRelativeDay(due)}
                           </span>
                         )}
                       </span>

@@ -56,7 +56,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 }
 /* Los campos dentro de una tarjeta ya marcan el foco con el borde del contenedor. */
 .input-group :where(input, textarea):focus-visible,
-.quick-add-shell :where(input, textarea):focus-visible,
 .auth-field input:focus-visible {
   outline: none !important;
   box-shadow: none !important;
@@ -67,46 +66,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 }
 
 /* ---------- Desenfoque y degradado inferior para controles flotantes ---------- */
-.bottom-floating-glass-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: calc(90px + env(safe-area-inset-bottom, 0px));
-  pointer-events: none !important;
-  z-index: 40;
-  background: linear-gradient(to bottom, transparent 0%, var(--canvas) 85%);
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in srgb, var(--canvas) 25%, transparent) 22%,
-    color-mix(in srgb, var(--canvas) 70%, transparent) 50%,
-    color-mix(in srgb, var(--canvas) 94%, transparent) 78%,
-    var(--canvas) 100%
-  );
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 100%);
-}
-
-/* ── Barra de añadido rápido: fichas detectadas por lenguaje natural ── */
-.qa-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
-  color: var(--accent);
-  white-space: nowrap;
-}
-.qa-chip--priority { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
-.qa-chip--list { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
-.qa-chip--cycle { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); }
-.qa-chip--people { background: color-mix(in srgb, var(--purple) 14%, transparent); color: var(--purple); }
 
 /* ── Hoja de detalles: cabecera en frase, como en iOS ── */
 .drawer-header h3 {
@@ -135,10 +94,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 /* ═══════════════════════════════════════════════════════════
    TOAST — premium improvements
    ═══════════════════════════════════════════════════════════ */
-.premium-toast {
-  /* Ensure iOS safe-area bottom is always respected */
-  bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px)) !important;
-}
 
 /* Progress bar countdown inside toast */
 @keyframes toast-countdown {
@@ -153,14 +108,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 /* ═══════════════════════════════════════════════════════════
    MOBILE — responsive tap target improvements
    ═══════════════════════════════════════════════════════════ */
-@media (max-width: 768px) {
-  /* En móvil los chips de duración van al final de la fila, no en la misma línea que el título */
-  /* QuickAdd: más alto para facilitar escritura con teclado en pantalla */
-  .quick-add-shell {
-    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
-  }
-  /* Drawer: altura máxima en móvil */
-}
 
 /* ═══════════════════════════════════════════════════════════
    ANIMATIONS — micro-interacciones pulidas
@@ -372,9 +319,6 @@ button[aria-label="Opciones de sección"]::before {
 }
 
 /* ---------- Barra de añadir: cápsula de cristal ligera ---------- */
-.quick-add-shell:focus-within {
-  box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 16px rgba(0, 0, 0, 0.08) !important;
-}
 
 /* Desglose de tareas periódicas propias e incluidas (ej. 22 (7 + 15)) */
 
@@ -1581,86 +1525,6 @@ body.dark .stats-page .stat-card-hint {
    2) periodo · duración              [Rutina completa]
    Los controles son cajas reales de 44 px con márgenes negativos: no engordan la fila.
    ══════════════════════════════════════════════════════════════════════════ */
-
-/* Metadatos de la fila de tarea (frecuencia, duración, precio…): cada dato sigue siendo un
-   botón real de 44 × 44 px, pero con márgenes negativos para que la línea mida lo que el texto
-   (antes los 44 px empujaban la fila hasta casi 100 px y separaban los datos con huecos). */
-/* Si los datos ocupan dos líneas, 26 px entre ellas (18 de texto + 26 = 44): así las cajas de
-   44 px de una línea no tapan las de la siguiente. En una sola línea no cambia nada. */
-
-/* Respuesta de la IA sobre la barra «Nuevo recordatorio» */
-.qa-ai-reply {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0 4px 8px;
-  padding: 10px 12px 10px 14px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
-  color: var(--ink);
-  box-sizing: border-box;
-}
-.qa-ai-reply-icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--accent);
-}
-.qa-ai-reply-body {
-  flex: 1 1 160px;
-  min-width: 0;
-}
-.qa-ai-reply-text {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 550;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.qa-ai-reply-detail {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--ink-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.qa-ai-reply-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-}
-.qa-ai-reply-actions button {
-  appearance: none;
-  min-height: 44px;
-  min-width: 44px;
-  margin: -12px 0;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--accent);
-  cursor: pointer;
-  border-radius: 10px;
-}
-.qa-ai-reply-actions .qa-ai-reply-close {
-  color: var(--ink-3);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-.qa-ai-reply-actions button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
 @media (prefers-reduced-motion: reduce) {
   .spin-anim { animation: none !important; }
 }
@@ -1786,45 +1650,6 @@ button.form-row:active:not(:disabled) { background: var(--hover); }
 }
 .ai-workout-apply:disabled { opacity: 0.5; cursor: not-allowed; }
 .ai-workout-apply:active:not(:disabled) { transform: scale(0.985); }
-
-/* ── Barra «Cuéntale algo a la IA» de la pantalla principal ──────────────── */
-.home-ask-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  max-width: 560px;
-  min-height: 48px;
-  padding: 4px 4px 4px 6px;
-  border-radius: 999px;
-}
-.home-ask-spark,
-.home-ask-send {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-.home-ask-spark { background: linear-gradient(135deg, #0a84ff, #5e5ce6); color: #fff; }
-.home-ask-input {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-size: 16px; /* 16 px: iOS no hace zoom al enfocar */
-  outline: none;
-}
-.home-ask-input::placeholder { color: var(--ink-3); }
-.home-ask-send { background: var(--fill); color: var(--ink-3); transition: background-color 0.15s ease, color 0.15s ease; }
-.home-ask-send.is-ready { background: var(--accent); color: #fff; }
-.home-ask-spark:active, .home-ask-send:active { transform: scale(0.94); }
 
 /* When the bar is really tight (a 320px screen, or large text: rem here
    follows the user's font size), the title takes its own row above the

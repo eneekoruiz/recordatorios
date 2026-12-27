@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { TaskItem } from '../../src/models/Task';
-import { addMonthsClamped, buildCalendar, dayKey, firstAlertTime, monthWeeks } from '../../src/utils/calendar';
+import { addMonthsClamped, buildCalendar, dayKey, monthWeeks } from '../../src/utils/calendar'
+import { firstAlertTime } from '../../src/utils/dueTime';
 
 // Sábado 26 de septiembre de 2026, 10:00 (hora local del entorno de pruebas)
 const NOW = new Date(2026, 8, 26, 10, 0);

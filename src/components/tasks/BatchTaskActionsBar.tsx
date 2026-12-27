@@ -1,15 +1,15 @@
-import { humanizeInternalName } from '../../utils/sectionRoutine';
-import React, { useState, useRef } from 'react';
-import { useModalFocus } from '../../hooks/useModalFocus';
-import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutList, IndentIncrease, CheckCircle2, Trash2, X, FolderInput } from 'lucide-react';
-import type { TaskItem, ListSection } from '../../models/Task';
+import { useRef, useState, type RefObject } from 'react';
+import { motion } from 'framer-motion';
+import { CircleCheck, FolderInput, IndentIncrease, LayoutList, Trash2 } from 'lucide-react';
+import type { ListSection, TaskItem } from '../../models/Task';
 import { useAppStore } from '../../store/useAppStore';
-import { showUndoToast } from '../../utils/undoToast';
 import { HapticService } from '../../services/HapticService';
 import { SoundService } from '../../services/SoundService';
-import { buildAllMoveDestinations } from '../../utils/taskMove';
-import { formatSectionTitle } from '../../utils/sectionRoutine';
+import { showUndoToast } from '../../utils/undoToast';
+import { plural } from '../../utils/format';
+import { confirmDialog } from '../ui/confirmDialog';
+import { DestinationList, type Destination } from '../ui/DestinationList';
+import { MenuItem, MenuSurface } from '../ui/MenuSurface';
 
 interface BatchTaskActionsBarProps {
   selectedTaskIds: Set<string>;
@@ -17,643 +17,68 @@ interface BatchTaskActionsBarProps {
   listSections: ListSection[];
   tasks: Record<string, TaskItem>;
   currentListId?: string;
-  isExplicitSelectionMode?: boolean;
 }
 
-export const BatchTaskActionsBar: React.FC<BatchTaskActionsBarProps> = ({
-  selectedTaskIds,
-  onClearSelection,
-  listSections,
-  tasks,
-  currentListId,
-  isExplicitSelectionMode,
-}) => {
-  const moveTaskToDestination = useAppStore(state => state.moveTaskToDestination);
-  const lists = useAppStore(state => state.lists);
-  const nestTask = useAppStore(state => state.nestTask);
-  const deleteTask = useAppStore(state => state.deleteTask);
-  const toggleTask = useAppStore(state => state.toggleTask);
+type Panel = 'list' | 'section' | 'nest';
 
-  const [activeModal, setActiveModal] = useState<'list' | 'section' | 'nest' | 'delete' | null>(null);
-
-  const sheetRef = useRef<HTMLDivElement>(null);
-  useModalFocus(sheetRef, activeModal !== null, () => setActiveModal(null));
-
-  if (selectedTaskIds.size === 0 && !isExplicitSelectionMode) return null;
-
+/** Con varios elegidos, la barra de abajo pasa a decir qué hacer con ellos. */
+export function BatchTaskActionsBar({ selectedTaskIds, onClearSelection, listSections, tasks, currentListId }: BatchTaskActionsBarProps) {
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const anchor = useRef<HTMLButtonElement>(null) as RefObject<HTMLButtonElement | null>;
+  const ids = [...selectedTaskIds].filter((id) => tasks[id]);
   const count = selectedTaskIds.size;
+  const close = () => setPanel(null);
+  const done = (message?: string) => { HapticService.notification('success'); setPanel(null); onClearSelection(); if (message) window.dispatchEvent(new CustomEvent('show-toast', { detail: message })); };
 
-  const allDestinationGroups = buildAllMoveDestinations(lists || [], listSections, currentListId);
-
-  // Tareas candidatas para anidar (excluyendo las seleccionadas y sus descendientes)
-  const candidateParentTasks = Object.values(tasks).filter(t => {
-    if (!t || t.deleted_at) return false;
-    if (selectedTaskIds.has(t.id)) return false;
-    if (currentListId && t.categoryId !== currentListId) return false;
-    return true;
-  });
-
-  const handleMoveToList = (listId: string) => {
-    HapticService.notification('success');
-    selectedTaskIds.forEach(id => {
-      moveTaskToDestination(id, { listId, sectionId: null });
-    });
-    setActiveModal(null);
-    onClearSelection();
+  const move = ({ listId, sectionId, cycleId }: Destination) => {
+    const { moveTaskToDestination, lists } = useAppStore.getState();
+    ids.forEach((id) => moveTaskToDestination(id, { listId, sectionId, cycleId }));
+    const name = lists.find((l) => l.id === listId)?.name;
+    done(name ? `${plural(ids.length, 'recordatorio')} en «${name}»` : undefined);
   };
-
-  const handleMoveToSection = (target: { listId?: string; sectionId: string | null; cycleId?: string | null }) => {
-    HapticService.notification('success');
-    selectedTaskIds.forEach(id => {
-      moveTaskToDestination(id, {
-        listId: target.listId,
-        sectionId: target.sectionId,
-        cycleId: target.cycleId,
-      });
-    });
-    setActiveModal(null);
-    onClearSelection();
-  };
-
-  const handleNestInTask = (parentTaskId: string) => {
-    HapticService.notification('success');
-    selectedTaskIds.forEach(id => {
-      nestTask(id, parentTaskId);
-    });
-    setActiveModal(null);
-    onClearSelection();
-  };
-
-  const handleBatchToggle = () => {
-    HapticService.notification('success');
+  const nestIn = (parentId: string) => { ids.forEach((id) => useAppStore.getState().nestTask(id, parentId)); done(); };
+  const toggle = () => {
     SoundService.playComplete();
-    selectedTaskIds.forEach(id => {
-      const t = tasks[id];
-      if (t) toggleTask(id, t.status === 'completed');
-    });
-    onClearSelection();
+    ids.forEach((id) => useAppStore.getState().toggleTask(id, tasks[id].status === 'completed'));
+    done();
   };
-
-  const handleBatchDelete = () => {
-    HapticService.impact('heavy');
-    const ids = Array.from(selectedTaskIds).filter((id) => tasks[id]);
-    ids.forEach(id => {
-      deleteTask(id);
+  const remove = async () => {
+    const ok = await confirmDialog({
+      title: `¿Eliminar ${plural(ids.length, 'recordatorio')}?`,
+      message: 'Quedan 30 días en la papelera, por si te arrepientes.',
+      confirmText: 'Eliminar',
     });
-    if (ids.length > 0) {
-      showUndoToast(
-        ids.length === 1 ? `«${tasks[ids[0]].title}» eliminado` : `${ids.length} recordatorios eliminados`,
-        () => ids.forEach((id) => useAppStore.getState().restoreTask(id))
-      );
-    }
-    setActiveModal(null);
-    onClearSelection();
+    if (!ok) return;
+    ids.forEach((id) => useAppStore.getState().deleteTask(id));
+    if (ids.length) showUndoToast(ids.length === 1 ? `«${tasks[ids[0]].title}» eliminado` : `${ids.length} recordatorios eliminados`, () => ids.forEach((id) => useAppStore.getState().restoreTask(id)));
+    done();
   };
+  const open = (next: Panel) => (e: React.MouseEvent<HTMLButtonElement>) => { anchor.current = e.currentTarget; setPanel(next); };
+  const parents = panel === 'nest' ? Object.values(tasks).filter((t) => t && !t.deleted_at && !selectedTaskIds.has(t.id) && !t.parentId && (!currentListId || t.categoryId === currentListId)) : [];
 
   return (
-    <>
-      <motion.div
-        initial={{ y: 80, opacity: 0, scale: 0.95 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        exit={{ y: 80, opacity: 0, scale: 0.95 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        style={{
-          position: 'fixed',
-          bottom: 24,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 999995,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '6px 10px 6px 14px',
-          background: 'var(--glass)',
-          backdropFilter: 'blur(30px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-          borderRadius: 999,
-          border: '1px solid var(--hairline)',
-          boxShadow: '0 12px 36px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.06)',
-          maxWidth: 'calc(100vw - 32px)',
-          overflowX: 'auto',
-          userSelect: 'none'
-        }}
-      >
-        {/* Contador de seleccionados */}
-        <span
-          style={{
-            fontSize: '0.85rem',
-            fontWeight: 700,
-            fontVariantNumeric: 'tabular-nums',
-            color: 'var(--ink)',
-            whiteSpace: 'nowrap',
-            paddingRight: 6,
-            borderRight: '1px solid var(--hairline)'
-          }}
-        >
-          {count} {count === 1 ? 'seleccionado' : 'seleccionados'}
-        </span>
-
-        {/* Botón: Mover a lista */}
-        <button
-          type="button"
-          onClick={() => setActiveModal('list')}
-          title="Mover todos a otra lista"
-          style={{ minWidth: 44, minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '6px 12px',
-            borderRadius: 999,
-            background: 'var(--surface)',
-            border: 'none',
-            color: 'var(--ink)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'background 0.15s ease'
-          }} aria-label="Mover todos a otra lista"
-        >
-          <FolderInput size={15} color="var(--accent)" />
-          <span>Lista</span>
-        </button>
-
-        {/* Botón: Mover a sección */}
-        <button
-          type="button"
-          onClick={() => setActiveModal('section')}
-          title="Mover todos a otra sección"
-          style={{ minWidth: 44, minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '6px 12px',
-            borderRadius: 999,
-            background: 'var(--surface)',
-            border: 'none',
-            color: 'var(--ink)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'background 0.15s ease'
-          }} aria-label="Mover todos a otra sección"
-        >
-          <LayoutList size={15} color="var(--accent)" />
-          <span>Sección</span>
-        </button>
-
-        {/* Botón: Anidar en tarea */}
-        <button
-          type="button"
-          onClick={() => setActiveModal('nest')}
-          title="Anidar todos como subtareas de otra tarea"
-          style={{ minWidth: 44, minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '6px 12px',
-            borderRadius: 999,
-            background: 'var(--surface)',
-            border: 'none',
-            color: 'var(--ink)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'background 0.15s ease'
-          }} aria-label="Anidar todos como subtareas de otra tarea"
-        >
-          <IndentIncrease size={15} color="var(--accent)" />
-          <span>Anidar</span>
-        </button>
-
-        {/* Botón: Marcar completados */}
-        <button
-          type="button"
-          onClick={handleBatchToggle}
-          title="Alternar estado de completado"
-          style={{ minWidth: 44, minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '6px 10px',
-            borderRadius: 999,
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--ink-2)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap'
-          }} aria-label="Alternar estado de completado"
-        >
-          <CheckCircle2 size={16} color="#30d158" />
-        </button>
-
-        {/* Botón: Eliminar */}
-        <button
-          type="button"
-          onClick={() => setActiveModal('delete')}
-          title="Eliminar recordatorios seleccionados"
-          style={{ minWidth: 44, minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '6px 10px',
-            borderRadius: 999,
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--red)',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap'
-          }} aria-label="Eliminar recordatorios seleccionados"
-        >
-          <Trash2 size={15} />
-        </button>
-
-        {/* Botón: Cancelar / Deseleccionar */}
-        <button
-          type="button"
-          onClick={onClearSelection}
-          title="Cancelar selección"
-          style={{ minWidth: 44, minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 28,
-            height: 28,
-            borderRadius: '50%',
-            background: 'var(--hover)',
-            border: 'none',
-            color: 'var(--ink-3)',
-            cursor: 'pointer',
-            marginLeft: 2
-          }} aria-label="Cancelar selección"
-        >
-          <X size={15} />
-        </button>
-      </motion.div>
-
-      {/* Modal selector de Lista */}
-      <AnimatePresence>
-        {activeModal === 'list' && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 999998,
-              background: 'rgba(0,0,0,0.3)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16
-            }}
-            onClick={() => setActiveModal(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
-              style={{
-                width: '100%',
-                maxWidth: 380,
-                background: 'var(--surface)',
-                borderRadius: 16,
-                border: '1px solid var(--hairline)',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-                overflow: 'hidden'
-              }} role="dialog" aria-modal="true" aria-label="Mover selección a una lista" ref={sheetRef}
-            >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
-                  Mover {count} {count === 1 ? 'recordatorio' : 'recordatorios'} a lista:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-2)' }} aria-label="Cerrar diálogo"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div style={{ maxHeight: 340, overflowY: 'auto', padding: '6px 8px' }}>
-                {allDestinationGroups.map(group => (
-                  <button
-                    key={group.listId}
-                    type="button"
-                    className="ios-dropdown-item"
-                    onClick={() => handleMoveToList(group.listId)}
-                    style={{
-                      minWidth: 44, minHeight: 44,
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 10,
-                      border: 'none',
-                      background: 'transparent',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      cursor: 'pointer',
-                      fontSize: '0.92rem',
-                      fontWeight: 500,
-                      color: 'var(--ink)',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
-                    <span>{group.listName}</span>
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Modal selector de Sección */}
-      <AnimatePresence>
-        {activeModal === 'section' && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 999998,
-              background: 'rgba(0,0,0,0.3)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16
-            }}
-            onClick={() => setActiveModal(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
-              style={{
-                width: '100%',
-                maxWidth: 400,
-                background: 'var(--surface)',
-                borderRadius: 16,
-                border: '1px solid var(--hairline)',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-                overflow: 'hidden'
-              }} role="dialog" aria-modal="true" aria-label="Mover selección a una sección" ref={sheetRef}
-            >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
-                  Mover {count} {count === 1 ? 'recordatorio' : 'recordatorios'} a:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-2)' }} aria-label="Cerrar diálogo"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div style={{ maxHeight: 360, overflowY: 'auto', padding: '6px 8px' }}>
-                {/* Opción Sin Sección (General) */}
-                <button
-                  type="button"
-                  className="ios-dropdown-item"
-                  onClick={() => handleMoveToSection({ sectionId: null, cycleId: null })}
-                  style={{ minWidth: 44, minHeight: 44,
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    border: 'none',
-                    background: 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    cursor: 'pointer',
-                    fontSize: '0.92rem',
-                    fontWeight: 500,
-                    color: 'var(--ink)',
-                    textAlign: 'left'
-                  }}
-                >
-                  <FolderInput size={16} color="var(--ink-3)" />
-                  <span>Sin sección (General)</span>
-                </button>
-
-                {allDestinationGroups.map(group => {
-                  if (group.sections.length === 0) return null;
-                  return (
-                    <div key={group.listId} style={{ paddingTop: 6 }}>
-                      <div style={{ padding: '4px 14px 2px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: group.listColor, flexShrink: 0 }} />
-                        <span>{group.listName}{group.isCurrentList ? ' (actual)' : ''}</span>
-                      </div>
-                      {group.sections.map(sec => (
-                        <button
-                          key={sec.key}
-                          type="button"
-                          className="ios-dropdown-item"
-                          onClick={() => handleMoveToSection({ listId: group.listId, sectionId: sec.sectionId, cycleId: sec.cycleId })}
-                          style={{
-                            minWidth: 44, minHeight: 44,
-                            width: '100%',
-                            padding: '10px 14px',
-                            paddingLeft: sec.isChild ? '28px' : '14px',
-                            borderRadius: 10,
-                            border: 'none',
-                            background: 'transparent',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            cursor: 'pointer',
-                            fontSize: '0.92rem',
-                            fontWeight: 500,
-                            color: 'var(--ink)',
-                            textAlign: 'left'
-                          }}
-                        >
-                          <LayoutList size={16} color="var(--accent)" />
-                          <span>{humanizeInternalName(formatSectionTitle(sec.label))}</span>
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Modal selector de Tarea Padre para Anidar */}
-      <AnimatePresence>
-        {activeModal === 'nest' && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 999998,
-              background: 'rgba(0,0,0,0.3)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16
-            }}
-            onClick={() => setActiveModal(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
-              style={{
-                width: '100%',
-                maxWidth: 420,
-                background: 'var(--surface)',
-                borderRadius: 16,
-                border: '1px solid var(--hairline)',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-                overflow: 'hidden'
-              }} role="dialog" aria-modal="true" aria-label="Anidar selección en una tarea" ref={sheetRef}
-            >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--ink)' }}>
-                  Anidar {count} {count === 1 ? 'recordatorio' : 'recordatorios'} dentro de:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-2)' }} aria-label="Cerrar diálogo"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div style={{ maxHeight: 340, overflowY: 'auto', padding: '6px 8px' }}>
-                {candidateParentTasks.length === 0 ? (
-                  <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--ink-3)', fontSize: '0.88rem' }}>
-                    No hay otras tareas disponibles para anidar.
-                  </div>
-                ) : (
-                  candidateParentTasks.map(t => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className="ios-dropdown-item"
-                      onClick={() => handleNestInTask(t.id)}
-                      style={{ minWidth: 44, minHeight: 44,
-                        width: '100%',
-                        padding: '10px 14px',
-                        borderRadius: 10,
-                        border: 'none',
-                        background: 'transparent',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        cursor: 'pointer',
-                        fontSize: '0.92rem',
-                        fontWeight: 500,
-                        color: 'var(--ink)',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <IndentIncrease size={16} color="var(--accent)" />
-                      <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {t.title || 'Recordatorio sin título'}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Modal de confirmación para eliminar */}
-      <AnimatePresence>
-        {activeModal === 'delete' && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 999998,
-              background: 'rgba(0,0,0,0.3)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16
-            }}
-            onClick={() => setActiveModal(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
-              style={{
-                width: '100%',
-                maxWidth: 360,
-                background: 'var(--surface)',
-                borderRadius: 16,
-                border: '1px solid var(--hairline)',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-                padding: '20px',
-                textAlign: 'center'
-              }} role="dialog" aria-modal="true" aria-label="Eliminar recordatorios seleccionados" ref={sheetRef}
-            >
-              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8 }}>
-                ¿Eliminar {count} {count === 1 ? 'recordatorio' : 'recordatorios'}?
-              </div>
-              <p style={{ fontSize: '0.88rem', color: 'var(--ink-2)', marginBottom: 20 }}>
-                Se moverán a la papelera y podrás recuperarlos durante 30 días.
-              </p>
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(null)}
-                  style={{ minWidth: 44, minHeight: 44,
-                    flex: 1,
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    border: '1px solid var(--hairline)',
-                    background: 'var(--surface)',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    color: 'var(--ink)'
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleBatchDelete}
-                  style={{ minWidth: 44, minHeight: 44,
-                    flex: 1,
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    border: 'none',
-                    background: 'var(--red)',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    color: '#ffffff'
-                  }}
-                >
-                  Eliminar
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </>
+    <motion.div className="batch" role="toolbar" aria-label="Acciones para lo seleccionado" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', damping: 28, stiffness: 380 }}>
+      <div className="batch-head">
+        <span aria-live="polite">{count ? plural(count, 'seleccionado') : 'Toca los que quieras'}</span>
+        <button type="button" onClick={onClearSelection} aria-label="Cancelar selección">Cancelar</button>
+      </div>
+      <div className="batch-actions">
+        <button type="button" disabled={!count} aria-label="Mover todos a otra lista" onClick={open('list')}><FolderInput size={20} />Lista</button>
+        <button type="button" disabled={!count} aria-label="Mover todos a otra sección" onClick={open('section')}><LayoutList size={20} />Sección</button>
+        <button type="button" disabled={!count} aria-label="Meter todos dentro de otro recordatorio" onClick={open('nest')}><IndentIncrease size={20} />Dentro de</button>
+        <button type="button" disabled={!count} aria-label="Completar los seleccionados" onClick={toggle}><CircleCheck size={20} />Hecho</button>
+        <button type="button" disabled={!count} className="is-danger" aria-label="Eliminar los seleccionados" onClick={() => { void remove(); }}><Trash2 size={20} />Eliminar</button>
+      </div>
+      <MenuSurface open={panel === 'list'} onClose={close} asSheet anchorRef={anchor} label="Mover selección a una lista" title={`Mover ${plural(count, 'recordatorio')}`}>
+        <DestinationList sections={listSections} currentListId={currentListId} onPick={move} />
+      </MenuSurface>
+      <MenuSurface open={panel === 'section'} onClose={close} asSheet anchorRef={anchor} label="Mover selección a una sección" title={`Mover ${plural(count, 'recordatorio')}`}>
+        <DestinationList sections={listSections} currentListId={currentListId} withSections onPick={move} />
+      </MenuSurface>
+      <MenuSurface open={panel === 'nest'} onClose={close} asSheet anchorRef={anchor} label="Meter la selección dentro de un recordatorio" title="Meter dentro de">
+        {parents.map((task) => <MenuItem key={task.id} onClick={() => nestIn(task.id)}>{task.title || 'Sin título'}</MenuItem>)}
+        {!parents.length && <p className="menu-empty">No hay otro recordatorio aquí donde meterlos</p>}
+      </MenuSurface>
+    </motion.div>
   );
-};
+}

@@ -3,7 +3,7 @@ import { Inbox, Plus, Rocket, Search, Trash2, User } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useTemporalNavigationStore } from '../../store/useTemporalNavigationStore';
 import { HapticService } from '../../services/HapticService';
-import { HomeAskBar } from './HomeAskBar';
+import { QuickAddBar } from '../ui/QuickAddBar';
 import { ListConfigModal } from './ListConfigModal';
 import { CycleConfigModal } from './CycleConfigModal';
 import { ManageListsModal } from './ManageListsModal';
@@ -28,11 +28,13 @@ import { AccountMenu } from './sidebar/AccountMenu';
 interface SidebarProps {
   currentView: string;
   onSelectView: (view: string) => void;
+  /** Abre el editor completo con lo ya escrito. */
+  onOpenNewTask: (title?: string) => void;
   isMobile: boolean;
 }
 
 /** La pantalla de listas: qué día es, qué toca, y todo lo demás a un toque. En el ordenador, la columna de la izquierda. */
-export function Sidebar({ currentView, onSelectView, isMobile }: SidebarProps) {
+export function Sidebar({ currentView, onSelectView, onOpenNewTask, isMobile }: SidebarProps) {
   const today = useTemporalNavigationStore((state) => state.today);
   const lists = useAppStore((state) => state.lists);
   const cycles = useAppStore((state) => state.cycles);
@@ -165,7 +167,7 @@ export function Sidebar({ currentView, onSelectView, isMobile }: SidebarProps) {
       </div>
 
       {/* En el ordenador la lista ya tiene la suya a la vista. */}
-      {isMobile && <div className="sidebar-bottom-toolbar"><HomeAskBar /></div>}
+      {isMobile && <div className="dock"><QuickAddBar currentView="smart_home" onExpandDrawer={onOpenNewTask} /></div>}
 
       <ListRowMenu
         target={rowMenu.target} open={rowMenu.open} onClose={() => setRowMenu((now) => ({ ...now, open: false }))} isMobile={isMobile} anchorRef={rowAnchor}

@@ -5,7 +5,7 @@ import type { CustomList, TaskItem } from '../../../models/Task';
 import { useAppStore } from '../../../store/useAppStore';
 import { HapticService } from '../../../services/HapticService';
 import { SoundService } from '../../../services/SoundService';
-import { formatTime } from '../../../utils/format';
+import { dueTime } from '../../../utils/dueTime';
 import { TodayIcon } from '../../../constants/smartLists';
 import { TaskCheck } from '../../tasks/card/TaskCheck';
 import { ListMark, taskDropTarget } from './ListRow';
@@ -48,8 +48,7 @@ export function HomeToday({ tasks, lists, dailyLeft, onOpen }: { tasks: TaskItem
         <ul>
           <AnimatePresence initial={false}>
             {rows.map((task) => {
-              const due = new Date(task.dueDate!);
-              const timed = due.getHours() + due.getMinutes() > 0;
+              const at = dueTime(task);
               const list = lists.find((l) => l.id === task.categoryId);
               return (
                 <motion.li
@@ -59,7 +58,7 @@ export function HomeToday({ tasks, lists, dailyLeft, onOpen }: { tasks: TaskItem
                   <TaskCheck state={leaving[task.id] ? 'done' : 'todo'} label={leaving[task.id] ? 'Marcar como pendiente' : `Completar «${task.title}»`} onPress={() => check(task)} />
                   <button type="button" className="home-today-task" data-done={leaving[task.id] ? '' : undefined} onClick={() => window.dispatchEvent(new CustomEvent('open-task-editor', { detail: task.id }))}>
                     <span>{task.title}</span>
-                    {timed && <time dateTime={due.toISOString()}>{formatTime(due)}</time>}
+                    {at && <time dateTime={at}>{at}</time>}
                   </button>
                 </motion.li>
               );

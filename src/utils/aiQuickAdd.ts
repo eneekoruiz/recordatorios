@@ -147,12 +147,12 @@ export function summarizeCreated(created: Partial<TaskItem>[], lists: CustomList
     const t = created[0];
     const parts = [`Apuntado «${t.title}»${where}`];
     const day = describeDay(t.dueDate, now);
-    if (day) parts.push(day);
+    if (day) parts.push(`para ${day}`);
     if (t.cycle_id) {
       const freq: Record<string, string> = { cycle_day: 'cada día', cycle_week: 'cada semana', cycle_month: 'cada mes', cycle_year: 'cada año' };
       if (freq[t.cycle_id]) parts.push(freq[t.cycle_id]);
     }
-    return parts.join(' · ');
+    return parts.join(', ');
   }
   return `Apuntados ${created.length} recordatorios${where}`;
 }

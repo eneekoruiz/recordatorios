@@ -2,6 +2,7 @@
 // marcos de «quiero añadir…», respuestas de sí/no, cambios de lista con negaciones y a qué lista
 // pertenece un recordatorio por su contenido. Funciones puras para poder probarlas con frases reales.
 import type { CustomList, TaskItem } from '../models/Task';
+import { dueTime } from './dueTime';
 
 export type AssistantCycle = 'cycle_day' | 'cycle_week' | 'cycle_month' | 'cycle_year';
 
@@ -223,8 +224,8 @@ const dateWords = (iso: string) => {
   const day = new Date(d); day.setHours(0, 0, 0, 0);
   const diff = Math.round((day.getTime() - today.getTime()) / 86_400_000);
   const when = diff === 0 ? 'hoy' : diff === 1 ? 'mañana' : `el ${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}`;
-  const hasTime = d.getHours() !== 12 || d.getMinutes() !== 0;
-  return hasTime ? `${when} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : when;
+  const at = dueTime({ dueDate: iso });
+  return at ? `${when} a las ${at}` : when;
 };
 
 /**

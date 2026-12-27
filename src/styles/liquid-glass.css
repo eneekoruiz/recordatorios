@@ -9,7 +9,6 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.quick-add-shell,
 .premium-select-menu,
 .spotlight-panel {
   background: var(--glass) !important;
