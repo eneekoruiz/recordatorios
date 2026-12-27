@@ -8,6 +8,16 @@ export function withTime(date: Date, time?: string): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hours, minutes);
 }
 
+/** Los días que más se eligen: hoy, mañana y, si no son esos mismos, el sábado y el lunes que vienen. */
+export function quickDays(now = new Date()): { label: string; day: Date }[] {
+  const at = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12);
+  const until = (weekday: number) => (weekday - now.getDay() + 7) % 7;
+  const days = [{ label: 'Hoy', day: at(0) }, { label: 'Mañana', day: at(1) }];
+  if (until(6) > 1) days.push({ label: 'Sábado', day: at(until(6)) });
+  if (until(1) > 1) days.push({ label: 'Lunes', day: at(until(1)) });
+  return days;
+}
+
 /** Una hora sin día («a las 18»): la próxima vez que el reloj la marque. */
 export function nextAt(time: string, now = new Date()): Date {
   const next = withTime(now, time);

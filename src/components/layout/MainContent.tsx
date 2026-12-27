@@ -147,6 +147,9 @@ const getRoomIcon = (key: string): ReactNode => {
 
 const NOOP = () => {};
 
+/** Cómo se nombra lo que se omite de una sección que se repite. */
+const SECTION_PERIOD: Record<string, string> = { cycle_day: 'hoy', cycle_week: 'esta semana', cycle_month: 'este mes', cycle_year: 'este año' };
+
 const SMART_COLORS: Record<string, string> = {
   'smart_today': 'var(--accent)',
   'smart_scheduled': 'var(--red)',
@@ -206,11 +209,10 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
   const [isEditingCycle, setIsEditingCycle] = useState(false);
   const [cycleEditName, setCycleEditName] = useState('');
   const [showCelebration, setShowCelebration] = useState(false);
-  const [sectionMenuId, setSectionMenuId] = useState<string | null>(null);
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editingSectionName, setEditingSectionName] = useState('');
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
-  const [sectionMenu, setSectionMenu] = useState<SectionMenuState>({ open: false, x: 0, y: 0 });
+  const [sectionMenu, setSectionMenu] = useState<SectionMenuState>({ open: false });
 
 
   useEffect(() => {
@@ -227,7 +229,7 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
 
   useEffect(() => {
     if (!sectionMenu.open) return;
-    const handleClose = () => setSectionMenu({ open: false, x: 0, y: 0 });
+    const handleClose = () => setSectionMenu({ open: false });
     window.addEventListener('close-list-menus', handleClose);
     window.addEventListener('close-context-menus', handleClose);
     return () => {
@@ -1071,21 +1073,21 @@ const CORE_CYCLES = [
     if (sectionMenu.sectionId && sectionMenu.sectionName) {
       setEditingSectionId(sectionMenu.sectionId);
       setEditingSectionName(sectionMenu.sectionName);
-      setSectionMenu({ open: false, x: 0, y: 0 });
+      setSectionMenu({ open: false });
     }
   }, [sectionMenu]);
 
   const handleAddTaskMenu = useCallback(() => {
     if (sectionMenu.sectionId) {
       onOpenNewTask(sectionMenu.sectionId);
-      setSectionMenu({ open: false, x: 0, y: 0 });
+      setSectionMenu({ open: false });
     }
   }, [sectionMenu, onOpenNewTask]);
 
   const handleDeleteSectionMenu = useCallback(async () => {
     const sectionId = sectionMenu.sectionId;
     if (!sectionId) return;
-    setSectionMenu({ open: false, x: 0, y: 0 });
+    setSectionMenu({ open: false });
     const ok = await confirmDialog({
       title: 'Eliminar sección',
       message: 'La sección desaparecerá, pero sus recordatorios se conservarán sin sección.',
@@ -1117,7 +1119,7 @@ const CORE_CYCLES = [
         : []);
     const uniqueTasks = deduplicateTaskList(foundTasks);
     if (uniqueTasks.length === 0) return;
-    setSectionMenu({ open: false, x: 0, y: 0 });
+    setSectionMenu({ open: false });
     const ok = await confirmDialog({
       title: `¿Vaciar sección «${sectionMenu.sectionName || 'Sección'}»?`,
       message: `Se moverán ${uniqueTasks.length} recordatorios a la papelera. La sección se mantendrá intacta.`,
@@ -3940,8 +3942,6 @@ const CORE_CYCLES = [
                         isDraggingOver={isDraggingOver}
                         isCatCollapsed={isCatCollapsed}
                         toggleCategory={toggleCategory}
-                        sectionMenuId={sectionMenuId}
-                        setSectionMenuId={setSectionMenuId}
                         setDragOverSectionId={setDragOverSectionId}
                         updateTaskSection={updateTaskSection}
                         setSectionMenu={setSectionMenu}
@@ -4252,157 +4252,72 @@ const CORE_CYCLES = [
       />
 
       {(() => {
-        const sectionMenuTasks = (sectionMenu.category ? renderedSectionTasks[sectionMenu.category] : null)
-          || (sectionMenu.category ? (groupedTasks[sectionMenu.category] || null) : null)
-          || (sectionMenu.sectionTaskIds && sectionMenu.sectionTaskIds.length > 0
-              ? sectionMenu.sectionTaskIds.map((id: string) => tasks[id]).filter(Boolean)
-              : null)
-          || (sectionMenu.sectionId ? Object.values(tasks).filter(t => !t.deleted_at && t.sectionId === sectionMenu.sectionId) : []);
-        const pendingSectionTasks = sectionMenuTasks.filter((t: TaskItem) => !isTaskCompleted(t) && !isCompletedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
-        const allCompleted = sectionMenuTasks.length > 0 && pendingSectionTasks.length === 0;
-        const allSkipped = sectionMenuTasks.length > 0 && sectionMenuTasks.every((t: TaskItem) => isSkippedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
-        const periodicityLabel = (() => {
-          if (currentCycle) {
-            if (currentCycle.id === 'cycle_day') return 'hoy';
-            if (currentCycle.id === 'cycle_week') return 'esta semana';
-            if (currentCycle.id === 'cycle_month') return 'este mes';
-            if (currentCycle.id === 'cycle_year') return 'este año';
-          }
-          if (sectionMenuTasks.length === 0) return undefined;
-          const firstCycle = getEffectiveCycleId(sectionMenuTasks[0], listSections, lists);
-          if (firstCycle === 'cycle_day') return 'hoy';
-          if (firstCycle === 'cycle_week') return 'esta semana';
-          if (firstCycle === 'cycle_month') return 'este mes';
-          if (firstCycle === 'cycle_year') return 'este año';
-          return 'sección';
-        })();
-        const curSection = sectionMenu.sectionId ? (listSections || []).find(s => s.id === sectionMenu.sectionId) : null;
-        const siblings = curSection ? (listSections || [])
-          .filter(s => s.listId === curSection.listId && !s.deleted_at && (s.parentId || undefined) === (curSection.parentId || undefined))
-          .sort((a, b) => {
-            const isYearA = /^\d{4}$/.test((a.name || '').trim());
-            const isYearB = /^\d{4}$/.test((b.name || '').trim());
-            if (isYearA && isYearB) {
-              return Number(b.name.trim()) - Number(a.name.trim());
-            }
-            return (a.order ?? 0) - (b.order ?? 0);
-          }) : [];
-        const curSectionIdx = curSection ? siblings.findIndex(s => s.id === curSection.id) : -1;
-        const canMoveUp = curSectionIdx > 0;
-        const canMoveDown = curSectionIdx >= 0 && curSectionIdx < siblings.length - 1;
+        const menuTasks: TaskItem[] = (sectionMenu.category ? renderedSectionTasks[sectionMenu.category] || groupedTasks[sectionMenu.category] : null)
+          || (sectionMenu.sectionTaskIds?.length ? sectionMenu.sectionTaskIds.map((id) => tasks[id]).filter(Boolean) : null)
+          || (sectionMenu.sectionId ? Object.values(tasks).filter((t) => !t.deleted_at && t.sectionId === sectionMenu.sectionId) : []);
+        const ids = menuTasks.map((t) => t.id);
+        const pending = menuTasks.filter((t) => !isTaskCompleted(t) && !isCompletedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
+        const toStart = pending.filter((t) => !isVitalHabitTask(t)).map((t) => t.id);
+        const allSkipped = menuTasks.length > 0 && menuTasks.every((t) => isSkippedInCurrentPeriod(t, cycles, listSections, lists, periodReferenceDate));
+        const cycleId = currentCycle?.id ?? (menuTasks[0] && getEffectiveCycleId(menuTasks[0], listSections, lists));
+        const period = cycleId ? SECTION_PERIOD[cycleId] ?? 'este período' : undefined;
+
+        const section = sectionMenu.sectionId ? (listSections || []).find((s) => s.id === sectionMenu.sectionId) : undefined;
+        const isYear = (name?: string) => /^\d{4}$/.test((name || '').trim());
+        const siblings = section ? (listSections || [])
+          .filter((s) => s.listId === section.listId && !s.deleted_at && (s.parentId || undefined) === (section.parentId || undefined))
+          .sort((x, y) => (isYear(x.name) && isYear(y.name) ? Number(y.name.trim()) - Number(x.name.trim()) : (x.order ?? 0) - (y.order ?? 0))) : [];
+        const at = section ? siblings.findIndex((s) => s.id === section.id) : -1;
+        /** Cambia la sección de sitio con la de al lado; sin vecina no hay flecha. */
+        const swapWith = (other: number) => (at < 0 || !siblings[other] ? undefined : () => reorderListSections(
+          siblings.map((s, i) => ({ id: s.id, order: i === at ? other : i === other ? at : i })),
+        ));
 
         return (
           <SectionContextMenu
-            sectionMenu={sectionMenu}
-            onClose={() => setSectionMenu({ open: false, x: 0, y: 0 })}
-            onRename={handleRenameSectionMenu}
-            onAddTask={handleAddTaskMenu}
-            onAddNestedSection={currentList && !currentList.isFolder ? () => {
-              if (sectionMenu.sectionId) {
-                handleAddSection(sectionMenu.sectionId);
-                const category = sectionMenu.category;
-                const foldedByDefault = Boolean(category && flattenedData.some((item: VirtualItemType) => item.type === 'header' && item.category === category && item.foldedByDefault));
-                if (category && (foldedByDefault || isCatCollapsed(category))) {
-                  toggleCategory(category, true);
-                }
-              }
-            } : undefined}
-            onStartSequence={onStartSequence ? () => {
-              if (sectionMenu.category) {
-                const pendingIds = pendingSectionTasks.filter((t: TaskItem) => !isVitalHabitTask(t)).map((t: TaskItem) => t.id);
-                if (pendingIds.length > 0) {
-                  const rawTitle = (sectionMenu.sectionName || '').replace(/^[\p{Emoji}\s⏳]+/gu, '').trim() || sectionMenu.sectionName || 'Sección';
-                  const cleanTitle = rawTitle.length > 0 
-                    ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1).toLowerCase() 
-                    : 'Sección';
-                  const seqTitle = currentList ? `${currentList.name} · ${cleanTitle}` : cleanTitle;
-                  onStartSequence(pendingIds, seqTitle, sectionMenu.color);
-                }
-              }
-            } : undefined}
-            onDelete={handleDeleteSectionMenu}
-            canMoveUp={canMoveUp}
-            canMoveDown={canMoveDown}
-            onMoveUp={() => {
-              if (!canMoveUp || curSectionIdx <= 0) return;
-              const targetIdx = curSectionIdx - 1;
-              const reordered = siblings.map((s, idx) => {
-                let order = idx;
-                if (idx === curSectionIdx) order = targetIdx;
-                else if (idx === targetIdx) order = curSectionIdx;
-                return { id: s.id, order };
-              });
-              reorderListSections(reordered);
-            }}
-            onMoveDown={() => {
-              if (!canMoveDown || curSectionIdx < 0 || curSectionIdx >= siblings.length - 1) return;
-              const targetIdx = curSectionIdx + 1;
-              const reordered = siblings.map((s, idx) => {
-                let order = idx;
-                if (idx === curSectionIdx) order = targetIdx;
-                else if (idx === targetIdx) order = curSectionIdx;
-                return { id: s.id, order };
-              });
-              reorderListSections(reordered);
-            }}
-            taskCount={sectionMenuTasks.length}
-            allCompleted={allCompleted}
+            menu={sectionMenu}
+            onClose={() => setSectionMenu({ open: false })}
+            taskCount={menuTasks.length}
+            pendingCount={pending.length}
+            period={period}
             allSkipped={allSkipped}
-            periodicityLabel={periodicityLabel}
-            onToggleAllCompleted={() => {
-              const taskIds = sectionMenuTasks.map((t: TaskItem) => t.id);
-              if (taskIds.length === 0) return;
-              if (allCompleted) {
-                setSectionTasksCompleted(taskIds, false);
-              } else {
-                setSectionTasksCompleted(pendingSectionTasks.map((t: TaskItem) => t.id), true);
-              }
-            }}
-            onToggleSkipSection={() => {
-              const taskIds = sectionMenuTasks.map((t: TaskItem) => t.id);
-              if (taskIds.length === 0) return;
-              if (allSkipped) {
-                setSectionTasksSkipped(taskIds, false, periodReferenceDate);
-                showUndoToast('Sección reactivada', () => setSectionTasksSkipped(taskIds, true, periodReferenceDate));
-              } else {
-                const targetIds = pendingSectionTasks.map((t: TaskItem) => t.id);
-                const idsToSkip = targetIds.length > 0 ? targetIds : taskIds;
-                if (idsToSkip.length === 0) return;
-                setSectionTasksSkipped(idsToSkip, true, periodReferenceDate);
-                showUndoToast('Sección omitida en este período', () => setSectionTasksSkipped(idsToSkip, false, periodReferenceDate));
-              }
-            }}
-            onDuplicateSection={sectionMenu.sectionId ? () => {
-              duplicateSection(sectionMenu.sectionId!);
-            } : undefined}
-            onEmptySection={sectionMenuTasks.length > 0 ? handleEmptySectionMenu : undefined}
-            onSortTasks={(criteria) => {
-              if (sectionMenuTasks.length <= 1) return;
-              const sorted = [...sectionMenuTasks].sort((a, b) => {
-                if (criteria === 'priority') {
-                  const pMap: Record<string, number> = { high: 3, medium: 2, low: 1, none: 0 };
-                  const pA = pMap[a.priority || 'none'] || 0;
-                  const pB = pMap[b.priority || 'none'] || 0;
-                  return pB - pA;
-                }
-                if (criteria === 'dueDate') {
-                  if (!a.dueDate && !b.dueDate) return 0;
-                  if (!a.dueDate) return 1;
-                  if (!b.dueDate) return -1;
-                  return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-                }
-                return (a.title || '').localeCompare(b.title || '', 'es');
-              });
-              reorderTasks(sorted.map(t => t.id));
-            }}
-            onMoveAllTasks={(targetListId, targetSectionId) => {
-              const taskIds = sectionMenuTasks.map((t: TaskItem) => t.id);
-              if (taskIds.length === 0) return;
-              moveSectionTasks(taskIds, targetListId, targetSectionId);
-            }}
-            lists={lists || []}
-            sections={(listSections || []).filter(s => !s.deleted_at)}
+            sections={(listSections || []).filter((s) => !s.deleted_at)}
             currentListId={currentList?.id}
+            onStart={onStartSequence && toStart.length ? () => {
+              const name = (sectionMenu.sectionName || '').replace(/^[\p{Emoji}\s⏳]+/gu, '').trim() || sectionMenu.sectionName || 'Sección';
+              const title = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+              onStartSequence(toStart, currentList ? `${currentList.name} · ${title}` : title, sectionMenu.color);
+            } : undefined}
+            onToggleAll={() => (pending.length ? setSectionTasksCompleted(pending.map((t) => t.id), true) : setSectionTasksCompleted(ids, false))}
+            onToggleSkip={() => {
+              const target = allSkipped || !pending.length ? ids : pending.map((t) => t.id);
+              setSectionTasksSkipped(target, !allSkipped, periodReferenceDate);
+              showUndoToast(allSkipped ? 'Sección recuperada' : `Sección omitida ${period ?? ''}`.trim(), () => setSectionTasksSkipped(target, allSkipped, periodReferenceDate));
+            }}
+            onAddTask={sectionMenu.sectionId ? handleAddTaskMenu : undefined}
+            onSort={(by) => {
+              const rank: Record<string, number> = { high: 3, medium: 2, low: 1 };
+              const time = (t: TaskItem) => (t.dueDate ? new Date(t.dueDate).getTime() : Infinity);
+              const sorted = [...menuTasks].sort((x, y) => (
+                by === 'priority' ? (rank[y.priority || ''] || 0) - (rank[x.priority || ''] || 0)
+                  : by === 'dueDate' ? (time(x) === time(y) ? 0 : time(x) - time(y))
+                    : (x.title || '').localeCompare(y.title || '', 'es')
+              ));
+              reorderTasks(sorted.map((t) => t.id));
+            }}
+            onMoveTasks={(listId, sectionId) => moveSectionTasks(ids, listId, sectionId)}
+            onMoveUp={swapWith(at - 1)}
+            onMoveDown={swapWith(at + 1)}
+            onRename={section ? handleRenameSectionMenu : undefined}
+            onDuplicate={section ? () => duplicateSection(section.id) : undefined}
+            onAddNested={section && currentList && !currentList.isFolder ? () => {
+              handleAddSection(section.id);
+              const { category } = sectionMenu;
+              const foldedByDefault = Boolean(category && flattenedData.some((item: VirtualItemType) => item.type === 'header' && item.category === category && item.foldedByDefault));
+              if (category && (foldedByDefault || isCatCollapsed(category))) toggleCategory(category, true);
+            } : undefined}
+            onEmpty={handleEmptySectionMenu}
+            onDelete={section ? handleDeleteSectionMenu : undefined}
           />
         );
       })()}

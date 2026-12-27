@@ -57,8 +57,6 @@ interface MainSectionHeaderProps {
   isCatCollapsed: (cat: string) => boolean;
   /** `shownCollapsed`: si la cabecera se ve plegada ahora (lo que se va a invertir). */
   toggleCategory: (cat: string, shownCollapsed?: boolean) => void;
-  sectionMenuId?: string | null;
-  setSectionMenuId?: (id: string | null) => void;
   setDragOverSectionId: (id: string | null) => void;
   updateTaskSection: (taskId: string, sectionId: string) => void;
   setSectionMenu: (menu: SectionMenuState) => void;
@@ -114,8 +112,6 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   isDraggingOver,
   isCatCollapsed,
   toggleCategory,
-  sectionMenuId: _sectionMenuId,
-  setSectionMenuId: _setSectionMenuId,
   setDragOverSectionId,
   updateTaskSection,
   setSectionMenu,
@@ -242,7 +238,6 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   const sectionTouchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPos = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const rowRef = useRef<HTMLDivElement>(null);
-  const moreBtnRef = useRef<HTMLButtonElement>(null);
   // Arrastrar con el dedo (mantener pulsado se «arma»; mover de verdad arrastra, quieto abre el menú)
   const [isDraggingTouchSection, setIsDraggingTouchSection] = useState(false);
   const touchSectionGhostRef = useRef<ReturnType<typeof createDragGhost> | null>(null);
@@ -267,12 +262,6 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
     return guardNativeScroll(el, () => sectionTouchArmedRef.current || touchSectionDragActiveRef.current);
   }, []);
   const touchSectionDragActiveRef = useRef(false);
-  const getRowRect = useCallback(() => {
-    if (!rowRef.current) return undefined;
-    const rect = rowRef.current.getBoundingClientRect();
-    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
-  }, []);
-
   const isMenuOpenForThisSection = Boolean(
     sectionMenu?.open && (
       (sectionMenu.sectionId && sectionMenu.sectionId === data.sectionId) ||
@@ -286,53 +275,16 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
     }
     HapticService.selection();
 
-    const rowRect = getRowRect();
-    if (!rowRect) return;
-
-    const viewportW = window.innerWidth;
-    const viewportH = window.innerHeight;
-    const menuWidth = 260;
-    const menuHeight = 360;
-    const padding = 12;
-
-    // Anchor: bajo el botón '...' o el título
-    let anchorLeft: number;
-
-    const btnRect = moreBtnRef.current?.getBoundingClientRect();
-    // El «···» puede estar oculto (táctil con la sección plegada): entonces se ancla al título.
-    if (btnRect && btnRect.width > 0) {
-      anchorLeft = btnRect.left;
-    } else {
-      anchorLeft = rowRect.left + 28 + (data.depth * 24);
-    }
-    // Siempre anclado por debajo de la fila completa de la cabecera
-    const anchorTop = rowRect.top + rowRect.height + 6;
-
-    // Posición vertical: abajo si cabe; si no, arriba para no tapar nunca la cabecera
-    const spaceBelow = Math.max(0, viewportH - anchorTop - padding);
-    const spaceAbove = Math.max(0, rowRect.top - 6 - padding);
-    let y = anchorTop;
-    if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
-      y = Math.max(padding, rowRect.top - Math.min(menuHeight, spaceAbove) - 6);
-    }
-
-    // Posición horizontal segura: alineado con el ancla y dentro de la pantalla
-    const x = Math.max(padding, Math.min(anchorLeft, viewportW - menuWidth - padding));
-
     setSectionMenu({
       open: true,
-      x,
-      y,
       sectionId: data.sectionId,
       sectionName: data.title,
-      pendingTaskCount: pendingTaskCount ?? data.pendingCount,
       sectionTaskIds: data.sectionTaskIds,
       color: data.color,
       category: data.category,
-      triggerRect: rowRect,
-      getTriggerElement: () => rowRef.current
+      row: rowRef.current,
     });
-  }, [data.sectionId, data.title, data.color, data.category, data.depth, data.pendingCount, data.sectionTaskIds, pendingTaskCount, setSectionMenu, getRowRect]);
+  }, [data.sectionId, data.title, data.color, data.category, data.sectionTaskIds, setSectionMenu]);
 
   // Arrastre táctil de la sección: se arma al mantener pulsado; si luego el dedo se mueve de
   // verdad, arrastra (reordenar o anidar); si se suelta sin moverse, abre el menú de la sección.
@@ -477,7 +429,6 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   const canShowMenu = Boolean(isCustomSection || data.sectionId || (data.sectionTaskIds && data.sectionTaskIds.length > 0) || (headerCount > 0));
   const moreButton = canShowMenu ? (
     <button
-      ref={moreBtnRef}
       type="button"
       className="section-more-btn section-head-more"
       onClick={(e) => {

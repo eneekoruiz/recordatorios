@@ -14,7 +14,6 @@ import { ConfettiService } from '../../services/ConfettiService';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { confirmDialog } from '../ui/confirmDialog';
 import { DeleteParentModal } from './DeleteParentModal';
-import type { SpotlightRect } from '../ui/SpotlightBackdrop';
 import { isCaducidadesList, isQueHeHechoList, isLifeLibraryList, isGymList, isGoalsList } from '../../utils/specialLists';
 import { GoalStatusRow } from '../goals/GoalReview';
 import { ExerciseSwapModal } from '../gym/ExerciseSwapModal';
@@ -208,24 +207,13 @@ export const TaskCard = React.memo(function TaskCard({
   })();
 
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
-  const [contextMenuPosition, setContextMenuPosition] = useState<{ x: number; y: number; maxHeight: number }>({ x: 0, y: 0, maxHeight: 400 });
-  const [contextMenuTriggerRect, setContextMenuTriggerRect] = useState<SpotlightRect | null>(null);
 
   useEffect(() => {
     if (!contextMenuOpen) return;
-    const handleDismissScroll = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest && target.closest('.ios-dropdown-menu')) {
-        return; // Permite hacer scroll interno dentro del menú desplegable
-      }
-      setContextMenuOpen(false);
-    };
     const handleDismiss = () => setContextMenuOpen(false);
-    window.addEventListener('wheel', handleDismissScroll, { passive: true });
     window.addEventListener('close-list-menus', handleDismiss);
     window.addEventListener('close-context-menus', handleDismiss);
     return () => {
-      window.removeEventListener('wheel', handleDismissScroll);
       window.removeEventListener('close-list-menus', handleDismiss);
       window.removeEventListener('close-context-menus', handleDismiss);
     };
@@ -397,7 +385,6 @@ export const TaskCard = React.memo(function TaskCard({
     }
   }, [isDraggingTouch, contextMenuOpen, x]);
 
-  const getCardElement = useCallback(() => cardRef.current, []);
 
   const openContextMenu = useCallback(() => {
     if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
@@ -405,41 +392,8 @@ export const TaskCard = React.memo(function TaskCard({
     }
     HapticService.impact('medium');
     x.set(0); // Reset any active horizontal swipe offset immediately
-    if (cardRef.current) {
-      const rect = cardRef.current.getBoundingClientRect();
-      setContextMenuTriggerRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
-      const viewportH = window.innerHeight;
-      const viewportW = window.innerWidth;
-      const menuWidth = Math.min(260, viewportW - 24);
-      const estimatedMenuHeight = 360;
-      const padding = 12;
-
-      // Colocación inteligente: si hay espacio abajo, abajo; si no, arriba para NO tapar nunca la tarjeta
-      const spaceBelow = Math.max(0, viewportH - (rect.bottom + 6) - padding);
-      const spaceAbove = Math.max(0, rect.top - 6 - padding);
-
-      let top: number;
-      let maxH: number;
-      if (spaceBelow >= estimatedMenuHeight || spaceBelow >= spaceAbove) {
-        top = rect.bottom + 6;
-        maxH = Math.max(120, spaceBelow);
-      } else {
-        maxH = Math.max(120, spaceAbove);
-        const actualH = Math.min(estimatedMenuHeight, maxH);
-        top = rect.top - 6 - actualH;
-      }
-
-      let left = rect.right - menuWidth;
-      if (viewportW <= 640) {
-        left = Math.max(padding, (viewportW - menuWidth) / 2);
-      } else {
-        left = Math.max(padding, Math.min(viewportW - menuWidth - 16, left));
-      }
-
-      setContextMenuPosition({ x: left, y: top, maxHeight: maxH });
-    }
     setContextMenuOpen(true);
-  }, [x, setContextMenuOpen, setContextMenuPosition]);
+  }, [x]);
 
   // Si la tarea cambia desde fuera (otra pestaña, sincronización) y no se está editando,
   // los campos reflejan el valor guardado (se ajusta durante el render).
@@ -1456,25 +1410,20 @@ export const TaskCard = React.memo(function TaskCard({
         onClose={() => setIsSwapModalOpen(false)}
       />
 
-      {/* ── Context Menu (Universal Floating Popover) ── */}
       <TaskContextMenu
         task={task}
         isOpen={contextMenuOpen}
         onClose={() => setContextMenuOpen(false)}
-        position={contextMenuPosition}
-        triggerRect={contextMenuTriggerRect}
-        getTriggerElement={getCardElement}
+        rowRef={cardRef}
         onEdit={onEdit}
         nestTask={nestTask}
         previousTaskId={previousTaskId}
-        setIsDeleteConfirmOpen={setIsDeleteConfirmOpen}
+        onDelete={() => setIsDeleteConfirmOpen(true)}
         onOpenZenMode={onOpenZenMode}
-        onToggle={(id, forceReverse) => onToggle(id, forceReverse, propReferenceDate ? propReferenceDate.getTime() : undefined)}
-        isCompleted={isCompletedPeriod}
-        onMoveUp={onMoveUp ? () => onMoveUp(task.id) : undefined}
-        onMoveDown={onMoveDown ? () => onMoveDown(task.id) : undefined}
-        canMoveUp={canMoveUp}
-        canMoveDown={canMoveDown}
+        onToggle={handleCheck}
+        isCompleted={isEffectivelyDone}
+        onMoveUp={onMoveUp && canMoveUp ? () => onMoveUp(task.id) : undefined}
+        onMoveDown={onMoveDown && canMoveDown ? () => onMoveDown(task.id) : undefined}
         onStartTask={onStartTask ? () => onStartTask(task) : undefined}
         onToggleSelect={onToggleSelect ? () => onToggleSelect(task.id) : undefined}
         onSkipTask={isRecurring ? handleSkipTask : undefined}

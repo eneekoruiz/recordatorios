@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bell, CalendarDays, CalendarRange, Clock, Plus, Repeat, Sun, X } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
-import { withTime } from '../../../utils/dueTime';
+import { quickDays, withTime } from '../../../utils/dueTime';
 import { formatRelativeDay } from '../../../utils/format';
 import { dateInputValue, parseDateInputValue } from '../../../utils/inputGuards';
 import { formatDuration } from '../../../utils/taskDuration';
@@ -15,22 +15,13 @@ const HEADS_UP = [{ value: 30, label: '30 min' }, { value: 60, label: '1 hora' }
 
 const shortDay = (day: Date) => day.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(day.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 
-function nextDays(now = new Date()): Choice<string>[] {
-  const at = (days: number) => dateInputValue(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
-  const until = (weekday: number) => (weekday - now.getDay() + 7) % 7;
-  const days: Choice<string>[] = [{ value: at(0), label: 'Hoy' }, { value: at(1), label: 'Mañana' }];
-  if (until(6) > 1) days.push({ value: at(until(6)), label: 'Sábado' });
-  if (until(1) > 1) days.push({ value: at(until(1)), label: 'Lunes' });
-  return days;
-}
-
 /** Qué día, a qué hora, con cuánta antelación avisa y cada cuánto se repite. */
 export function WhenGroup({ form, set, postponed = 0 }: { form: TaskForm; set: (patch: Partial<TaskForm>) => void; postponed?: number }) {
   const cycles = useAppStore((state) => state.cycles);
   const [customDays, setCustomDays] = useState<number | null>(null);
   const [headsUpOpen, setHeadsUpOpen] = useState(false);
   const { dueDate, alerts } = form;
-  const days = nextDays();
+  const days: Choice<string>[] = quickDays().map(({ label, day }) => ({ value: dateInputValue(day), label }));
   const times = clockTimes(alerts);
   const before = alerts.filter((a) => a.type === 'before');
 
