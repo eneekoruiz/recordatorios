@@ -15,15 +15,15 @@ export interface BodyMetricEntry {
 
 export type BodyMetricField = 'weight' | 'waist' | 'chest' | 'arm' | 'hip' | 'thigh' | 'bodyFat' | 'muscleMass';
 
-export const METRIC_FIELDS: { key: BodyMetricField; label: string; unit: string; icon: string }[] = [
-  { key: 'weight', label: 'Peso', unit: 'kg', icon: '⚖️' },
-  { key: 'waist', label: 'Cintura', unit: 'cm', icon: '📏' },
-  { key: 'chest', label: 'Pecho', unit: 'cm', icon: '📐' },
-  { key: 'arm', label: 'Brazo', unit: 'cm', icon: '💪' },
-  { key: 'hip', label: 'Cadera', unit: 'cm', icon: '👖' },
-  { key: 'thigh', label: 'Muslo', unit: 'cm', icon: '🦵' },
-  { key: 'bodyFat', label: 'Grasa', unit: '%', icon: '💧' },
-  { key: 'muscleMass', label: 'Masa Muscular', unit: 'kg', icon: '⚡' },
+export const METRIC_FIELDS: { key: BodyMetricField; label: string; unit: string }[] = [
+  { key: 'weight', label: 'Peso', unit: 'kg' },
+  { key: 'waist', label: 'Cintura', unit: 'cm' },
+  { key: 'chest', label: 'Pecho', unit: 'cm' },
+  { key: 'arm', label: 'Brazo', unit: 'cm' },
+  { key: 'hip', label: 'Cadera', unit: 'cm' },
+  { key: 'thigh', label: 'Muslo', unit: 'cm' },
+  { key: 'bodyFat', label: 'Grasa', unit: '%' },
+  { key: 'muscleMass', label: 'Masa muscular', unit: 'kg' },
 ];
 
 export const BODY_STORAGE_KEY = 'recordatorios_body_metrics';

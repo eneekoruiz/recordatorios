@@ -28,7 +28,7 @@ test('invalid JSON is rejected before preview or persisted mutation', async ({ p
   const before = await page.evaluate(() => JSON.stringify((window as any).useAppStore.getState().tasks));
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('select-view', { detail: 'DATA' })));
   await page.getByRole('textbox', { name: 'Datos para importar' }).fill('[{"id":"audit-bad","title":{"bad":"object"},"status":"pending"}]');
-  await page.getByRole('button', { name: 'Procesar Datos' }).click();
+  await page.getByRole('button', { name: 'Revisar', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('campo title inválido');
   expect(await page.evaluate(() => JSON.stringify((window as any).useAppStore.getState().tasks))).toBe(before);
   await page.reload();
@@ -178,8 +178,7 @@ test('PDF export displays an HTML task title as literal text under production CS
     window.dispatchEvent(new CustomEvent('select-view', { detail: 'DATA' }));
   }, payload);
   const popupPromise = page.waitForEvent('popup');
-  await page.getByLabel('Formatos de exportación', { exact: true }).click();
-  await page.getByRole('button', { name: 'Imprimir / PDF' }).click();
+  await page.getByRole('button', { name: /Imprimir o guardar en PDF/ }).click();
   const popup = await popupPromise;
   await popup.waitForLoadState('domcontentloaded');
   await expect(popup.locator('#audit-injected')).toHaveCount(0);

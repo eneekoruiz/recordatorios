@@ -65,7 +65,7 @@ test('una sesión sin terminar se puede retomar', async ({ page }) => {
   await page.getByRole('button', { name: 'Salir del entrenamiento' }).click();
   await page.getByRole('button', { name: 'Salir y guardar el progreso' }).click();
   const banner = page.getByRole('region', { name: 'Entrenamiento sin terminar' });
-  await expect(banner).toContainText('1 series hechas');
+  await expect(banner).toContainText('1 serie hecha');
   await banner.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Serie 2 de 4')).toBeVisible();
 });
@@ -81,10 +81,10 @@ test('rutinas: duplicar, activar otra, pausar y archivar', async ({ page }) => {
   await page.getByRole('button', { name: 'Activar' }).first().click();
   expect(await state()).toEqual(['Empuje · Tirón · Pierna:saved', 'Cuerpo completo:active']);
   await page.getByRole('button', { name: 'Opciones de Cuerpo completo' }).first().click();
-  await page.getByRole('menuitem', { name: 'Duplicar' }).click();
+  await page.getByRole('button', { name: 'Duplicar' }).click();
   expect((await state()).at(-1)).toBe('Cuerpo completo (copia):saved');
   await page.getByRole('button', { name: 'Opciones de Cuerpo completo' }).first().click();
-  await page.getByRole('menuitem', { name: 'Pausar' }).click();
+  await page.getByRole('button', { name: 'Pausar' }).click();
   expect((await state())[1]).toBe('Cuerpo completo:paused');
 });
 

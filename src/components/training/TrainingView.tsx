@@ -1,7 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, MoreHorizontal, Play, Plus, Dumbbell, Scale } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { Archive, ArchiveRestore, Copy, Dumbbell, Ellipsis, Feather, Pause, Pencil, Play, Plus, Scale, TextCursorInput, Trash2 } from 'lucide-react';
 import { BodyEvolution } from '../body/BodyEvolution';
 import { AppleSegmentedControl } from '../ui/AppleSegmentedControl';
+import { ServicePage } from '../ui/ServicePage';
+import { FormSheet } from '../ui/FormSheet';
+import { FormGroup, LinkRow } from '../ui/FormRows';
+import { MenuDivider, MenuItem, MenuSurface } from '../ui/MenuSurface';
+import { Meter } from '../ui/Meter';
+import { confirmDialog } from '../ui/confirmDialog';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useTrainingStore } from '../../store/useTrainingStore';
 import { useAppStore } from '../../store/useAppStore';
 import type { Routine, RoutineSplit, TrainingDay } from '../../models/Training';
@@ -9,12 +17,15 @@ import { SPLIT_LABELS, buildRoutine } from '../../data/routineTemplates';
 import { MUSCLE_LABELS } from '../../data/exerciseLibrary';
 import { weeklyVolume } from '../../utils/strength';
 import { fmtDuration } from '../../utils/patternEngine';
+import { plural } from '../../utils/format';
 import { InsightCard } from './InsightCard';
 import { RoutineEditor } from './RoutineEditor';
 import { TrainingSession } from './TrainingSession';
 import './Training.css';
 
 const SPLITS: RoutineSplit[] = ['ppl', 'torso_pierna', 'full_body', 'five_day', 'custom'];
+/** «Torso / Pierna (4 días)» → el nombre a la izquierda y los días a la derecha. */
+const splitParts = (split: RoutineSplit) => { const [, name, days] = /^(.*?)(?: \((.*)\))?$/.exec(SPLIT_LABELS[split]) ?? [, SPLIT_LABELS[split]]; return { name: name as string, days }; };
 const fmtDate = (at: number) => new Date(at).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
 
 export function TrainingView({ onBack, initialView = 'routines' }: { onBack: () => void; initialView?: 'routines' | 'evolution' }) {
@@ -24,186 +35,193 @@ export function TrainingView({ onBack, initialView = 'routines' }: { onBack: () 
   const store = useTrainingStore.getState;
   const userId = useAppStore((s) => s.userId);
   useEffect(() => { useTrainingStore.getState().ensureOwner(userId); }, [userId]);
-
+  const phone = useMediaQuery('(max-width: 768px)');
   const [editing, setEditing] = useState<Routine | null>(null);
   const [running, setRunning] = useState<{ routine: Routine; day: TrainingDay; resume?: boolean } | null>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const anchor = useRef<HTMLButtonElement | null>(null);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [viewMode, setViewMode] = useState<'routines' | 'evolution'>(initialView);
 
   const active = routines.find((r) => r.status === 'active');
   const saved = routines.filter((r) => r.status === 'saved' || r.status === 'paused');
   const archived = routines.filter((r) => r.status === 'archived');
   const volume = useMemo(() => Object.entries(weeklyVolume(sessions)).sort((a, b) => b[1] - a[1]), [sessions]);
-  const maxVolume = Math.max(1, ...volume.map(([, v]) => v));
   const recent = [...sessions].sort((a, b) => b.endedAt - a.endedAt).slice(0, 5);
   const resumable = activeSession ? routines.find((r) => r.id === activeSession.routineId) : undefined;
+  const inMenu = routines.find((r) => r.id === menuId);
 
   const create = (split: RoutineSplit) => {
     const routine = buildRoutine(split);
     // La primera rutina que se crea pasa a ser la que está en curso.
-    const first = !routines.some((r) => r.status === 'active');
-    store().addRoutine({ ...routine, status: first ? 'active' : 'saved' });
+    const status = routines.some((r) => r.status === 'active') ? 'saved' : 'active';
+    store().addRoutine({ ...routine, status });
     setCreating(false);
-    if (split === 'custom') setEditing({ ...routine, status: first ? 'active' : 'saved' });
+    if (split === 'custom') setEditing({ ...routine, status });
+  };
+  const rename = () => {
+    if (renaming?.name.trim()) store().updateRoutine(renaming.id, { name: renaming.name.trim() });
+    setRenaming(null);
+  };
+  /** Cierra el menú y hace lo que se ha elegido. */
+  const pick = (action: () => void) => () => { setMenuId(null); action(); };
+  const remove = async (routine: Routine) => {
+    const ok = await confirmDialog({ title: `¿Eliminar «${routine.name}»?`, message: 'Las sesiones que ya has hecho se conservan.', confirmText: 'Eliminar', tone: 'danger' });
+    if (ok) store().deleteRoutine(routine.id);
   };
 
-  const renderMenu = (r: Routine) => (
-    <div className="tr-menu" role="menu">
-      <button role="menuitem" type="button" onClick={() => { setEditing(r); setMenuFor(null); }}>Editar</button>
-      <button role="menuitem" type="button" onClick={() => { setRenaming({ id: r.id, name: r.name }); setMenuFor(null); }}>Renombrar</button>
-      <button role="menuitem" type="button" onClick={() => { store().duplicateRoutine(r.id); setMenuFor(null); }}>Duplicar</button>
-      {r.status === 'active' && <button role="menuitem" type="button" onClick={() => { store().setRoutineStatus(r.id, 'paused'); setMenuFor(null); }}>Pausar</button>}
-      {r.status !== 'archived' && <button role="menuitem" type="button" onClick={() => { store().setRoutineStatus(r.id, 'archived'); setMenuFor(null); }}>Archivar</button>}
-      {r.status === 'archived' && <button role="menuitem" type="button" onClick={() => { store().setRoutineStatus(r.id, 'saved'); setMenuFor(null); }}>Recuperar</button>}
-      {r.status === 'active' && !r.deload && <button role="menuitem" type="button" onClick={() => { store().updateRoutine(r.id, { deload: true }); setMenuFor(null); }}>Empezar semana de descarga</button>}
-      {r.status === 'active' && r.deload && <button role="menuitem" type="button" onClick={() => { store().updateRoutine(r.id, { deload: false }); setMenuFor(null); }}>Terminar la descarga</button>}
-      <button role="menuitem" type="button" className="is-danger" onClick={() => { if (window.confirm(`¿Borrar «${r.name}»? Se conservan tus sesiones ya hechas.`)) store().deleteRoutine(r.id); setMenuFor(null); }}>Borrar</button>
+  const moreButton = (routine: Routine) => (
+    <button
+      type="button" className="form-row-icon-btn" aria-label={`Opciones de ${routine.name}`} aria-haspopup="dialog"
+      onClick={(e) => { anchor.current = e.currentTarget; setMenuId(routine.id); }}
+    ><Ellipsis size={19} aria-hidden="true" /></button>
+  );
+  const about = (routine: Routine) => {
+    const { name, days } = splitParts(routine.split);
+    return [name.startsWith(routine.name) ? days : SPLIT_LABELS[routine.split], routine.status === 'paused' && 'pausada', routine.deload && 'semana de descarga'].filter(Boolean).join(', ');
+  };
+  const savedRow = (routine: Routine) => (
+    <div key={routine.id} className="form-row">
+      <span className="form-row-text"><span className="form-row-title">{routine.name}</span><span className="form-row-sub">{about(routine)}</span></span>
+      {routine.status !== 'archived' && <button type="button" className="form-chip" onClick={() => store().setRoutineStatus(routine.id, 'active')}>Activar</button>}
+      {moreButton(routine)}
     </div>
   );
 
   return (
-    <div className="tr-page">
-      <header className="tr-page-head">
-        <button type="button" className="tr-back" onClick={onBack}><ChevronLeft size={20} aria-hidden="true" /> Listas</button>
-        <h1>Entrenamiento</h1>
-      </header>
-
-      <AppleSegmentedControl<'routines' | 'evolution'>
-        ariaLabel="Entrenamiento"
-        fullWidth
-        options={[
-          { value: 'routines', label: 'Rutinas', icon: <Dumbbell size={15} aria-hidden="true" /> },
-          { value: 'evolution', label: 'Peso y medidas', icon: <Scale size={15} aria-hidden="true" /> },
-        ]}
-        value={viewMode}
-        onChange={setViewMode}
-      />
-
-      {viewMode === 'evolution' ? (
-        <BodyEvolution />
-      ) : (
-        <>
-
-      {activeSession && resumable && (
-        <section className="tr-resume" aria-label="Entrenamiento sin terminar">
-          <div><strong>Entrenamiento sin terminar</strong><span>{activeSession.day.name}, {activeSession.sets.length} series hechas</span></div>
-          <button type="button" className="tr-primary is-small" onClick={() => setRunning({ routine: resumable, day: activeSession.day, resume: true })}>Continuar</button>
-          <button type="button" className="tr-quiet" onClick={() => store().setActiveSession(null)}>Descartar</button>
-        </section>
+    <ServicePage
+      title="Entrenamiento" icon={Dumbbell} tint="#ff6b35" onBack={onBack}
+      controls={(
+        <AppleSegmentedControl<'routines' | 'evolution'>
+          ariaLabel="Entrenamiento" value={viewMode} onChange={setViewMode}
+          options={[
+            { value: 'routines', label: 'Rutinas', icon: <Dumbbell size={15} aria-hidden="true" /> },
+            { value: 'evolution', label: 'Peso y medidas', icon: <Scale size={15} aria-hidden="true" /> },
+          ]}
+        />
       )}
-
-      <InsightCard scope={['training']} />
-
-      <h2 className="tr-h2">En curso</h2>
-      {active ? (
-        <section className="tr-card" aria-label="Rutina en curso">
-          <div className="tr-card-head">
-            <div><strong>{active.name}</strong>{(SPLIT_LABELS[active.split] !== active.name && !SPLIT_LABELS[active.split].startsWith(active.name)) || active.deload ? <span>{SPLIT_LABELS[active.split]}{active.deload ? ', semana de descarga' : ''}</span> : <span>{active.days.length} días</span>}</div>
-            <div className="tr-menu-wrap">
-              <button type="button" className="tr-icon" aria-label={`Opciones de ${active.name}`} aria-haspopup="menu" aria-expanded={menuFor === active.id} onClick={() => setMenuFor(menuFor === active.id ? null : active.id)}><MoreHorizontal size={20} aria-hidden="true" /></button>
-              {menuFor === active.id && renderMenu(active)}
-            </div>
-          </div>
-          <ul className="tr-daylist">
-            {active.days.map((d, i) => {
-              const isNext = i === active.nextDayIndex;
-              return (
-                <li key={d.id}>
-                  <div className="tr-dayinfo"><strong>{d.name}</strong><span>{d.exercises.length} ejercicios{isNext ? ', te toca' : ''}</span></div>
-                  <button type="button" className={isNext ? 'tr-primary is-small' : 'tr-quiet'} disabled={d.exercises.length === 0} onClick={() => setRunning({ routine: active, day: d })} aria-label={`Empezar ${d.name}`}>
-                    <Play size={14} aria-hidden="true" /> Empezar
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : (
-        <section className="tr-card tr-empty-card">
-          <p><strong>Sin rutina en curso</strong></p>
-          <p className="tr-muted">Crea una a partir de un esquema o activa una guardada.</p>
-        </section>
-      )}
-
-      <div className="tr-h2-row"><h2 className="tr-h2">Guardadas</h2><button type="button" className="tr-text-btn" onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" /> Nueva rutina</button></div>
-      {saved.length === 0 && <p className="tr-muted tr-pad">Aquí van tus alternativas: otro esquema, una rutina de vacaciones…</p>}
-      <ul className="tr-rows-list">
-        {saved.map((r) => (
-          <li key={r.id}>
-            <div className="tr-dayinfo"><strong>{r.name}</strong><span>{SPLIT_LABELS[r.split]}{r.status === 'paused' ? ', pausada' : ''}</span></div>
-            <button type="button" className="tr-quiet" onClick={() => store().setRoutineStatus(r.id, 'active')}>Activar</button>
-            <div className="tr-menu-wrap">
-              <button type="button" className="tr-icon" aria-label={`Opciones de ${r.name}`} aria-haspopup="menu" onClick={() => setMenuFor(menuFor === r.id ? null : r.id)}><MoreHorizontal size={20} aria-hidden="true" /></button>
-              {menuFor === r.id && renderMenu(r)}
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {volume.length > 0 && (
+    >
+      {viewMode === 'evolution' ? <BodyEvolution /> : (
         <>
-          <h2 className="tr-h2">Series esta semana</h2>
-          <ul className="tr-volume">
-            {volume.map(([muscle, sets]) => (
-              <li key={muscle}><span>{MUSCLE_LABELS[muscle as keyof typeof MUSCLE_LABELS]}</span><div aria-hidden="true"><i style={{ width: `${(sets / maxVolume) * 100}%` }} /></div><span className="tr-num">{Number.isInteger(sets) ? sets : sets.toFixed(1).replace('.', ',')}</span></li>
-            ))}
-          </ul>
+          {activeSession && resumable && (
+            <section className="form-group" aria-label="Entrenamiento sin terminar">
+              <div className="form-row">
+                <span className="form-row-text"><span className="form-row-title">{activeSession.day.name}, a medias</span><span className="form-row-sub">{plural(activeSession.sets.length, 'serie hecha', 'series hechas')}</span></span>
+                <button type="button" className="form-chip" onClick={() => store().setActiveSession(null)}>Descartar</button>
+                <button type="button" className="play-btn is-next" onClick={() => setRunning({ routine: resumable, day: activeSession.day, resume: true })}>Continuar</button>
+              </div>
+            </section>
+          )}
+
+          <InsightCard scope={['training']} />
+
+          {active && (
+            <section aria-label="Rutina en curso">
+              <div className="form-group">
+                <div className="form-row routine-top">
+                  <span className="form-row-text"><strong>{active.name}</strong><span className="form-row-sub">{about(active)}</span></span>
+                  {moreButton(active)}
+                </div>
+                {active.days.map((day, i) => {
+                  const isNext = i === active.nextDayIndex;
+                  return (
+                    <div key={day.id} className="form-row">
+                      <span className="form-row-text"><span className="form-row-title">{day.name}</span><span className="form-row-sub">{plural(day.exercises.length, 'ejercicio')}{isNext ? ' · te toca' : ''}</span></span>
+                      <button type="button" className={`play-btn${isNext ? ' is-next' : ''}`} disabled={!day.exercises.length} aria-label={`Empezar ${day.name}`} onClick={() => setRunning({ routine: active, day })}>
+                        <Play size={14} fill="currentColor" aria-hidden="true" />{isNext && 'Empezar'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <FormGroup title={active ? 'Otras rutinas' : undefined} note={active ? undefined : 'Parte de un esquema ya hecho o monta la tuya. Aquí verás qué día te toca y cuánto llevas.'}>
+            {saved.map(savedRow)}
+            <button type="button" className="form-row is-action" onClick={() => setCreating(true)}>
+              <span className="form-row-icon"><Plus size={20} /></span><span className="form-row-text">Nueva rutina</span>
+            </button>
+          </FormGroup>
+
+          {volume.length > 0 && (
+            <FormGroup title="Series esta semana">
+              {volume.map(([muscle, sets]) => (
+                <div key={muscle} className="form-row bar-row">
+                  <span className="form-row-text"><span className="form-row-title">{MUSCLE_LABELS[muscle as keyof typeof MUSCLE_LABELS]}</span><Meter share={sets / volume[0][1]} /></span>
+                  <span className="form-row-value">{sets.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</span>
+                </div>
+              ))}
+            </FormGroup>
+          )}
+
+          {recent.length > 0 && (
+            <FormGroup title="Últimas sesiones">
+              {recent.map((s) => (
+                <div key={s.id} className="form-row">
+                  <span className="form-row-text">
+                    <span className="form-row-title">{s.dayName}</span>
+                    <span className="form-row-sub">{[fmtDate(s.endedAt), fmtDuration(s.durationSec), s.prs.length && plural(s.prs.length, 'récord')].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className="form-row-value">{s.tonnageKg.toLocaleString('es-ES')} kg</span>
+                </div>
+              ))}
+            </FormGroup>
+          )}
+
+          {archived.length > 0 && (
+            <FormGroup>
+              <LinkRow icon={<Archive />} title="Archivadas" value={archived.length} open={showArchived} onClick={() => setShowArchived((open) => !open)} />
+              {showArchived && archived.map(savedRow)}
+            </FormGroup>
+          )}
         </>
       )}
 
-      {recent.length > 0 && (
-        <>
-          <h2 className="tr-h2">Últimas sesiones</h2>
-          <ul className="tr-rows-list">
-            {recent.map((s) => (
-              <li key={s.id}>
-                <div className="tr-dayinfo"><strong>{s.dayName}</strong><span>{fmtDate(s.endedAt)}, {fmtDuration(s.durationSec)}{s.prs.length ? `, ${s.prs.length} ${s.prs.length === 1 ? 'récord' : 'récords'}` : ''}</span></div>
-                <span className="tr-num">{s.tonnageKg.toLocaleString('es-ES')} kg</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <MenuSurface open={Boolean(inMenu)} onClose={() => setMenuId(null)} asSheet={phone} anchorRef={anchor} label={`Opciones de «${inMenu?.name ?? ''}»`} title={inMenu?.name}>
+        {inMenu && (
+          <>
+            <MenuItem icon={Pencil} onClick={pick(() => setEditing(inMenu))}>Editar</MenuItem>
+            <MenuItem icon={TextCursorInput} onClick={pick(() => setRenaming({ id: inMenu.id, name: inMenu.name }))}>Cambiar nombre</MenuItem>
+            <MenuItem icon={Copy} onClick={pick(() => store().duplicateRoutine(inMenu.id))}>Duplicar</MenuItem>
+            {inMenu.status === 'active' && (
+              <>
+                <MenuItem icon={Feather} onClick={pick(() => store().updateRoutine(inMenu.id, { deload: !inMenu.deload }))}>{inMenu.deload ? 'Terminar la semana de descarga' : 'Semana de descarga'}</MenuItem>
+                <MenuItem icon={Pause} onClick={pick(() => store().setRoutineStatus(inMenu.id, 'paused'))}>Pausar</MenuItem>
+              </>
+            )}
+            {inMenu.status === 'archived'
+              ? <MenuItem icon={ArchiveRestore} onClick={pick(() => store().setRoutineStatus(inMenu.id, 'saved'))}>Recuperar</MenuItem>
+              : <MenuItem icon={Archive} onClick={pick(() => store().setRoutineStatus(inMenu.id, 'archived'))}>Archivar</MenuItem>}
+            <MenuDivider />
+            <MenuItem icon={Trash2} danger onClick={pick(() => { void remove(inMenu); })}>Eliminar</MenuItem>
+          </>
+        )}
+      </MenuSurface>
 
-      {archived.length > 0 && (
-        <details className="tr-archived">
-          <summary>Archivadas ({archived.length})</summary>
-          <ul className="tr-rows-list">
-            {archived.map((r) => (
-              <li key={r.id}><div className="tr-dayinfo"><strong>{r.name}</strong></div>
-                <div className="tr-menu-wrap"><button type="button" className="tr-icon" aria-label={`Opciones de ${r.name}`} aria-haspopup="menu" onClick={() => setMenuFor(menuFor === r.id ? null : r.id)}><MoreHorizontal size={20} aria-hidden="true" /></button>{menuFor === r.id && renderMenu(r)}</div></li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-        </>
-      )}
-
-      {creating && (
-        <div className="tr-sheet-backdrop" onClick={() => setCreating(false)}>
-          <div className="tr-sheet" role="dialog" aria-label="Nueva rutina" onClick={(e) => e.stopPropagation()}>
-            <h3>Nueva rutina</h3>
-            <p className="tr-muted">Elige un esquema de partida; luego puedes cambiar días y ejercicios.</p>
-            <ul className="tr-list">{SPLITS.map((s) => <li key={s}><button type="button" onClick={() => create(s)}><span>{SPLIT_LABELS[s]}</span></button></li>)}</ul>
-            <button type="button" className="tr-quiet" onClick={() => setCreating(false)}>Cancelar</button>
-          </div>
-        </div>
-      )}
-      {renaming && (
-        <div className="tr-sheet-backdrop" onClick={() => setRenaming(null)}>
-          <form className="tr-sheet" role="dialog" aria-label="Renombrar rutina" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (renaming.name.trim()) store().updateRoutine(renaming.id, { name: renaming.name.trim() }); setRenaming(null); }}>
-            <h3>Renombrar rutina</h3>
-            <input className="tr-search" autoFocus value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} maxLength={60} aria-label="Nombre de la rutina" />
-            <button type="submit" className="tr-primary">Guardar</button>
-            <button type="button" className="tr-quiet" onClick={() => setRenaming(null)}>Cancelar</button>
-          </form>
-        </div>
-      )}
-      {editing && <RoutineEditor routine={editing} onClose={() => setEditing(null)} onSave={(r) => { store().updateRoutine(r.id, r); setEditing(null); }} />}
+      <AnimatePresence>
+        {editing && <RoutineEditor key="editor" routine={editing} onClose={() => setEditing(null)} onSave={(r) => { store().updateRoutine(r.id, r); setEditing(null); }} />}
+        {creating && (
+          <FormSheet key="nueva" title="Nueva rutina" onClose={() => setCreating(false)}>
+            <FormGroup note="Luego puedes cambiar los días y los ejercicios.">
+              {SPLITS.map((split) => { const { name, days } = splitParts(split); return <LinkRow key={split} title={name} value={days} onClick={() => create(split)} />; })}
+            </FormGroup>
+          </FormSheet>
+        )}
+        {renaming && (
+          <FormSheet key="nombre" title="Cambiar nombre" onClose={() => setRenaming(null)} onConfirm={rename} confirmLabel="Guardar" confirmDisabled={!renaming.name.trim()}>
+            <FormGroup>
+              <input
+                className="form-input" autoFocus value={renaming.name} maxLength={60} aria-label="Nombre de la rutina"
+                onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') rename(); }}
+              />
+            </FormGroup>
+          </FormSheet>
+        )}
+      </AnimatePresence>
       {running && <TrainingSession routine={running.routine} day={running.day} resume={running.resume ? activeSession : null} onClose={() => setRunning(null)} />}
-    </div>
+    </ServicePage>
   );
 }

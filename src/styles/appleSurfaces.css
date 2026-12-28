@@ -40,32 +40,6 @@
   color: var(--ink);
 }
 
-.apple-sheet-close {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid var(--hairline);
-  background: var(--hover);
-  color: var(--ink-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .apple-sheet-close:hover:not(:disabled) {
-    background: var(--fill-strong);
-    color: var(--ink);
-  }
-}
-
-.apple-sheet-close:active {
-  transform: scale(0.94);
-}
-
 /* Exercise swap option rows */
 .swap-option-btn {
   width: 100%;
@@ -93,17 +67,6 @@
 
 .swap-option-btn:active {
   transform: scale(0.99);
-}
-
-.swap-pill-badge {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.68rem;
-  font-weight: 650;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
-  color: var(--accent);
 }
 
 /* Tactile buttons (AA verified in light & dark) */
@@ -295,8 +258,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .apple-sheet-close,
-.swap-option-btn,
+  .swap-option-btn,
 .apple-btn,
 .apple-chip-btn {
     transition: none;

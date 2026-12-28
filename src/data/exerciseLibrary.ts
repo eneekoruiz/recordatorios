@@ -1,4 +1,4 @@
-import type { ExerciseDef, MuscleGroup } from '../models/Training';
+import type { Equipment, ExerciseDef, MuscleGroup } from '../models/Training';
 
 const E = (
   id: string, name: string, primary: MuscleGroup, secondary: MuscleGroup[],
@@ -72,6 +72,10 @@ export function alternativesFor(exerciseId: string, extra: string[] = []): Exerc
   }
   return out;
 }
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barra: 'Barra', mancuerna: 'Mancuernas', polea: 'Polea', maquina: 'Máquina', peso_corporal: 'Sin material', kettlebell: 'Kettlebell',
+};
 
 export const MUSCLE_LABELS: Record<MuscleGroup, string> = {
   pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', antebrazos: 'Antebrazos',

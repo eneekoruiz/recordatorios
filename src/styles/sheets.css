@@ -109,7 +109,7 @@ button.form-row, label.form-row { cursor: pointer; }
 .form-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .form-row-title { line-height: 1.3; }
 .form-row-sub { font-size: var(--type-footnote); line-height: 1.35; letter-spacing: 0; color: var(--ink-2); }
-.form-row-value { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; column-gap: 6px; text-align: right; color: var(--ink-2); overflow-wrap: anywhere; }
+.form-row-value { flex: 0 1 auto; min-width: min-content; max-width: 70%; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; column-gap: 6px; text-align: right; color: var(--ink-2); overflow-wrap: break-word; }
 .form-row-value small { font-size: var(--type-footnote); color: var(--ink-3); }
 .form-row-value i, .form-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .form-row-chevron { flex: none; margin: 0 -3px 0 -5px; color: var(--ink-3); opacity: 0.75; transition: transform 240ms var(--ease); }
@@ -185,6 +185,7 @@ textarea.form-input { field-sizing: content; }
 }
 .form-chip::after { content: ''; position: absolute; inset: -4px 0; }
 .form-chip:active { transform: scale(0.96); }
+.form-chip:disabled { opacity: 0.4; transform: none; cursor: default; }
 .form-chip[aria-pressed='true'] { background: var(--tint-fill, var(--accent-fill)); color: var(--on-accent); }
 .form-chip:focus-visible, .form-stepper button:focus-visible, .form-row-icon-btn:focus-visible, .form-stars button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .form-chip.is-token { overflow: hidden; padding-right: 10px; background: var(--accent-soft); color: var(--accent); }
@@ -322,3 +323,14 @@ textarea.form-input { field-sizing: content; }
 .progress-row .form-row-line { justify-content: space-between; }
 .review-row .form-row-text { flex: 1; min-width: 0; }
 .form-group-footer.is-center { text-align: center; }
+
+/* ── Importar y exportar ─────────────────────────────────────────── */
+.import-drop { position: relative; }
+.import-drop .form-input { min-height: 112px; line-height: 1.45; resize: none; }
+.import-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; border-radius: inherit; background: var(--surface); font-weight: 600; color: var(--accent); }
+.import-drop[data-over] { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.import-actions { flex-wrap: wrap; gap: 8px; }
+.import-actions .is-main { margin-left: auto; }
+.form-chip.is-main { background: var(--accent-fill); color: var(--on-accent); }
+.backup-error { margin: 0; color: var(--red); }
+.backup-wait { margin: 0; gap: 10px; color: var(--ink-2); }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 const layers: Array<{ element: HTMLElement; restore: HTMLElement | null }> = [];
 let lastOutsideFocus: HTMLElement | null = null;
@@ -21,8 +21,9 @@ const targets = (element: HTMLElement) => Array.from(element.querySelectorAll<HT
  */
 export function useModalFocus<T extends HTMLElement>(ref: RefObject<T | null>, open: boolean, onClose: () => void) {
   const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; }, [onClose]);
-  useEffect(() => {
+  useLayoutEffect(() => { close.current = onClose; }, [onClose]);
+  // En el mismo instante en que aparece: un Escape pulsado justo al abrir no se pierde.
+  useLayoutEffect(() => {
     const element = ref.current;
     if (!open || !element) return;
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Cloud, Download, History, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Cloud, Download, Loader2, Plus } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { apiUrl, isOfflineToken, syncManager } from '../../sync/syncManager';
 import { confirmDialog, notify } from '../ui/confirmDialog';
+import { FormGroup, LinkRow } from '../ui/FormRows';
+import { plural } from '../../utils/format';
 
 interface CloudBackupItem {
   id: string;
@@ -15,20 +17,20 @@ interface CloudBackupItem {
 }
 
 const REASON_LABELS: Record<string, string> = {
-  daily: 'Automática diaria',
+  daily: 'Diaria',
   manual: 'Manual',
-  pre_mass_delete: 'Escudo pre-borrado',
-  pre_restore: 'Pre-restauración',
-  pre_cleanup: 'Pre-limpieza mensual',
+  pre_mass_delete: 'Antes de borrar',
+  pre_restore: 'Antes de restaurar',
+  pre_cleanup: 'Antes de la limpieza mensual',
 };
 
 function formatBackupDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleString('es-ES', {
-    day: '2-digit',
+    day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : null),
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -98,7 +100,7 @@ export function CloudBackupsCard() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'No se pudo guardar la copia');
-      notify('Copia de seguridad guardada en la nube');
+      notify('Copia guardada en la nube');
       await loadBackups();
     } catch (err: any) {
       setError(err?.message || 'No se pudo guardar la copia');
@@ -134,9 +136,9 @@ export function CloudBackupsCard() {
   const handleRestore = async (item: CloudBackupItem) => {
     if (!token || isOfflineToken(token)) return;
     const confirmed = await confirmDialog({
-      title: '¿Restaurar recordatorios faltantes?',
-      message: `Se recuperarán las tareas y listas que faltan respecto a la copia del ${formatBackupDate(item.createdAt)} (${item.taskCount} tareas). Tus recordatorios actuales no se borrarán y guardaremos una copia de seguridad antes de aplicar nada.`,
-      confirmText: 'Restaurar faltantes',
+      title: '¿Recuperar lo que falta?',
+      message: `Vuelven los recordatorios y las listas que estaban en la copia del ${formatBackupDate(item.createdAt)} y ya no tienes. Lo que tienes ahora no se toca, y antes se guarda otra copia.`,
+      confirmText: 'Recuperar',
     });
     if (!confirmed) return;
 
@@ -155,7 +157,7 @@ export function CloudBackupsCard() {
       if (!res.ok) throw new Error(data.error || 'No se pudo restaurar la copia');
       await syncManager.syncNow(true);
       notify(
-        `Restaurados ${data.restoredTasks ?? 0} recordatorios y ${data.restoredLists ?? 0} listas (copia previa guardada)`
+        `Recuperados ${plural(data.restoredTasks ?? 0, 'recordatorio')} y ${plural(data.restoredLists ?? 0, 'lista')}`
       );
       await loadBackups();
     } catch (err: any) {
@@ -166,168 +168,31 @@ export function CloudBackupsCard() {
   };
 
   return (
-    <div
-      className="surface-card"
-      data-testid="cloud-backups-card"
-      style={{
-        padding: 'clamp(18px, 3vw, 28px)',
-        background: 'var(--surface)',
-        border: '1px solid var(--hairline)',
-        borderRadius: 'var(--radius-lg)',
-        gridColumn: '1 / -1',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-16)',
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 6, color: 'var(--ink-2)', fontSize: '0.78rem', fontWeight: 650 }}>
-            <ShieldCheck size={14} aria-hidden="true" />
-            <span>Protección automática diaria y pre-borrado</span>
+    <section data-testid="cloud-backups-card">
+      <FormGroup
+        title="Copias en la nube"
+        note={isCloudAccount ? 'Se guarda una al día y otra antes de borrar muchas cosas a la vez. Restaurar añade lo que falta, sin tocar lo que tienes.' : 'Con una cuenta se guarda una copia al día y puedes recuperar lo que falte.'}
+      >
+        {!isCloudAccount && <LinkRow icon={<Cloud />} title="Entrar o crear una cuenta" onClick={() => useAppStore.setState({ token: null })} />}
+        {error && <p className="form-row backup-error" role="alert">{error}</p>}
+        {isCloudAccount && loading && !backups.length && <p className="form-row backup-wait"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Buscando tus copias…</p>}
+        {backups.slice(0, 8).map((item) => (
+          <div key={item.id} className="form-row" data-testid="cloud-backup-item">
+            <span className="form-row-text">
+              <span className="form-row-title">{formatBackupDate(item.createdAt)}</span>
+              <span className="form-row-sub">{[REASON_LABELS[item.reason] || item.reason, plural(item.taskCount, 'recordatorio')].join(' · ')}</span>
+            </span>
+            <button type="button" className="form-chip" data-testid="cloud-backup-restore-btn" disabled={busyAction !== null} onClick={() => void handleRestore(item)}>{busyAction === `restore:${item.id}` ? 'Restaurando…' : 'Restaurar'}</button>
+            <button type="button" className="form-row-icon-btn" aria-label={`Descargar la copia del ${formatBackupDate(item.createdAt)}`} disabled={busyAction !== null} onClick={() => void handleDownload(item)}><Download size={18} aria-hidden="true" /></button>
           </div>
-          <h3 aria-level={2} className="text-title" style={{ margin: 0 }}>
-            Copias automáticas en la nube
-          </h3>
-          <p className="text-secondary" style={{ margin: '6px 0 0', fontSize: '0.88rem', lineHeight: 1.45 }}>
-            Guardamos una copia diaria automática y otra antes de cualquier borrado masivo. Puedes descargar o recuperar recordatorios faltantes sin perder los actuales.
-          </p>
-        </div>
-
+        ))}
         {isCloudAccount && (
-          <button
-            type="button"
-            data-testid="cloud-backup-create-btn"
-            onClick={() => void handleCreateManual()}
-            disabled={busyAction !== null}
-            className="apple-btn apple-btn--primary"
-            style={{ whiteSpace: 'nowrap' }}
-          >
-            {busyAction === 'create' ? <Loader2 size={15} className="animate-spin" /> : <Cloud size={15} />}
-            <span>{busyAction === 'create' ? 'Guardando…' : 'Guardar copia ahora'}</span>
+          <button type="button" className="form-row is-action" data-testid="cloud-backup-create-btn" disabled={busyAction !== null} onClick={() => void handleCreateManual()}>
+            <span className="form-row-icon">{busyAction === 'create' ? <Loader2 className="animate-spin" /> : <Plus size={20} />}</span>
+            <span className="form-row-text">{busyAction === 'create' ? 'Guardando…' : 'Guardar una copia ahora'}</span>
           </button>
         )}
-      </div>
-
-      {!isCloudAccount ? (
-        <div
-          style={{
-            padding: '12px 14px',
-            borderRadius: 12,
-            background: 'var(--canvas)',
-            border: '1px solid var(--hairline)',
-            color: 'var(--ink-2)',
-            fontSize: '0.85rem',
-          }}
-        >
-          Inicia sesión con tu cuenta para activar copias automáticas diarias y restauración en la nube.
-        </div>
-      ) : (
-        <>
-          {error && (
-            <div
-              role="alert"
-              style={{
-                padding: '10px 12px',
-                borderRadius: 10,
-                border: '1px solid color-mix(in oklab, var(--red) 35%, var(--hairline))',
-                background: 'color-mix(in oklab, var(--red) 8%, var(--surface))',
-                color: 'var(--red)',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          {loading ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-2)', fontSize: '0.86rem' }}>
-              <Loader2 size={15} className="animate-spin" />
-              <span>Consultando copias guardadas…</span>
-            </div>
-          ) : backups.length === 0 ? (
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 12,
-                background: 'var(--canvas)',
-                border: '1px solid var(--hairline)',
-                color: 'var(--ink-2)',
-                fontSize: '0.85rem',
-              }}
-            >
-              Aún no hay copias automáticas registradas. Pulsa «Guardar copia ahora» para crear el primer punto de restauración.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {backups.slice(0, 8).map((item) => {
-                const reasonLabel = REASON_LABELS[item.reason] || item.reason;
-                const isRestoring = busyAction === `restore:${item.id}`;
-                const isDownloading = busyAction === `dl:${item.id}`;
-                return (
-                  <div
-                    key={item.id}
-                    data-testid="cloud-backup-item"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      flexWrap: 'wrap',
-                      padding: '11px 13px',
-                      borderRadius: 12,
-                      background: 'var(--canvas)',
-                      border: '1px solid var(--hairline)',
-                      minWidth: 0,
-                    }}
-                  >
-                    <div style={{ minWidth: 0, flex: '1 1 200px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <History size={14} style={{ color: 'var(--ink-2)', flexShrink: 0 }} aria-hidden="true" />
-                        <strong style={{ fontSize: '0.88rem', color: 'var(--ink)' }}>
-                          {formatBackupDate(item.createdAt)}
-                        </strong>
-                        <span className="swap-pill-badge" style={{ color: 'var(--ink)' }}>
-                          {reasonLabel}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-2)', marginTop: 3 }}>
-                        {item.taskCount} recordatorios · {item.listCount} listas · {item.sectionCount} secciones
-                        {item.summary ? ` — ${item.summary}` : ''}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => void handleDownload(item)}
-                        disabled={busyAction !== null}
-                        className="apple-chip-btn"
-                      >
-                        <Download size={13} />
-                        <span>{isDownloading ? 'Descargando…' : 'JSON'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="cloud-backup-restore-btn"
-                        onClick={() => void handleRestore(item)}
-                        disabled={busyAction !== null}
-                        className="apple-chip-btn"
-                      >
-                        <RotateCcw size={13} />
-                        <span>{isRestoring ? 'Restaurando…' : 'Restaurar faltantes'}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+      </FormGroup>
+    </section>
   );
 }

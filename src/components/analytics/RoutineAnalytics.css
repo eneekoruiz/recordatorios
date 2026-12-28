@@ -38,6 +38,11 @@
 .routine-periods--day .routine-bar { flex-direction: row; width: 62%; height: 4px; border-radius: 2px; }
 .routine-periods--day .routine-period-label { font-size: var(--type-subhead); color: var(--ink); }
 @media (max-width: 600px) { .routine-periods--month { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* En el móvil caben siete semanas sin que una barra sea más estrecha que un dedo; la octava está a un paso atrás. */
+@media (max-width: 430px) {
+  .routine-periods--week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+  .routine-periods--week button:first-child { display: none; }
+}
 .routine-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0 2px; list-style: none; font-size: var(--type-footnote); color: var(--ink-2); }
 .routine-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .routine-legend li > span { width: 9px; height: 9px; border-radius: 3px; }

@@ -166,15 +166,15 @@ export function NumberRow({ value, unit, placeholder, onChange, id, ...label }: 
 }
 
 /** Un número pequeño que se sube y se baja. */
-export function StepperRow({ value, onChange, min = 0, max = 99, format = String, id, ...label }: RowBase & { value: number; onChange: (next: number) => void; min?: number; max?: number; format?: (value: number) => string }) {
-  const step = (by: number) => { HapticService.selection(); onChange(Math.min(max, Math.max(min, value + by))); };
+export function StepperRow({ value, onChange, min = 0, max = 99, step = 1, format = String, id, ...label }: RowBase & { value: number; onChange: (next: number) => void; min?: number; max?: number; step?: number; format?: (value: number) => string }) {
+  const move = (by: number) => { HapticService.selection(); onChange(Math.min(max, Math.max(min, value + by * step))); };
   return (
     <div className="form-row" id={id} role="group" aria-label={label.title}>
       <RowLabel {...label} />
       <span className="form-stepper">
-        <button type="button" aria-label={`Menos ${label.title.toLowerCase()}`} disabled={value <= min} onClick={() => step(-1)}><Minus size={17} strokeWidth={2.4} /></button>
+        <button type="button" aria-label={`Menos ${label.title.toLowerCase()}`} disabled={value <= min} onClick={() => move(-1)}><Minus size={17} strokeWidth={2.4} /></button>
         <output aria-live="polite">{format(value)}</output>
-        <button type="button" aria-label={`Más ${label.title.toLowerCase()}`} disabled={value >= max} onClick={() => step(1)}><Plus size={17} strokeWidth={2.4} /></button>
+        <button type="button" aria-label={`Más ${label.title.toLowerCase()}`} disabled={value >= max} onClick={() => move(1)}><Plus size={17} strokeWidth={2.4} /></button>
       </span>
     </div>
   );

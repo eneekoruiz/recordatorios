@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { HapticService } from '../../services/HapticService';
 import { confirmDialog } from '../ui/confirmDialog';
+import { FormGroup } from '../ui/FormRows';
 import { BODY_METRICS_EVENT, METRIC_FIELDS, deleteBodyMetric, loadBodyMetrics, type BodyMetricEntry, type BodyMetricField } from './bodyData';
 import { BodyMetricModal } from './BodyMetricModal';
 import './body.css';
@@ -52,69 +53,66 @@ export const BodyEvolution: React.FC = () => {
   };
 
   return (
-    <div>
-      <div className="body-stats">
-        {SUMMARY.map((key) => {
-          const { label, unit } = METRIC_FIELDS.find((f) => f.key === key)!;
-          const [latest, previous] = taken[key];
-          const change = latest && previous ? Math.round(((latest[key] as number) - (previous[key] as number)) * 10) / 10 : null;
+    <>
+      <section className="form-group" aria-label="Tus medidas">
+        <div className="body-stats">
+          {SUMMARY.map((key) => {
+            const { label, unit } = METRIC_FIELDS.find((f) => f.key === key)!;
+            const [latest, previous] = taken[key];
+            const change = latest && previous ? Math.round(((latest[key] as number) - (previous[key] as number)) * 10) / 10 : null;
+            return (
+              <div key={key} className="body-stat">
+                <span className="body-stat-label">{label}</span>
+                <span className="body-stat-value">{latest ? <>{say(latest[key] as number)}<small>{unit}</small></> : '–'}</span>
+                <span className="body-stat-note">{!latest ? 'Sin medir' : change === null ? dayOf(latest) : change === 0 ? `Igual que el ${dayOf(previous)}` : `${change > 0 ? '+' : ''}${say(change)} ${unit} desde el ${dayOf(previous)}`}</span>
+              </div>
+            );
+          })}
+        </div>
+        <button type="button" className="form-row is-action" onClick={() => setEditing('new')}>
+          <span className="form-row-icon"><Plus size={20} /></span><span className="form-row-text">Registrar medición</span>
+        </button>
+      </section>
+
+      <FormGroup title="Progreso">
+        <div className="body-chips" role="group" aria-label="Medida de la gráfica">
+          {METRIC_FIELDS.map((f) => (
+            <button key={f.key} type="button" className="form-chip" aria-pressed={f.key === field.key} onClick={() => setSelectedField(f.key)}>{f.label}</button>
+          ))}
+        </div>
+        {chart ? (
+          <div className="body-chart">
+            <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-label={`${field.label}: de ${say(chart.points[0].value)} a ${say(chart.points[chart.points.length - 1].value)} ${field.unit}`}>
+              <path d={chart.line} fill="none" stroke="var(--tint)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              {chart.points.map((p, i) => (
+                <g key={i}>
+                  <circle cx={p.x} cy={p.y} r="5" fill="var(--tint)" stroke="var(--surface)" strokeWidth="2.5" />
+                  {p.labelled && <text className="is-value" x={p.x} y={p.y - 13} textAnchor="middle">{say(p.value)}</text>}
+                  {p.labelled && <text x={p.x} y={CHART.height - 8} textAnchor="middle">{p.day}</text>}
+                </g>
+              ))}
+            </svg>
+          </div>
+        ) : <p className="body-empty">Con dos mediciones de {field.label.toLowerCase()} aparece aquí la gráfica.</p>}
+      </FormGroup>
+
+      <FormGroup title="Historial">
+        {metrics.length === 0 ? <p className="body-empty">Todavía no hay mediciones.</p> : metrics.map((entry) => {
+          const [first, ...rest] = METRIC_FIELDS.filter((f) => entry[f.key]).map((f) => ({ label: f.label, value: `${say(entry[f.key] as number)} ${f.unit}` }));
+          const details = [dayOf(entry), ...rest.map((m) => `${m.label} ${m.value}`), entry.notes].filter(Boolean).join(' · ');
           return (
-            <div key={key} className="body-stat">
-              <span className="body-stat-label">{label}</span>
-              <span className="body-stat-value">{latest ? <>{say(latest[key] as number)}<small>{unit}</small></> : '–'}</span>
-              <span className="body-stat-note">{!latest ? 'Sin medir' : change === null ? dayOf(latest) : change === 0 ? `Igual que el ${dayOf(previous)}` : `${change > 0 ? '+' : ''}${say(change)} desde el ${dayOf(previous)}`}</span>
+            <div key={entry.id} className="form-row">
+              <button type="button" className="manage-open" onClick={() => setEditing(entry)} aria-label={`Editar la medición del ${dayOf(entry)}`}>
+                <span className="form-row-title">{!first ? 'Sin datos' : entry.weight ? first.value : `${first.label} ${first.value}`}</span>
+                <span className="form-row-sub">{details}</span>
+              </button>
+              <button type="button" className="form-row-icon-btn" onClick={() => void handleDelete(entry)} aria-label={`Eliminar la medición del ${dayOf(entry)}`}><Trash2 size={18} aria-hidden="true" /></button>
             </div>
           );
         })}
-      </div>
-      <button type="button" className="tr-primary" onClick={() => setEditing('new')}><Plus size={18} aria-hidden="true" /> Registrar medición</button>
-
-      <h2 className="tr-h2">Progreso</h2>
-      <div className="body-chips" role="group" aria-label="Medida de la gráfica">
-        {METRIC_FIELDS.map((f) => (
-          <button key={f.key} type="button" className="body-chip" aria-pressed={f.key === field.key} onClick={() => setSelectedField(f.key)}>{f.label}</button>
-        ))}
-      </div>
-      {chart ? (
-        <div className="body-chart">
-          <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-label={`${field.label}: de ${say(chart.points[0].value)} a ${say(chart.points[chart.points.length - 1].value)} ${field.unit}`}>
-            <path d={chart.line} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            {chart.points.map((p, i) => (
-              <g key={i}>
-                <circle cx={p.x} cy={p.y} r="4.5" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2.5" />
-                {p.labelled && <text className="is-value" x={p.x} y={p.y - 12} textAnchor="middle">{say(p.value)}</text>}
-                {p.labelled && <text x={p.x} y={CHART.height - 8} textAnchor="middle">{p.day}</text>}
-              </g>
-            ))}
-          </svg>
-        </div>
-      ) : (
-        <p className="body-empty">Con dos mediciones de {field.label.toLowerCase()} aparece aquí la gráfica.</p>
-      )}
-
-      <h2 className="tr-h2">Historial</h2>
-      {metrics.length === 0 ? (
-        <p className="body-empty">Todavía no hay mediciones.</p>
-      ) : (
-        <ul className="tr-rows-list">
-          {metrics.map((entry) => {
-            const [first, ...rest] = METRIC_FIELDS.filter((f) => entry[f.key]).map((f) => ({ label: f.label, value: `${say(entry[f.key] as number)} ${f.unit}` }));
-            const details = [...rest.map((m) => `${m.label} ${m.value}`), entry.notes].filter(Boolean).join(' · ');
-            return (
-              <li key={entry.id}>
-                <span className="body-day">{dayOf(entry)}</span>
-                <button type="button" className="body-row-main" onClick={() => setEditing(entry)} aria-label={`Editar la medición del ${dayOf(entry)}`}>
-                  <strong>{!first ? 'Sin datos' : entry.weight ? first.value : `${first.label} ${first.value}`}</strong>
-                  {details && <span className="body-row-sub">{details}</span>}
-                </button>
-                <button type="button" className="tr-icon" onClick={() => void handleDelete(entry)} aria-label={`Eliminar la medición del ${dayOf(entry)}`}><Trash2 size={18} aria-hidden="true" /></button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      </FormGroup>
 
       {editing && <BodyMetricModal onClose={() => setEditing(null)} onSaved={setMetrics} initialData={editing === 'new' ? null : editing} />}
-    </div>
+    </>
   );
 };

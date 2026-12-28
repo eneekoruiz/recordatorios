@@ -1,16 +1,26 @@
-import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2, X, ChevronDown } from 'lucide-react';
+import { Fragment, useMemo, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { ArrowDown, ArrowUp, Plus, Search, Trash2 } from 'lucide-react';
 import type { PlannedExercise, Routine, TrainingDay } from '../../models/Training';
 import { EXERCISE_LIBRARY, MUSCLE_LABELS, alternativesFor, getExercise } from '../../data/exerciseLibrary';
 import { newId, plannedFrom } from '../../data/routineTemplates';
 import { fmtDuration } from '../../utils/patternEngine';
-import { Stepper } from './Stepper';
-import './Training.css';
+import { FormSheet } from '../ui/FormSheet';
+import { FormGroup, LinkRow, StepperRow, TextRow } from '../ui/FormRows';
 
-const summary = (e: PlannedExercise) =>
-  `${e.sets} × ${e.repMin}–${e.repMax}${e.rir !== undefined ? `, RIR ${e.rir}` : ''}, descanso ${fmtDuration(e.restSec)}`;
+/** «glúteos, isquios y core» */
+const list = new Intl.ListFormat('es', { type: 'conjunction' });
+const summary = (e: PlannedExercise) => `${e.sets} × ${e.repMin}–${e.repMax} · descanso ${fmtDuration(e.restSec)}`;
 
-/** Editor de una rutina: nombre, días y ejercicios con su prescripción. Los cambios se aplican al pulsar «Listo». */
+function about(e: PlannedExercise) {
+  const def = getExercise(e.exerciseId);
+  if (!def) return null;
+  const also = list.format(def.secondary.map((m) => MUSCLE_LABELS[m].toLowerCase()));
+  const others = alternativesFor(e.exerciseId, e.alternativeIds).slice(0, 4).map((a) => a.name).join(', ');
+  return `${MUSCLE_LABELS[def.primary]}${also && `, y algo de ${also}`}.${others && ` Si está ocupado: ${others}.`}`;
+}
+
+/** Editor de una rutina: nombre, días y ejercicios. Los cambios se aplican al pulsar «Listo». */
 export function RoutineEditor({ routine, onSave, onClose }: { routine: Routine; onSave: (r: Routine) => void; onClose: () => void }) {
   const [draft, setDraft] = useState<Routine>(() => structuredClone(routine));
   const [dayIndex, setDayIndex] = useState(0);
@@ -31,111 +41,97 @@ export function RoutineEditor({ routine, onSave, onClose }: { routine: Routine; 
       [list[index], list[target]] = [list[target], list[index]];
       return { ...d, exercises: list };
     });
+  const addDay = () => {
+    setDraft({ ...draft, days: [...draft.days, { id: newId('day'), name: `Día ${draft.days.length + 1}`, exercises: [] }] });
+    setDayIndex(draft.days.length);
+    setOpenId(null);
+  };
+  const removeDay = () => {
+    setDraft({ ...draft, days: draft.days.filter((d) => d.id !== day.id) });
+    setDayIndex(0);
+  };
+  const add = (exercise: PlannedExercise) => {
+    patchDay((d) => ({ ...d, exercises: [...d.exercises, exercise] }));
+    setAdding(false);
+    setQuery('');
+  };
 
+  const wanted = query.trim();
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = wanted.toLowerCase();
     return EXERCISE_LIBRARY.filter((e) => !q || e.name.toLowerCase().includes(q) || MUSCLE_LABELS[e.primary].toLowerCase().includes(q)).slice(0, 40);
-  }, [query]);
+  }, [wanted]);
 
   return (
-    <div className="tr-screen" role="dialog" aria-modal="true" aria-label="Editar rutina">
-      <header className="tr-topbar">
-        <button type="button" className="tr-text-btn" onClick={onClose}>Cancelar</button>
-        <div className="tr-topbar-title"><strong>Editar rutina</strong></div>
-        <button type="button" className="tr-text-btn is-strong" onClick={() => onSave({ ...draft, name: draft.name.trim() || 'Mi rutina', nextDayIndex: Math.min(draft.nextDayIndex, Math.max(0, draft.days.length - 1)) })}>Listo</button>
-      </header>
-      <div className="tr-screen-body tr-edit">
-        <label className="tr-field">
-          <span>Nombre</span>
-          <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={60} />
-        </label>
+    <>
+      <FormSheet
+        key="editor" title="Editar rutina" tint="#ff6b35" onClose={onClose}
+        onConfirm={() => onSave({ ...draft, name: draft.name.trim() || 'Mi rutina', nextDayIndex: Math.min(draft.nextDayIndex, Math.max(0, draft.days.length - 1)) })}
+      >
+        <FormGroup><TextRow title="Nombre" value={draft.name} maxLength={60} onChange={(name) => setDraft({ ...draft, name })} /></FormGroup>
 
-        <div className="tr-days" role="tablist" aria-label="Días">
+        <div className="routine-days" role="group" aria-label="Días">
           {draft.days.map((d, i) => (
-            <button key={d.id} type="button" role="tab" aria-selected={i === dayIndex} className={i === dayIndex ? 'is-on' : ''} onClick={() => { setDayIndex(i); setOpenId(null); }}>{d.name}</button>
+            <button key={d.id} type="button" className="form-chip" aria-pressed={d.id === day?.id} onClick={() => { setDayIndex(i); setOpenId(null); }}>{d.name}</button>
           ))}
-          <button type="button" className="tr-day-add" onClick={() => {
-            const d: TrainingDay = { id: newId('day'), name: `Día ${draft.days.length + 1}`, exercises: [] };
-            setDraft({ ...draft, days: [...draft.days, d] });
-            setDayIndex(draft.days.length);
-          }} aria-label="Añadir día"><Plus size={16} aria-hidden="true" /></button>
+          <button type="button" className="form-chip" onClick={addDay} aria-label="Añadir día"><Plus size={16} aria-hidden="true" /></button>
         </div>
 
         {day && (
           <>
-            <div className="tr-day-head">
-              <label className="tr-field">
-                <span>Nombre del día</span>
-                <input value={day.name} onChange={(e) => patchDay((d) => ({ ...d, name: e.target.value }))} maxLength={40} />
-              </label>
-              {draft.days.length > 1 && (
-                <button type="button" className="tr-quiet is-danger" onClick={() => {
-                  setDraft({ ...draft, days: draft.days.filter((d) => d.id !== day.id) });
-                  setDayIndex(0);
-                }}><Trash2 size={16} aria-hidden="true" /> Quitar día</button>
-              )}
-            </div>
-
-            <ul className="tr-exlist">
-              {day.exercises.map((e, i) => {
-                const open = openId === e.id;
-                const def = getExercise(e.exerciseId);
-                return (
-                  <li key={e.id} className={open ? 'is-open' : ''}>
-                    <button type="button" className="tr-exrow" onClick={() => setOpenId(open ? null : e.id)} aria-expanded={open}>
-                      <span className="tr-exname">{e.name}</span>
-                      <span className="tr-exsum">{summary(e)}</span>
-                      <ChevronDown size={16} aria-hidden="true" className="tr-chev" />
-                    </button>
-                    {open && (
-                      <div className="tr-exedit">
-                        {def && <p className="tr-muted">{MUSCLE_LABELS[def.primary]}{def.secondary.length ? `, también ${def.secondary.map((m) => MUSCLE_LABELS[m].toLowerCase()).join(' y ')}` : ''}. {def.kind}, {def.equipment.replace('_', ' ')}.</p>}
-                        <div className="tr-grid">
-                          <Stepper label="Series" value={e.sets} onChange={(v) => patchExercise(e.id, { sets: v })} min={1} max={12} />
-                          <Stepper label="Rep. mín." value={e.repMin} onChange={(v) => patchExercise(e.id, { repMin: v, repMax: Math.max(e.repMax, v) })} min={1} max={50} />
-                          <Stepper label="Rep. máx." value={e.repMax} onChange={(v) => patchExercise(e.id, { repMax: Math.max(v, e.repMin) })} min={1} max={50} />
-                          <Stepper label="RIR" value={e.rir ?? 0} onChange={(v) => patchExercise(e.id, { rir: v })} min={0} max={5} />
-                          <Stepper label="Descanso entre series" value={e.restSec} onChange={(v) => patchExercise(e.id, { restSec: v })} step={15} min={15} max={900} unit="s" />
-                          <Stepper label="Descanso al cambiar de ejercicio" value={e.transitionRestSec} onChange={(v) => patchExercise(e.id, { transitionRestSec: v })} step={15} min={0} max={900} unit="s" />
-                        </div>
-                        {alternativesFor(e.exerciseId, e.alternativeIds).length > 0 && (
-                          <p className="tr-muted">Alternativas: {alternativesFor(e.exerciseId, e.alternativeIds).slice(0, 4).map((a) => a.name).join(', ')}.</p>
-                        )}
-                        <div className="tr-exactions">
-                          <button type="button" className="tr-quiet" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={16} aria-hidden="true" /> Subir</button>
-                          <button type="button" className="tr-quiet" onClick={() => move(i, 1)} disabled={i === day.exercises.length - 1}><ArrowDown size={16} aria-hidden="true" /> Bajar</button>
-                          <button type="button" className="tr-quiet is-danger" onClick={() => patchDay((d) => ({ ...d, exercises: d.exercises.filter((x) => x.id !== e.id) }))}><Trash2 size={16} aria-hidden="true" /> Quitar</button>
-                        </div>
+            <FormGroup><TextRow title="Nombre del día" value={day.name} maxLength={40} onChange={(name) => patchDay((d) => ({ ...d, name }))} /></FormGroup>
+            <FormGroup title="Ejercicios">
+              {day.exercises.map((e, i) => (
+                <Fragment key={e.id}>
+                  <LinkRow title={e.name} sub={summary(e)} open={openId === e.id} onClick={() => setOpenId(openId === e.id ? null : e.id)} />
+                  {openId === e.id && (
+                    <div className="routine-exercise">
+                      {about(e) && <p className="tr-muted">{about(e)}</p>}
+                      <StepperRow title="Series" value={e.sets} min={1} max={12} onChange={(sets) => patchExercise(e.id, { sets })} />
+                      <StepperRow title="Repeticiones, de" value={e.repMin} min={1} max={50} onChange={(repMin) => patchExercise(e.id, { repMin, repMax: Math.max(e.repMax, repMin) })} />
+                      <StepperRow title="Repeticiones, a" value={e.repMax} min={e.repMin} max={50} onChange={(repMax) => patchExercise(e.id, { repMax })} />
+                      <StepperRow title="Repeticiones que te sobran" value={e.rir ?? 0} max={5} onChange={(rir) => patchExercise(e.id, { rir })} />
+                      <StepperRow title="Descanso entre series" value={e.restSec} min={15} max={900} step={15} format={fmtDuration} onChange={(restSec) => patchExercise(e.id, { restSec })} />
+                      <StepperRow title="Descanso al cambiar" value={e.transitionRestSec} max={900} step={15} format={fmtDuration} onChange={(transitionRestSec) => patchExercise(e.id, { transitionRestSec })} />
+                      <div className="form-row routine-actions">
+                        <button type="button" className="form-chip" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={16} aria-hidden="true" /> Subir</button>
+                        <button type="button" className="form-chip" onClick={() => move(i, 1)} disabled={i === day.exercises.length - 1}><ArrowDown size={16} aria-hidden="true" /> Bajar</button>
+                        <button type="button" className="form-chip is-danger" onClick={() => patchDay((d) => ({ ...d, exercises: d.exercises.filter((x) => x.id !== e.id) }))}><Trash2 size={16} aria-hidden="true" /> Quitar</button>
                       </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            {day.exercises.length === 0 && <p className="tr-muted tr-empty">Este día no tiene ejercicios todavía.</p>}
-            <button type="button" className="tr-add" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> Añadir ejercicio</button>
+                    </div>
+                  )}
+                </Fragment>
+              ))}
+              <button type="button" className="form-row is-action" onClick={() => setAdding(true)}>
+                <span className="form-row-icon"><Plus size={20} /></span><span className="form-row-text">Añadir ejercicio</span>
+              </button>
+            </FormGroup>
+            {draft.days.length > 1 && <FormGroup><LinkRow title={`Quitar «${day.name}»`} danger onClick={removeDay} /></FormGroup>}
           </>
         )}
-      </div>
-
-      {adding && (
-        <div className="tr-sheet-backdrop" onClick={() => setAdding(false)}>
-          <div className="tr-sheet tr-sheet-tall" role="dialog" aria-label="Añadir ejercicio" onClick={(e) => e.stopPropagation()}>
-            <div className="tr-sheet-head"><h3>Añadir ejercicio</h3><button type="button" className="tr-icon" onClick={() => setAdding(false)} aria-label="Cerrar"><X size={18} aria-hidden="true" /></button></div>
-            <input className="tr-search" autoFocus placeholder="Buscar por nombre o músculo" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar ejercicio" />
-            <ul className="tr-list">
-              {results.map((def) => (
-                <li key={def.id}><button type="button" onClick={() => { patchDay((d) => ({ ...d, exercises: [...d.exercises, plannedFrom(def.id)] })); setAdding(false); setQuery(''); }}>
-                  <span>{def.name}</span><span className="tr-muted">{MUSCLE_LABELS[def.primary]}</span></button></li>
-              ))}
-              {query.trim() && !results.some((r) => r.name.toLowerCase() === query.trim().toLowerCase()) && (
-                <li><button type="button" onClick={() => { patchDay((d) => ({ ...d, exercises: [...d.exercises, plannedFrom(newId('custom'), { name: query.trim() })] })); setAdding(false); setQuery(''); }}>
-                  <span>Crear «{query.trim()}»</span><span className="tr-muted">Personalizado</span></button></li>
+      </FormSheet>
+      <AnimatePresence>
+        {adding && (
+          <FormSheet
+            key="anadir" title="Añadir ejercicio" onClose={() => setAdding(false)}
+            header={(
+              <label className="menu-search is-field">
+                <Search size={16} aria-hidden="true" />
+                <input type="search" autoFocus placeholder="Nombre o músculo" aria-label="Buscar ejercicio" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+            )}
+          >
+            <FormGroup>
+              {results.map((def) => <LinkRow key={def.id} title={def.name} value={MUSCLE_LABELS[def.primary]} onClick={() => add(plannedFrom(def.id))} />)}
+              {wanted && !results.some((r) => r.name.toLowerCase() === wanted.toLowerCase()) && (
+                <button type="button" className="form-row is-action" onClick={() => add(plannedFrom(newId('custom'), { name: wanted }))}>
+                  <span className="form-row-icon"><Plus size={20} /></span><span className="form-row-text">Crear «{wanted}»</span>
+                </button>
               )}
-            </ul>
-          </div>
-        </div>
-      )}
-    </div>
+            </FormGroup>
+          </FormSheet>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

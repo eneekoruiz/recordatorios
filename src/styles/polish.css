@@ -46,7 +46,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
 /* Los campos dentro de una tarjeta ya marcan el foco con el borde del contenedor. */
 .auth-field input:focus-visible {
   outline: none !important;
-  box-shadow: none !important;
 }
 .auth-field input:focus-visible {
   border-color: var(--accent) !important;
@@ -237,41 +236,6 @@ button[aria-label="Opciones de sección"]::before {
 /* Vistas de frecuencia: «Incluir diarias» como una fila de Ajustes bajo el título */
 
 /* Menú de sección: «Subir · Bajar» compactos, en una fila */
-.section-move-bar {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 2px 2px 4px;
-}
-.section-move-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .section-move-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
-  }
-}
-.section-move-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-.section-move-btn:disabled {
-  color: var(--ink-3);
-  opacity: 0.45;
-  cursor: default;
-}
 
 /* ── MetaSplit: cifra + microbarra (sólido = propio · rayado = acumulado · atenuado = hecho) ── */
 .meta-split {
@@ -812,7 +776,6 @@ button[aria-label="Opciones de sección"]::before {
 .meta-split__part { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 .meta-split--open .meta-split__sep { margin: 0 0 0 1px; }
 /* En móvil el precio baja a su propia línea: sin el punto separador colgando */
-@media (max-width: 640px) { .meta-split--open + .meta-dot { display: none; } }
 
 /* Cifras coloreadas (frecuencias): el color de la frecuencia se oscurece hacia el texto para llegar a AA */
 .meta-split__text { color: color-mix(in srgb, var(--pc, currentColor) 68%, var(--ink)); }
@@ -843,47 +806,7 @@ button[aria-label="Opciones de sección"]::before {
 [data-theme="dark"] .security-error { color: #ff6961; }
 
 /* ── Cabecera de pantallas de servicio (Estadísticas, Importar…) ─────── */
-.view-header { margin-bottom: 20px; }
-.view-header-back {
-  display: none;
-  align-items: center;
-  gap: 2px;
-  margin: 0 0 6px -6px;
-  padding: 6px 6px 6px 2px;
-  min-height: 44px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 1.05rem;
-  color: var(--accent);
-  cursor: pointer;
-}
-@media (max-width: 768px) { .view-header-back { display: inline-flex; } }
-.view-header-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: clamp(1.9rem, 6vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--view-color);
-}
-.view-header-icon {
-  width: 38px; height: 38px;
-  border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-  color: #fff;
-  background: var(--view-color);
-}
-.view-header-sub { margin: 8px 0 0; color: var(--ink-2); font-size: 1rem; }
 
-@media (max-width: 768px) {
-  main[aria-label="Importar y exportar"] { padding: 12px 16px 120px !important; }
-  main[aria-label="Importar y exportar"] .surface-card { padding: 20px !important; }
-}
 
 /* Acceso en móvil: la cabecera se compacta (icono + nombre) para que el formulario quede a la vista sin desplazarse */
 @media (max-width: 860px) {

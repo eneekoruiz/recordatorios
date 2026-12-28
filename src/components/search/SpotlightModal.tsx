@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -219,7 +219,7 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onOp
   const activeIndex = Math.max(0, Math.min(selectedIndex, items.length - 1));
   const selected = items[activeIndex];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isModalOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target !== inputRef.current && e.target !== listContainerRef.current) return;

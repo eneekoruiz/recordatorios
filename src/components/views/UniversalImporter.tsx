@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { ViewHeader } from '../ui/ViewHeader';
-import { ArrowUpDown, Download, Upload, Info, CheckCircle2, Target, FileText, Clipboard, Loader2, Calendar, Printer, Database } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { ArrowUpDown, Calendar, Clipboard, Database, FileUp, Loader2, Printer, Sparkles, Table } from 'lucide-react';
+import { ServicePage } from '../ui/ServicePage';
+import { FormGroup, LinkRow, SelectRow, SwitchRow } from '../ui/FormRows';
 import { useAppStore, sanitizeTaskHierarchy, sanitizeSectionHierarchy } from '../../store/useAppStore';
 import { detectFormatAndParse } from '../../utils/importerParser';
 import { validateJsonImport } from '../../utils/importValidation';
@@ -9,6 +9,7 @@ import type { ParseResult } from '../../utils/importerParser';
 import { extractTextFromPdf } from '../../utils/pdfExtractor';
 import { downloadIcsFile } from '../../utils/icsExporter';
 import { exportReportToPdf } from '../../utils/pdfExport';
+import { plural } from '../../utils/format';
 import { useNavigation } from '../../hooks/useNavigation';
 import { CloudBackupsCard } from './CloudBackupsCard';
 import { notify } from '../ui/confirmDialog';
@@ -20,18 +21,12 @@ interface UniversalImporterProps {
 export function UniversalImporter({ onBack }: UniversalImporterProps) {
   const { exportData, cycles, lists, tasks } = useAppStore();
   const { pop, reset } = useNavigation();
-
-  const handleBackClick = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      reset('HOME');
-    }
-  };
+  const fileInput = useRef<HTMLInputElement>(null);
   const [inputText, setInputText] = useState('');
   const [preview, setPreview] = useState<ParseResult | null>(null);
   const [targetListId, setTargetListId] = useState<string>(lists[0]?.id || 'inbox');
-  const [forceAllToList, setForceAllToList] = useState<boolean>(true); // Por defecto true para que todos los recordatorios vayan a la lista seleccionada por el usuario
+  /** Todo a la lista elegida, aunque el archivo traiga otras. */
+  const [forceAllToList, setForceAllToList] = useState(true);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -44,7 +39,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
     a.download = `recordatorios_backup_${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Copia de seguridad JSON descargada con éxito' }));
+    window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Copia descargada' }));
   };
 
   const handleExportCsv = () => {
@@ -72,7 +67,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
     a.download = `recordatorios_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Archivo CSV descargado con éxito' }));
+    window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Hoja de cálculo descargada' }));
   };
 
   const handleExportPdfReport = () => {
@@ -83,13 +78,13 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
     const totalCost = taskList.reduce((acc, t) => acc + (t.price || 0), 0);
 
     exportReportToPdf({
-      title: 'Informe General de Recordatorios',
-      subtitle: `Exportación completa de ${total} elementos`,
+      title: 'Mis recordatorios',
+      subtitle: plural(total, 'recordatorio'),
       stats: [
-        { label: 'Total Recordatorios', value: total },
+        { label: 'Total', value: total },
         { label: 'Completados', value: completed },
         { label: 'Pendientes', value: pending },
-        ...(totalCost > 0 ? [{ label: 'Presupuesto Total', value: `${totalCost.toFixed(2)} €` }] : [])
+        ...(totalCost > 0 ? [{ label: 'Presupuesto', value: `${totalCost.toFixed(2)} €` }] : [])
       ],
       items: taskList.map(t => ({
         title: t.title,
@@ -106,7 +101,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
   const handleExportIcs = () => {
     const taskList = Object.values(tasks);
     downloadIcsFile(taskList, 'recordatorios.ics', 'Mis Recordatorios');
-    window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Calendario iCalendar (.ics) descargado con éxito' }));
+    window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Calendario descargado' }));
   };
 
   const handleProcessText = () => {
@@ -115,7 +110,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
       const result = detectFormatAndParse(inputText, { cycles });
       setPreview(result);
     } catch (e: any) {
-      notify(e.message || 'Error al procesar los datos.');
+      notify(e.message || 'No se ha podido leer eso.');
     }
   };
 
@@ -130,7 +125,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
       }
 
       if (!text.trim()) {
-        notify('No se pudo extraer texto del archivo.');
+        notify('Ese archivo no trae texto que se pueda leer.');
         return;
       }
 
@@ -138,11 +133,11 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
       const result = detectFormatAndParse(text, { cycles });
       setPreview(result);
       window.dispatchEvent(new CustomEvent('show-toast', {
-        detail: `Procesado "${file.name}" (${result.tasks.length} recordatorios detectados)`
+        detail: `«${file.name}»: ${plural(result.tasks.length, 'recordatorio')}`
       }));
     } catch (err: any) {
       console.error(err);
-      notify(err.message || 'Error al procesar el archivo.');
+      notify(err.message || 'No se ha podido leer el archivo.');
     } finally {
       setIsExtracting(false);
     }
@@ -150,9 +145,8 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
-    }
+    if (file) void processFile(file);
+    e.target.value = ''; // para poder volver a elegir el mismo
   };
 
   const handlePasteClipboard = async () => {
@@ -170,7 +164,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
       const result = detectFormatAndParse(text, { cycles });
       setPreview(result);
       window.dispatchEvent(new CustomEvent('show-toast', {
-        detail: `Pegado y procesado: ${result.tasks.length} recordatorios detectados`
+        detail: `Pegado: ${plural(result.tasks.length, 'recordatorio')}`
       }));
     } catch (err: any) {
       notify('No se pudo leer el portapapeles: ' + (err?.message || ''));
@@ -246,7 +240,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
       });
 
       const destinationName = finalLists.find(l => l.id === destinationListId)?.name || (destinationListId === 'inbox' ? 'Bandeja de entrada' : 'Lista seleccionada');
-      window.dispatchEvent(new CustomEvent('show-toast', { detail: `Importados ${importedCount} recordatorios a "${destinationName}" (preparados para sincronizar)` }));
+      window.dispatchEvent(new CustomEvent('show-toast', { detail: `${plural(importedCount, 'recordatorio')} en «${destinationName}»` }));
 
       return {
         tasks: sanitizeTaskHierarchy(updatedTasks),
@@ -261,485 +255,64 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
     pop();
   };
 
+  const found: [string, number][] = preview ? [
+    ['Recordatorios', preview.tasks.length],
+    ['Listas nuevas', preview.lists?.length ?? 0],
+    ['Secciones', preview.listSections?.length ?? 0],
+    ['Frecuencias', preview.cycles.length],
+  ] : [];
+
   return (
-    <main aria-label="Importar y exportar" style={{
-      padding: 'var(--space-24)',
-      maxWidth: 900,
-      margin: '0 auto',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 'var(--space-32)',
-      width: '100%',
-      height: '100%',
-      overflowY: 'auto'
-    }}>
-      <ViewHeader
-        title="Importar y exportar"
-        subtitle="Copia de seguridad de tus datos, o importa desde texto, CSV o JSON."
-        icon={<ArrowUpDown size={20} />}
-        color="var(--accent)"
-        onBack={handleBackClick}
-      />
-
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-        gap: 'var(--space-24)'
-      }}>
-
-        {/* AI Assistant Conversational Importer Card */}
-        <motion.div
-          initial={false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="surface-card"
-          style={{
-            padding: 'clamp(18px, 3vw, 28px)',
-            background: 'var(--surface)',
-            border: '1px solid var(--hairline)',
-            borderRadius: 'var(--radius-lg)',
-            gridColumn: '1 / -1',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 'var(--space-16)'
-          }}
-        >
-          <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'color-mix(in oklab, var(--accent) 12%, var(--surface))', color: 'var(--ink)', fontSize: '0.78rem', fontWeight: 650, marginBottom: 12 }}>
-              <FileText size={13} /> Importación inteligente
+    <ServicePage title="Importar y exportar" icon={ArrowUpDown} tint="#0a84ff" onBack={onBack ?? (() => reset('HOME'))}>
+      {preview ? (
+        <FormGroup title="Esto es lo que trae">
+          {found.filter(([, count], i) => count > 0 || i === 0).map(([label, count]) => (
+            <div key={label} className="form-row">
+              <span className="form-row-text"><span className="form-row-title">{label}</span></span>
+              <span className="form-row-value">{count}</span>
             </div>
-            <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-8)' }}>Importación asistida</h3>
-            <p className="text-secondary" style={{ margin: 0, maxWidth: 640 }}>
-              Dicta o pega texto sin formato (rutinas, listas de compra o proyectos). El asistente propone los recordatorios con fechas, precios y lista para revisarlos antes de guardar.
-            </p>
+          ))}
+          <div className="form-row import-actions">
+            <button type="button" className="form-chip" onClick={() => setPreview(null)}>Cancelar</button>
+            <button type="button" className="form-chip is-main" onClick={handleConfirmImport}>Importar</button>
           </div>
-
-          <motion.button
-            onClick={() => {
-              window.dispatchEvent(new CustomEvent('open-ai-assistant'));
-            }}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              background: 'var(--accent-fill)', color: '#ffffff', border: 'none',
-              padding: '12px 20px', borderRadius: 'var(--radius-md)', fontWeight: 650,
-              cursor: 'pointer', transition: 'transform 0.16s ease, opacity 0.16s ease',
-              alignSelf: 'flex-start'
-            }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+        </FormGroup>
+      ) : (
+        <FormGroup title="Importar" note="Vale una copia de esta app, una hoja de cálculo, un PDF o una lista escrita tal cual. Antes de guardar nada ves lo que trae.">
+          <div
+            className="import-drop" data-over={isDragging || undefined}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setIsDragging(false); const file = e.dataTransfer.files?.[0]; if (file) void processFile(file); }}
           >
-            <Upload size={17} /> Abrir el asistente
-          </motion.button>
-        </motion.div>
-
-        {/* Cloud Automatic Backups & 1-Click Restore */}
-        <CloudBackupsCard />
-
-        {/* Export Card */}
-        <motion.div
-          initial={false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="surface-card"
-          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--surface)', gridColumn: '1 / -1' }}
-        >
-          <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-16)' }}>Copia de seguridad</h3>
-          <p className="text-muted" style={{ marginBottom: 'var(--space-32)' }}>Descarga un archivo JSON con todas tus frecuencias, listas y recordatorios.</p>
-
-          <motion.button
-            onClick={handleExport}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-              width: '100%', maxWidth: 280, background: 'var(--accent-fill)', color: '#ffffff', border: 'none',
-              padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
-              cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: 'var(--shadow-md)'
-            }}
-            onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-            onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-            whileTap={{ scale: 0.98 }}
-          >
-            <Download size={20} /> Descargar JSON
-          </motion.button>
-        </motion.div>
-
-        {/* Import Card */}
-        <motion.div
-          initial={false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-          className="surface-card"
-          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--surface)', gridColumn: '1 / -1' }}
-        >
-          <h3 aria-level={2} className="text-title" style={{ marginBottom: 'var(--space-16)' }}>Importar datos</h3>
-          <div style={{ display: 'flex', gap: 'var(--space-12)', color: 'var(--ink-3)', fontSize: '0.9rem', marginBottom: 'var(--space-24)', background: 'var(--surface)', padding: 'var(--space-12)', borderRadius: 'var(--radius-sm)' }}>
-            <Info size={18} style={{ flexShrink: 0, marginTop: 2, color: 'var(--accent)' }} />
-            <span>Pega una copia de seguridad (JSON), un CSV o simplemente tus ideas en texto plano: se detecta el formato solo.</span>
-          </div>
-
-          <div className="glass-panel" style={{ padding: 'var(--space-20)', borderRadius: 'var(--radius-xl)', marginBottom: 'var(--space-24)', border: '1px solid var(--hairline)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-              <div>
-                <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: '1.05rem', fontWeight: 600, color: 'var(--ink)' }}>
-                  <Target size={16} strokeWidth={2.1} /> Lista de destino para importación
-                </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: 'var(--ink-2)' }}>Las tareas sin lista o en bandeja de entrada se reasignarán automáticamente aquí.</p>
-              </div>
-              <select
-                aria-label="Lista de destino de la importación"
-                value={targetListId}
-                onChange={(e) => setTargetListId(e.target.value)}
-                style={{
-                  background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--focus)',
-                  borderRadius: 'var(--radius-md)', padding: '10px 16px', fontSize: '0.95rem', fontWeight: 500, outline: 'none', cursor: 'pointer'
-                }}
-              >
-                {lists.map(l => (
-                  <option key={l.id} value={l.id}>{l.icon ? `${l.name}` : l.name}</option>
-                ))}
-                <option value="inbox">Bandeja de entrada (Inbox)</option>
-              </select>
-            </div>
-            <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input
-                type="checkbox"
-                id="forceAllToList"
-                checked={forceAllToList}
-                onChange={(e) => setForceAllToList(e.target.checked)}
-                style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
-              />
-              <label htmlFor="forceAllToList" style={{ fontSize: '0.85rem', color: 'var(--ink-2)', cursor: 'pointer' }}>
-                Forzar que el 100% de las tareas importadas vayan a esta lista (sobreescribir sus listas originales)
-              </label>
-            </div>
-          </div>
-
-          <AnimatePresence mode="wait">
-            {!preview ? (
-              <motion.div
-                key="input"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <div
-                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setIsDragging(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (file) processFile(file);
-                  }}
-                  style={{
-                    position: 'relative',
-                    border: isDragging ? '2px dashed var(--accent)' : '1px solid var(--hairline)',
-                    borderRadius: 'var(--radius-md)',
-                    background: isDragging ? 'color-mix(in srgb, var(--accent) 8%, var(--canvas))' : 'var(--canvas)',
-                    marginBottom: 'var(--space-24)',
-                    transition: 'transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease'
-                  }}
-                >
-                  <textarea
-                    aria-label="Datos para importar"
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Arrastra aquí tu PDF o pega texto: Ej: Comprar pintura @Hogar #MiSemana..."
-                    style={{
-                      width: '100%', minHeight: 250, background: 'transparent',
-                      border: 'none',
-                      padding: 'var(--space-16)', color: 'var(--ink)',
-                      fontFamily: 'monospace', fontSize: '0.95rem', resize: 'vertical',
-                      outline: 'none', boxSizing: 'border-box'
-                    }}
-                  />
-                  {isExtracting && (
-                    <div style={{
-                      position: 'absolute', inset: 0, background: 'rgba(0, 0, 0, 0.5)',
-                      backdropFilter: 'blur(4px)', display: 'flex', flexDirection: 'column',
-                      alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 'var(--radius-md)',
-                      color: 'white', zIndex: 10
-                    }}>
-                      <Loader2 size={32} className="animate-spin" />
-                      <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>Extrayendo contenido del documento...</span>
-                    </div>
-                  )}
-                  {isDragging && (
-                    <div style={{
-                      position: 'absolute', inset: 0,
-                      display: 'flex', flexDirection: 'column',
-                      alignItems: 'center', justifyContent: 'center', gap: 8,
-                      pointerEvents: 'none', color: 'var(--accent)', fontWeight: 600
-                    }}>
-                      <FileText size={36} />
-                      <span>Suelta aquí tu PDF, CSV o archivo de texto</span>
-                    </div>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', gap: 'var(--space-12)', flexWrap: 'wrap' }}>
-                  <button
-                    onClick={handleProcessText}
-                    disabled={!inputText.trim() || isExtracting}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-                      flex: 1, minWidth: 160, background: inputText.trim() ? 'var(--ink)' : 'var(--surface)',
-                      color: inputText.trim() ? 'var(--canvas)' : 'var(--ink-3)', border: 'none',
-                      padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
-                      cursor: inputText.trim() ? 'pointer' : 'not-allowed', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s'
-                    }}
-                  >
-                    <Upload size={20} /> Procesar Datos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePasteClipboard}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-                      background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--hairline)',
-                      padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
-                      cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s'
-                    }}
-                    title="Pegar texto copiado del portapapeles"
-                  >
-                    <Clipboard size={18} /> Pegar portapapeles
-                  </button>
-                  <label
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)',
-                      flex: 1, minWidth: 180, background: 'var(--surface)',
-                      color: 'var(--ink)', border: '1px solid var(--hairline)',
-                      padding: 'var(--space-16)', borderRadius: 'var(--radius-md)', fontWeight: 600,
-                      cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s'
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'var(--surface)'}
-                  >
-                    <FileText size={20} color="var(--accent)" /> Subir PDF, CSV o JSON
-                    <input
-                      type="file"
-                      accept=".pdf,.csv,.json,.txt,.md"
-                      style={{ display: 'none' }}
-                      onChange={handleFileUpload}
-                    />
-                  </label>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="preview"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-24)' }}
-              >
-                <div style={{
-                  background: 'rgba(52, 199, 89, 0.1)', padding: 'var(--space-24)',
-                  borderRadius: 'var(--radius-md)', border: '1px solid var(--green)'
-                }}>
-                  <h4 aria-level={3} style={{ color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: '1.1rem' }}>
-                    <CheckCircle2 size={24} /> Análisis Exitoso
-                  </h4>
-                  <ul style={{ color: 'var(--ink)', marginLeft: 24, fontSize: '0.95rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <li><strong style={{ color: 'var(--green)' }}>{preview.tasks.length}</strong> Tareas detectadas</li>
-                    <li><strong style={{ color: 'var(--green)' }}>{preview.cycles.length}</strong> Nuevos ciclos detectados</li>
-                    <li><strong style={{ color: 'var(--green)' }}>{preview.lists?.length || 0}</strong> Listas nuevas</li>
-                    {preview.listSections && preview.listSections.length > 0 && (
-                      <li><strong style={{ color: 'var(--green)' }}>{preview.listSections.length}</strong> Secciones de lista</li>
-                    )}
-                  </ul>
-                </div>
-                <div style={{ display: 'flex', gap: 'var(--space-16)' }}>
-                  <button
-                    onClick={() => setPreview(null)}
-                    style={{ flex: 1, padding: 'var(--space-16)', background: 'transparent', border: '1px solid var(--hairline)', color: 'var(--ink)', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontWeight: 600, transition: 'background 0.2s' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleConfirmImport}
-                    style={{ flex: 1, padding: 'var(--space-16)', background: 'var(--green)', border: 'none', color: 'white', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontWeight: 600, transition: 'transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s', boxShadow: 'var(--shadow-md)' }}
-                    onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-                    onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-                  >
-                    Confirmar e Importar
-                  </button>
-                </div>
-              </motion.div>
+            <textarea
+              className="form-input" aria-label="Datos para importar" rows={5} value={inputText}
+              placeholder={'Leche y pan\nLlamar al dentista el martes\nPagar la luz, 45 €'} onChange={(e) => setInputText(e.target.value)}
+            />
+            {(isExtracting || isDragging) && (
+              <p className="import-over" role="status">{isExtracting ? <><Loader2 size={20} className="animate-spin" aria-hidden="true" /> Leyendo el archivo…</> : 'Suéltalo aquí'}</p>
             )}
-          </AnimatePresence>
-        </motion.div>
-
-        {/* Export Card */}
-        <motion.div
-          initial={false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.15 }}
-          className="surface-card"
-          style={{ padding: 'clamp(18px, 3vw, 28px)', background: 'var(--surface)', gridColumn: '1 / -1' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 'var(--space-16)' }}>
-            <div>
-              <h3 aria-level={2} className="text-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Download size={20} color="var(--accent)" /> Exportar y calendarios
-              </h3>
-              <p className="text-secondary" style={{ margin: '4px 0 0 0', fontSize: '0.9rem' }}>
-                Lleva tus recordatorios a cualquier dispositivo o aplicación, o genera informes para imprimir.
-              </p>
-            </div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--ink-3)', fontWeight: 600 }}>
-              {Object.keys(tasks).length} recordatorios almacenados
-            </span>
           </div>
+          <div className="form-row import-actions">
+            <button type="button" className="form-chip" onClick={() => fileInput.current?.click()}><FileUp size={16} aria-hidden="true" /> Archivo</button>
+            <button type="button" className="form-chip" onClick={() => void handlePasteClipboard()}><Clipboard size={16} aria-hidden="true" /> Pegar</button>
+            <button type="button" className="form-chip is-main" disabled={!inputText.trim() || isExtracting} onClick={handleProcessText}>Revisar</button>
+            <input ref={fileInput} type="file" hidden accept=".pdf,.csv,.json,.txt,.md" onChange={handleFileUpload} />
+          </div>
+          <SelectRow title="Guardar en" value={targetListId} onChange={setTargetListId} options={[...lists.filter((l) => l.id !== 'inbox').map((l) => ({ value: l.id, label: l.name })), { value: 'inbox', label: 'Bandeja de entrada' }]} />
+          <SwitchRow title="Todo en esa lista" sub="Aunque el archivo traiga otras" checked={forceAllToList} onChange={setForceAllToList} />
+          <LinkRow icon={<Sparkles />} title="Contárselo al asistente" sub="Lo ordena en listas, con fechas y precios" onClick={() => window.dispatchEvent(new CustomEvent('open-ai-assistant'))} />
+        </FormGroup>
+      )}
 
-          <details className="context-details export-format-details"><summary aria-label="Formatos de exportación">Elegir formato <span aria-hidden="true">›</span></summary><div style={{
-                              display: 'grid',
-                              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                              gap: 14,
-                              marginTop: 18
-                            }}>
-                              {/* 1. iCalendar (.ics) */}
-                              <div
-                                style={{
-                                  background: 'var(--surface)',
-                                  border: '1px solid var(--hairline)',
-                                  borderRadius: 'var(--radius-lg)',
-                                  padding: 18,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'space-between',
-                                  gap: 14
-                                }}
-                              >
-                                <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(0, 122, 255, 0.12)', color: 'var(--accent)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
-                                    <Calendar size={18} />
-                                  </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
-                                    iCalendar (.ics)
-                                  </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
-                                    Compatible con la app Calendario de Apple (Mac/iPhone), Google Calendar y Outlook.
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={handleExportIcs}
-                                  className="modal-btn-secondary"
-                                  style={{ width: '100%', gap: 6, fontSize: '0.86rem' }}
-                                >
-                                  <Download size={14} /> Descargar .ics
-                                </button>
-                              </div>
+      <CloudBackupsCard />
 
-                              {/* 2. Informe Editorial PDF */}
-                              <div
-                                style={{
-                                  background: 'var(--surface)',
-                                  border: '1px solid var(--hairline)',
-                                  borderRadius: 'var(--radius-lg)',
-                                  padding: 18,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'space-between',
-                                  gap: 14
-                                }}
-                              >
-                                <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255, 149, 0, 0.12)', color: '#ff9500', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
-                                    <Printer size={18} />
-                                  </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
-                                    Informe Editorial (PDF)
-                                  </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
-                                    Documento maquetado con diseño Apple para imprimir o guardar como PDF vectorial.
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={handleExportPdfReport}
-                                  className="modal-btn-secondary"
-                                  style={{ width: '100%', gap: 6, fontSize: '0.86rem' }}
-                                >
-                                  <Printer size={14} /> Imprimir / PDF
-                                </button>
-                              </div>
-
-                              {/* 3. CSV Tabular */}
-                              <div
-                                style={{
-                                  background: 'var(--surface)',
-                                  border: '1px solid var(--hairline)',
-                                  borderRadius: 'var(--radius-lg)',
-                                  padding: 18,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'space-between',
-                                  gap: 14
-                                }}
-                              >
-                                <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(52, 199, 89, 0.12)', color: 'var(--green)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
-                                    <FileText size={18} />
-                                  </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
-                                    Hoja de Cálculo (CSV)
-                                  </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
-                                    Abre tus datos en Excel, Numbers o Google Sheets con columnas de costes y fechas.
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={handleExportCsv}
-                                  className="modal-btn-secondary"
-                                  style={{ width: '100%', gap: 6, fontSize: '0.86rem' }}
-                                >
-                                  <Download size={14} /> Descargar .csv
-                                </button>
-                              </div>
-
-                              {/* 4. Backup JSON */}
-                              <div
-                                style={{
-                                  background: 'var(--surface)',
-                                  border: '1px solid var(--hairline)',
-                                  borderRadius: 'var(--radius-lg)',
-                                  padding: 18,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'space-between',
-                                  gap: 14
-                                }}
-                              >
-                                <div>
-                                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(175, 82, 222, 0.12)', color: 'var(--purple)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
-                                    <Database size={18} />
-                                  </div>
-                                  <h4 aria-level={3} style={{ margin: '0 0 4px 0', fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)' }}>
-                                    Copia de Seguridad (JSON)
-                                  </h4>
-                                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-2)', lineHeight: 1.4 }}>
-                                    Respaldo técnico integral de listas, ciclos temporales, secciones y recordatorios.
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={handleExport}
-                                  className="modal-btn-secondary"
-                                  style={{ width: '100%', gap: 6, fontSize: '0.86rem' }}
-                                >
-                                  <Download size={14} /> Descargar .json
-                                </button>
-                              </div>
-                            </div></details>
-        </motion.div>
-      </div>
-    </main>
+      <FormGroup title="Exportar" note={`Se exporta lo que hay ahora: ${plural(Object.keys(tasks).length, 'recordatorio')}.`}>
+        <LinkRow icon={<Calendar />} title="Calendario" sub="Archivo .ics para Apple, Google u Outlook" onClick={handleExportIcs} />
+        <LinkRow icon={<Printer />} title="Imprimir o guardar en PDF" onClick={handleExportPdfReport} />
+        <LinkRow icon={<Table />} title="Hoja de cálculo" sub="Archivo .csv para Excel o Numbers" onClick={handleExportCsv} />
+        <LinkRow icon={<Database />} title="Copia completa" sub="Archivo .json que se puede volver a importar aquí" onClick={handleExport} />
+      </FormGroup>
+    </ServicePage>
   );
 }

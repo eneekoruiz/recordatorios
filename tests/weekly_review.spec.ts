@@ -35,6 +35,7 @@ for (const width of [375, 768, 1440]) {
       await expect(dialog.getByText('30 min', { exact: true })).toBeVisible();
       await expect(dialog.locator('.stat-grid strong').first()).toHaveText('1');
       await expect(dialog.getByText('Rutina omitida', { exact: true })).toHaveCount(0);
+      await expect(dialog).toHaveCSS('opacity', '1'); // el contraste se mide con la hoja ya abierta
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => (window as any).useAppStore.getState().setTheme(theme), theme);
         const axe = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();

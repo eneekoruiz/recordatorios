@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { X, Check, SkipForward, Repeat2, Trophy } from 'lucide-react';
+import { X, Check, Play, Save, SkipForward, Repeat2, Trash2, Trophy } from 'lucide-react';
 import type { Routine, SessionState, TrainingDay } from '../../models/Training';
 import { useTrainingStore } from '../../store/useTrainingStore';
 import { createSession, currentExercise, finalizeSession, reduceSession, restRemainingSec, swapOptions } from '../../utils/sessionMachine';
-import { applyDeload, estimate1RM, lastPerformance, suggestNextLoad, tonnage } from '../../utils/strength';
+import { EQUIPMENT_LABELS } from '../../data/exerciseLibrary';
+import { applyDeload, estimate1RM, lastPerformance, suggestNextLoad } from '../../utils/strength';
 import { fmtDuration } from '../../utils/patternEngine';
 import { HapticService } from '../../services/HapticService';
 import { SoundService } from '../../services/SoundService';
+import { MenuDivider, MenuItem, MenuSurface } from '../ui/MenuSurface';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Stepper } from './Stepper';
 import './Training.css';
 
@@ -27,6 +30,9 @@ export function TrainingSession({ routine, day, resume, onClose }: { routine: Ro
   const [swapOpen, setSwapOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const beeped = useRef<string | null>(null);
+  const phone = useMediaQuery('(max-width: 768px)');
+  const swapButton = useRef<HTMLButtonElement>(null);
+  const exitButton = useRef<HTMLButtonElement>(null);
 
   // La sesión se guarda en cada paso: si se cierra la app, se puede retomar.
   useEffect(() => { setActive(state.status === 'COMPLETED' ? null : state); }, [state, setActive]);
@@ -113,7 +119,7 @@ export function TrainingSession({ routine, day, resume, onClose }: { routine: Ro
   return (
     <div className="tr-screen" role="dialog" aria-modal="true" aria-label="Entrenamiento en curso">
       <header className="tr-topbar">
-        <button type="button" className="tr-icon" onClick={() => setConfirmExit(true)} aria-label="Salir del entrenamiento"><X size={20} aria-hidden="true" /></button>
+        <button ref={exitButton} type="button" className="tr-icon" onClick={() => setConfirmExit(true)} aria-label="Salir del entrenamiento"><X size={20} aria-hidden="true" /></button>
         <div className="tr-topbar-title">
           <strong>{state.day.name}</strong>
           <span>{Math.min(doneSets + 1, totalSets)} de {totalSets} series{routine.deload ? ', descarga' : ''}</span>
@@ -156,7 +162,7 @@ export function TrainingSession({ routine, day, resume, onClose }: { routine: Ro
               <Check size={20} aria-hidden="true" /> Completar serie
             </button>
             <div className="tr-dock-row">
-              <button type="button" className="tr-quiet" onClick={() => setSwapOpen(true)}><Repeat2 size={16} aria-hidden="true" /> Cambiar ejercicio</button>
+              <button ref={swapButton} type="button" className="tr-quiet" onClick={() => setSwapOpen(true)}><Repeat2 size={16} aria-hidden="true" /> Cambiar ejercicio</button>
               <button type="button" className="tr-quiet" onClick={() => dispatch({ type: 'FINISH', now: Date.now() })}>Terminar</button>
             </div>
           </div>
@@ -193,33 +199,18 @@ export function TrainingSession({ routine, day, resume, onClose }: { routine: Ro
         </>
       )}
 
-      {swapOpen && (
-        <div className="tr-sheet-backdrop" onClick={() => setSwapOpen(false)}>
-          <div className="tr-sheet" role="dialog" aria-label="Cambiar ejercicio" onClick={(e) => e.stopPropagation()}>
-            <h3>Cambiar {ex?.name}</h3>
-            <p className="tr-muted">Equivalentes para hoy (máquina ocupada o molestia). Se conservan series y descansos.</p>
-            <ul className="tr-list">
-              {swapOptions(state).map((alt) => (
-                <li key={alt.id}><button type="button" onClick={() => { dispatch({ type: 'SWAP_EXERCISE', exerciseId: alt.id }); setSwapOpen(false); }}>
-                  <span>{alt.name}</span><span className="tr-muted">{alt.equipment.replace('_', ' ')}</span></button></li>
-              ))}
-              {swapOptions(state).length === 0 && <li className="tr-muted">No hay equivalentes para este ejercicio.</li>}
-            </ul>
-            <button type="button" className="tr-quiet" onClick={() => setSwapOpen(false)}>Cancelar</button>
-          </div>
-        </div>
-      )}
-      {confirmExit && (
-        <div className="tr-sheet-backdrop" onClick={() => setConfirmExit(false)}>
-          <div className="tr-sheet" role="alertdialog" aria-label="Salir del entrenamiento" onClick={(e) => e.stopPropagation()}>
-            <h3>¿Salir del entrenamiento?</h3>
-            <p className="tr-muted">Puedes retomarlo después desde Entrenamiento: se guarda lo hecho hasta ahora ({state.sets.length} series, {tonnage(state.sets).toLocaleString('es-ES')} kg).</p>
-            <button type="button" className="tr-primary" onClick={exit}>Salir y guardar el progreso</button>
-            <button type="button" className="tr-quiet" onClick={() => { setActive(null); onClose(); }}>Descartar el entrenamiento</button>
-            <button type="button" className="tr-quiet" onClick={() => setConfirmExit(false)}>Seguir entrenando</button>
-          </div>
-        </div>
-      )}
+      <MenuSurface open={swapOpen} onClose={() => setSwapOpen(false)} asSheet={phone} anchorRef={swapButton} label="Cambiar ejercicio" title={`En lugar de ${ex?.name ?? ''}`} width={320}>
+        {swapOptions(state).map((alt) => (
+          <MenuItem key={alt.id} detail={EQUIPMENT_LABELS[alt.equipment]} onClick={() => { dispatch({ type: 'SWAP_EXERCISE', exerciseId: alt.id }); setSwapOpen(false); }}>{alt.name}</MenuItem>
+        ))}
+        {swapOptions(state).length === 0 && <p className="menu-empty">No hay equivalentes para este ejercicio.</p>}
+      </MenuSurface>
+      <MenuSurface open={confirmExit} onClose={() => setConfirmExit(false)} asSheet={phone} anchorRef={exitButton} label="Salir del entrenamiento" title="¿Salir del entrenamiento?" width={300}>
+        <MenuItem icon={Save} onClick={exit}>Salir y guardar el progreso</MenuItem>
+        <MenuItem icon={Play} onClick={() => setConfirmExit(false)}>Seguir entrenando</MenuItem>
+        <MenuDivider />
+        <MenuItem icon={Trash2} danger onClick={() => { setActive(null); onClose(); }}>Descartar el entrenamiento</MenuItem>
+      </MenuSurface>
     </div>
   );
 }

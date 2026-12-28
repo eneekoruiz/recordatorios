@@ -102,13 +102,13 @@ test.describe('Cloud Automatic Backups & 1-Click Restore E2E', () => {
 
     // Open DATA view -> pre_mass_delete shield snapshot appears
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('select-view', { detail: 'DATA' })));
-    const shieldItem = page.locator('[data-testid="cloud-backup-item"]', { hasText: 'Escudo pre-borrado' }).first();
+    const shieldItem = page.locator('[data-testid="cloud-backup-item"]', { hasText: 'Antes de borrar' }).first();
     await expect(shieldItem).toBeVisible({ timeout: 8_000 });
     await expect(shieldItem).toContainText(/\d+ recordatorios/);
 
     // Click 1-click additive restore and confirm dialog
     await shieldItem.locator('[data-testid="cloud-backup-restore-btn"]').click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Restaurar faltantes' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Recuperar' }).click();
 
     // Verify all 6 tasks are back in store and survive reload
     await expect

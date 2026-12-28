@@ -73,11 +73,6 @@ body,
    GLASSMORPHISM UTILITIES
 ======================================================== */
 
-.glass-panel {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: saturate(180%) blur(24px);
-}
-
 /* ========================================================
    KEYFRAME ANIMATIONS
 ======================================================== */
@@ -153,39 +148,10 @@ body,
 /* ========================================================
    TYPOGRAPHY HIERARCHY
 ======================================================== */
-.text-display {
-  font-family: var(--font-display);
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: var(--space-32);
-}
-
-.text-title {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.text-muted {
-  font-size: 0.875rem;
-  color: var(--ink-2);
-  font-weight: 500;
-}
 
 /* ========================================================
    GLASSMORPHISM & SURFACES
 ======================================================== */
-.surface-glass {
-  background: var(--glass);
-  border: 1px solid var(--focus);
-  transform: translateZ(0);
-}
-
-.surface-card {
-  border-radius: var(--radius-md);
-}
 
 /* ========================================================
    INPUTS & BUTTONS
@@ -194,13 +160,6 @@ body,
 /* ========================================================
    CUSTOM COMPONENTS
 ======================================================== */
-.time-pill {
-  color: var(--ink-2);
-  padding: var(--space-4) var(--space-8);
-  border-radius: var(--radius-full);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
 
 /* Priority Badges */
 
@@ -296,36 +255,6 @@ button { -webkit-tap-highlight-color: transparent; }
   background: transparent;
 }
 
-.text-display { letter-spacing: 0 !important; }
-.surface-glass {
-  backdrop-filter: blur(24px) saturate(1.22) !important;
-}
-
-.surface-card {
-  background: var(--surface) !important;
-  border: 1px solid var(--hairline) !important;
-  box-shadow: var(--shadow-sm) !important;
-  transition:
-    transform 0.24s var(--ease),
-    border-color 0.24s ease,
-    box-shadow 0.24s ease,
-    background 0.24s ease !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .surface-card:hover {
-    background: var(--hover) !important;
-    border-color: var(--focus) !important;
-    box-shadow: var(--shadow-md) !important;
-  }
-}
-
-
-.time-pill {
-  background: rgba(20, 24, 38, 0.055) !important;
-  border: 1px solid rgba(20, 24, 38, 0.055);
-}
-
 [data-theme="dark"] body, body.dark {
   background: var(--canvas) !important;
 }
@@ -402,28 +331,6 @@ button:disabled {
   gap: 12px;
   margin-top: 24px;
 }
-.modal-btn-secondary {
-  min-height: 46px;
-  padding: 11px 18px;
-  border-radius: 14px;
-  font-size: 0.92rem;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform .22s var(--ease), filter .18s ease, box-shadow .18s ease;
-}
-.modal-btn-secondary {
-  color: var(--ink);
-  background: var(--hover);
-  border: 1px solid var(--hairline);
-  box-shadow: none;
-  font-weight: 600;
-}
-@media (hover: hover) and (pointer: fine) {
-  .modal-btn-secondary:hover { background: var(--hairline); }
-}
 
 /* Modernize legacy prompt-based configuration surfaces without changing data logic. */
 .prompt-overlay {
@@ -439,7 +346,7 @@ button:disabled {
 }
 
 /* Touch geometry and overflow guardrails. */
-.icon-btn, .btn-icon {
+.icon-btn {
   width: 40px;
   height: 40px;
   border-radius: 50% !important;
@@ -454,13 +361,13 @@ button:disabled {
   padding: 0 !important;
 }
 @media (hover: hover) and (pointer: fine) {
-  .icon-btn:hover, .btn-icon:hover {
+  .icon-btn:hover {
     background: var(--hover) !important;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12) !important;
     color: var(--accent) !important;
   }
 }
-.icon-btn:active, .btn-icon:active {
+.icon-btn:active {
   transform: translateY(0) scale(0.95) !important;
 }
 
