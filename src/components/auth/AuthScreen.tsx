@@ -1,16 +1,27 @@
 import { useId, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LogIn, Mail, RotateCcw, UserPlus, WifiOff } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { apiUrl } from '../../sync/syncManager';
 import { DEFAULT_SMART_LIST_VISIBILITY } from '../../constants/smartLists';
 import { writeStoredDisplayName, writeStoredActiveMode } from '../../utils/userIdentity';
 import { isValidWeekday, writeStoredWeeklyDay } from '../../utils/routineDay';
+import { insideHelen } from '../../utils/embed';
+import { addFirstReminders, keepFirstReminders } from '../../utils/firstReminders';
+import { isBrandNewAccount } from '../../hooks/useDataHygiene';
+import { QuickAddScene } from './QuickAddScene';
 import './AuthScreen.css';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
 type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
+
+const storedEmail = () => {
+  try {
+    return localStorage.getItem('userEmail') || '';
+  } catch {
+    return '';
+  }
+};
 
 interface AuthScreenProps {
   onSuccess: () => void;
@@ -62,25 +73,23 @@ const passwordStrength = (pass: string) => {
 };
 const STRENGTH_LABELS = ['Demasiado corta', 'Aceptable', 'Buena', 'Excelente'];
 
-const COPY: Record<AuthMode, { title: string; subtitle: string; submit: string; icon: typeof LogIn }> = {
-  login: { title: 'Iniciar sesión', subtitle: 'Accede a tus recordatorios en todos tus dispositivos.', submit: 'Entrar', icon: LogIn },
-  register: { title: 'Crear cuenta', subtitle: 'Sincroniza tus listas entre el móvil y el ordenador.', submit: 'Crear cuenta', icon: UserPlus },
-  forgot: { title: 'Recuperar contraseña', subtitle: 'Te enviaremos un enlace seguro para elegir una nueva.', submit: 'Enviar enlace', icon: Mail },
-  reset: { title: 'Nueva contraseña', subtitle: 'Elige una contraseña nueva para tu cuenta.', submit: 'Guardar y entrar', icon: KeyRound },
+const COPY: Record<AuthMode, { title: string; note: string; submit: string }> = {
+  login: { title: 'Hola de nuevo', note: 'Tus listas, como las dejaste.', submit: 'Entrar' },
+  register: { title: 'Crea tu cuenta', note: 'Para tener lo mismo en el móvil y en el ordenador.', submit: 'Crear cuenta' },
+  forgot: { title: 'Cambiar la contraseña', note: 'Te mandamos un enlace al correo para poner otra.', submit: 'Enviar enlace' },
+  reset: { title: 'Contraseña nueva', note: 'Escríbela dos veces y ya estás dentro.', submit: 'Guardar y entrar' },
 };
 
 export function AuthScreen({ onSuccess, resetToken, onResetFinished }: AuthScreenProps) {
   const sessionExpired = useAppStore((s) => s.sessionExpired);
+  const isGuest = useAppStore((s) => Boolean(s.userId));
   const setToken = useAppStore((s) => s.setToken);
 
   const [mode, setMode] = useState<AuthMode>(resetToken ? 'reset' : 'login');
-  const [email, setEmail] = useState(() => {
-    try {
-      return localStorage.getItem('userEmail') || '';
-    } catch {
-      return '';
-    }
-  });
+  const [email, setEmail] = useState(storedEmail);
+  // Quien ya tiene cuenta, o viene a crearla desde la app, va directo al formulario.
+  const [isOpen, setIsOpen] = useState(() => Boolean(resetToken || sessionExpired || isGuest || insideHelen || storedEmail()));
+  const [lines, setLines] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -104,7 +113,7 @@ export function AuthScreen({ onSuccess, resetToken, onResetFinished }: AuthScree
   const [seenResetToken, setSeenResetToken] = useState(resetToken);
   if (resetToken !== seenResetToken) {
     setSeenResetToken(resetToken);
-    if (resetToken) setMode('reset');
+    if (resetToken) { setMode('reset'); setIsOpen(true); }
   }
 
   const switchMode = (next: AuthMode) => {
@@ -218,196 +227,155 @@ export function AuthScreen({ onSuccess, resetToken, onResetFinished }: AuthScree
     }
   };
 
+  const open = (next: AuthMode) => {
+    switchMode(next);
+    setIsOpen(true);
+  };
+
   const handleGuestMode = () => {
+    keepFirstReminders(lines);
     setToken('local_offline_token', 'local_guest_' + Date.now());
+    // En una app sin estrenar se eligen antes las listas, y lo apuntado va después (WelcomeSetup).
+    if (!isBrandNewAccount(useAppStore.getState())) addFirstReminders();
     onSuccess();
   };
 
-  const { title, subtitle, submit, icon: ModeIcon } = COPY[mode];
+  const { title, note, submit } = COPY[mode];
 
   return (
-    <div className="auth-stage">
-      <motion.section
-        className="auth-hero-panel"
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-      >
-        <img className="auth-app-icon" src="/favicon.svg" alt="" width={64} height={64} />
-        <div>
-          <h1 className="auth-title">
-            Tus <span>recordatorios</span>
-          </h1>
-          <p className="auth-lead">Listas, hábitos y fechas importantes sincronizados en todos tus dispositivos.</p>
-        </div>
-        <ul className="auth-proof-grid" aria-label="Ventajas">
-          <li><CheckCircle2 size={15} /> Funciona sin conexión</li>
-          <li><CheckCircle2 size={15} /> Datos privados por cuenta</li>
-          <li><CheckCircle2 size={15} /> Lenguaje natural</li>
-        </ul>
-      </motion.section>
-
-      <motion.div
-        className="auth-card"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.05 }}
-      >
-        <header className="auth-card-header">
-          <div className="auth-icon" aria-hidden="true"><ModeIcon size={21} /></div>
-          <div>
-            <h2>{title}</h2>
-            <p>{subtitle}</p>
-          </div>
-        </header>
-
-        {(mode === 'login' || mode === 'register') && (
-          <div className="auth-segmented" role="tablist" aria-label="Tipo de acceso">
-            <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'is-active' : ''} onClick={() => switchMode('login')}>
-              Iniciar sesión
-            </button>
-            <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'is-active' : ''} onClick={() => switchMode('register')}>
-              Crear cuenta
-            </button>
-          </div>
-        )}
-
-        <AnimatePresence initial={false}>
-          {error && (
-            <motion.div key="error" className="auth-alert auth-alert--error" role="alert" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <span>{error}</span>
-              {suggestReset && (
-                <button type="button" className="auth-inline-link" onClick={() => switchMode('forgot')}>
-                  ¿Has olvidado tu contraseña?
-                </button>
-              )}
-            </motion.div>
-          )}
-          {info && (
-            <motion.div key="info" className="auth-alert auth-alert--info" role="status" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <span>{info}</span>
-              {devResetUrl && (
-                <a className="auth-inline-link" href={devResetUrl}>Abrir enlace (modo desarrollo)</a>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          {mode === 'register' && (
-            <label htmlFor={nameId} className="auth-field">
-              <span>Tu nombre (opcional)</span>
-              <input id={nameId} type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="Para saludarte cada mañana" />
-            </label>
-          )}
-
-          {needsEmail && !needsCode && (
-            <label htmlFor={emailId} className="auth-field">
-              <span>Correo electrónico</span>
-              <input
-                id={emailId}
-                type="email"
-                inputMode="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                placeholder="tu@email.com"
-              />
-            </label>
-          )}
-
-          {needsCode && mode === 'login' && (
-            <div className="auth-field">
-              <label htmlFor={codeId}>Código de verificación</label>
-              <input
-                id={codeId}
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="123 456"
-                maxLength={24}
-              />
-              <button type="button" className="auth-inline-link" onClick={() => switchMode('login')}>
-                Usar otra cuenta
+    <div className="door" data-open={isOpen || undefined}>
+      <QuickAddScene onLines={(next) => { setLines(next); keepFirstReminders(next); }} />
+      <main className="door-body">
+        {isOpen ? (
+          <div className="door-step" key={mode}>
+            {mode === 'reset' ? null : (
+              <button type="button" className="door-back" onClick={() => (mode === 'forgot' ? switchMode('login') : setIsOpen(false))}>
+                <ChevronLeft size={20} strokeWidth={2.4} aria-hidden="true" />Volver
               </button>
-            </div>
-          )}
+            )}
+            <h1 className="door-title is-short">{title}</h1>
+            <p className="door-note">{note}</p>
 
-          {needsPassword && !needsCode && (
-            <div className="auth-field">
-              <span className="auth-field-row">
-                <label htmlFor={passwordId}>{mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}</label>
-                {mode === 'login' && (
-                  <button type="button" className="auth-inline-link" onClick={() => switchMode('forgot')}>
-                    ¿La has olvidado?
+            {(mode === 'login' || mode === 'register') && !needsCode && (
+              <div className="auth-segmented" role="tablist" aria-label="Tipo de acceso">
+                <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'is-active' : ''} onClick={() => switchMode('login')}>
+                  Iniciar sesión
+                </button>
+                <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'is-active' : ''} onClick={() => switchMode('register')}>
+                  Crear cuenta
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <div className="auth-alert auth-alert--error" role="alert">
+                <span>{error}</span>
+                {suggestReset && (
+                  <button type="button" className="door-link" onClick={() => switchMode('forgot')}>
+                    ¿Has olvidado tu contraseña?
                   </button>
                 )}
-              </span>
-              <div className="auth-password">
-                <input
-                  id={passwordId}
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  placeholder={mode === 'login' ? 'Tu contraseña' : `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
-                />
-                <button type="button" className="auth-eye" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+              </div>
+            )}
+            {info && (
+              <div className="auth-alert auth-alert--info" role="status">
+                <span>{info}</span>
+                {devResetUrl && <a className="door-link" href={devResetUrl}>Abrir enlace (modo desarrollo)</a>}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="auth-form" noValidate>
+              <div className="door-fields">
+                {mode === 'register' && (
+                  <label htmlFor={nameId}>
+                    <span>Tu nombre</span>
+                    <input id={nameId} type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="Opcional" />
+                  </label>
+                )}
+                {needsEmail && !needsCode && (
+                  <label htmlFor={emailId}>
+                    <span>Correo</span>
+                    <input id={emailId} type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="tu@correo.com" />
+                  </label>
+                )}
+                {needsCode && mode === 'login' && (
+                  <label htmlFor={codeId}>
+                    <span>Código de verificación</span>
+                    <input id={codeId} type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="123 456" maxLength={24} />
+                  </label>
+                )}
+                {needsPassword && !needsCode && (
+                  <div>
+                    <label htmlFor={passwordId}>
+                      <span>{mode === 'reset' ? 'Contraseña nueva' : 'Contraseña'}</span>
+                      <input
+                        id={passwordId}
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        placeholder={mode === 'login' ? '' : `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
+                      />
+                    </label>
+                    <button type="button" className="door-eye" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+                      {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                    </button>
+                  </div>
+                )}
+                {needsConfirm && (
+                  <label htmlFor={confirmId}>
+                    <span>Otra vez</span>
+                    <input
+                      id={confirmId}
+                      type={showPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      autoComplete="new-password"
+                      placeholder="Para comprobarla"
+                      aria-invalid={!!confirmPassword && password !== confirmPassword}
+                    />
+                  </label>
+                )}
               </div>
               {needsConfirm && password.length > 0 && (
                 <span className="auth-strength" data-level={strength}>
                   <i /><i /><i />
-                  <em>{STRENGTH_LABELS[strength]}</em>
+                  <em>{confirmPassword && password !== confirmPassword ? 'No coinciden' : STRENGTH_LABELS[strength]}</em>
                 </span>
               )}
+              <button type="submit" className="auth-submit door-main" disabled={loading}>
+                {loading ? 'Un momento…' : submit}
+              </button>
+            </form>
+
+            <p className="door-aside">
+              {mode === 'login' && !needsCode && (
+                <button type="button" className="door-link" onClick={() => switchMode('forgot')}>He olvidado la contraseña</button>
+              )}
+              {needsCode && (
+                <button type="button" className="door-link" onClick={() => switchMode('login')}>Usar otra cuenta</button>
+              )}
+              {mode === 'reset' && (
+                <button type="button" className="door-link" onClick={() => { switchMode('login'); onResetFinished?.(); }}>Volver a iniciar sesión</button>
+              )}
+              {(mode === 'login' || mode === 'register') && !needsCode && (
+                <button type="button" className="door-link" onClick={handleGuestMode}>Seguir sin cuenta</button>
+              )}
+            </p>
+          </div>
+        ) : (
+          <div className="door-step" key="start">
+            <h1 className="door-title">Escríbelo como lo dirías.</h1>
+            <p className="door-note">La fecha, la hora y la lista se ponen solas. Pruébalo: la barra funciona.</p>
+            <div className="door-ways">
+              <button type="button" className="door-main" onClick={handleGuestMode}>{lines.length ? 'Empezar con esto' : 'Probar sin cuenta'}</button>
+              <button type="button" className="door-other" onClick={() => open('login')}>Iniciar sesión</button>
+              <button type="button" className="door-other" onClick={() => open('register')}>Crear cuenta</button>
             </div>
-          )}
-
-          {needsConfirm && (
-            <label htmlFor={confirmId} className="auth-field">
-              <span className="auth-field-row">
-                Repite la contraseña
-                {confirmPassword && (
-                  <em className={password === confirmPassword ? 'auth-match' : 'auth-mismatch'}>
-                    {password === confirmPassword ? 'Coinciden' : 'No coinciden'}
-                  </em>
-                )}
-              </span>
-              <input
-                id={confirmId}
-                type={showPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                aria-invalid={!!confirmPassword && password !== confirmPassword}
-              />
-            </label>
-          )}
-
-          <button type="submit" className="auth-submit" disabled={loading}>
-            <span>{loading ? 'Un momento…' : submit}</span>
-            {!loading && <ArrowRight size={18} />}
-          </button>
-        </form>
-
-        <footer className="auth-footer">
-          {(mode === 'forgot' || mode === 'reset') && (
-            <button type="button" className="auth-secondary" onClick={() => { switchMode('login'); onResetFinished?.(); }}>
-              <RotateCcw size={14} /> Volver a iniciar sesión
-            </button>
-          )}
-          {mode !== 'reset' && (
-            <button type="button" className="auth-secondary auth-guest" onClick={handleGuestMode}>
-              <WifiOff size={14} /> Usar sin cuenta en este dispositivo
-            </button>
-          )}
-        </footer>
-      </motion.div>
+            <p className="door-legal">Sin cuenta, todo se queda en este dispositivo. Si luego creas una, no pierdes nada.</p>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

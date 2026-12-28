@@ -1,4 +1,4 @@
-import type { AlertDef } from '../models/Task';
+import type { AlertDef, CustomList, TaskItem } from '../models/Task';
 import { parseNaturalLanguage } from './nlp';
 import { stripRequestFrames } from './aiPhrasing';
 
@@ -36,4 +36,11 @@ export function draftFromText(raw: string): TaskDraft {
     tags: nlp.tags,
     alerts: alerts.length > 0 ? alerts : undefined,
   };
+}
+
+/** El recordatorio entero, en la lista que nombra el texto si la hay («comprar tomates», a la compra). */
+export function taskFromText(raw: string, lists: Pick<CustomList, 'id' | 'name'>[]): Partial<TaskItem> {
+  const named = parseNaturalLanguage(raw).suggestedCategory?.toLowerCase();
+  const list = named && lists.find((l) => l.id === named || (l.name || '').toLowerCase() === named);
+  return { id: crypto.randomUUID(), type: 'task', status: 'pending', categoryId: list ? list.id : 'inbox', created_at: new Date().toISOString(), ...draftFromText(raw) };
 }

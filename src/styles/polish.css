@@ -43,15 +43,6 @@ input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
-/* Los campos dentro de una tarjeta ya marcan el foco con el borde del contenedor. */
-.auth-field input:focus-visible {
-  outline: none !important;
-}
-.auth-field input:focus-visible {
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 4px var(--accent-soft) !important;
-}
-
 /* ---------- Desenfoque y degradado inferior para controles flotantes ---------- */
 
 /* ═══════════════════════════════════════════════════════════
@@ -420,19 +411,6 @@ button[aria-label="Opciones de sección"]::before {
 
 
 /* ── Cabecera de pantallas de servicio (Estadísticas, Importar…) ─────── */
-
-/* Acceso en móvil: la cabecera se compacta (icono + nombre) para que el formulario quede a la vista sin desplazarse */
-@media (max-width: 860px) {
-  .auth-hero-panel { flex-direction: row !important; align-items: center; padding: 14px 16px !important; gap: 12px !important; border-radius: 18px !important; }
-  .auth-hero-panel .auth-lead,
-  .auth-hero-panel .auth-proof-grid { display: none; }
-  .auth-hero-panel .auth-app-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
-  .auth-hero-panel .auth-title { font-size: 1.5rem; margin: 0; }
-}
-@media (max-width: 860px) {
-  .auth-stage { align-content: start; grid-template-rows: auto auto; }
-  .auth-hero-panel { justify-content: flex-start !important; text-align: left; }
-}
 
 /* iOS Safari amplía la página al enfocar un campo con fuente menor de 16 px: en pantallas táctiles nunca bajan de eso. */
 @media (pointer: coarse) {

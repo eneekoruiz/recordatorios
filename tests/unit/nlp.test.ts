@@ -112,7 +112,15 @@ describe('lenguaje natural — fechas y frecuencias más largas', () => {
     expect(m.suggestedCycleId).toBe('cycle_month');
     expect(m.suggestedDueDate?.getDate()).toBe(1);
     expect(m.cleanTitle).toBe('Pagar alquiler');
+    expect(parseNaturalLanguage('Pagar el alquiler el día 1 de cada mes').cleanTitle).toBe('Pagar el alquiler');
     expect(parseNaturalLanguage('Informe semanal').cleanTitle).toBe('Informe semanal');
+  });
+
+  it('el momento del día manda sobre la hora: «esta tarde a las 7» no es por la mañana', () => {
+    expect(parseNaturalLanguage('Llamar a mamá esta tarde a las 7').times).toEqual(['19:00']);
+    expect(parseNaturalLanguage('Cena esta noche a las 9 y media').times).toEqual(['21:30']);
+    expect(parseNaturalLanguage('Brindar a las 12 de la noche').times).toEqual(['00:00']);
+    expect(parseNaturalLanguage('Desayunar mañana a las 9').times).toEqual(['09:00']);
   });
 
   it('«los lunes y jueves» es semanal y empieza en el próximo de esos días', () => {

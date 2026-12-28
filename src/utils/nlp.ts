@@ -40,7 +40,7 @@ function toClock(hourRaw: string, minutes: number, modifier?: string, rel?: stri
   const m = modifier?.toLowerCase();
   if (m) {
     if ((m.includes('pm') || m.includes('tarde') || m.includes('noche')) && hour < 12) hour += 12;
-    else if ((m.includes('am') || m.includes('mañana') || m.includes('madrugada')) && hour === 12) hour = 0;
+    else if (/am|mañana|madrugada|noche/.test(m) && hour === 12) hour = 0;
   } else if (hour >= 1 && hour <= 6 && !(hourRaw.length === 2 && hourRaw.startsWith('0'))) {
     hour += 12;
   }
@@ -96,12 +96,12 @@ export function readExtendedDate(dateText: string, now: Date): { date?: Date; cy
   const consumed: RegExp[] = [];
   const found: { date?: Date; cycle?: string; time?: string } = {};
 
-  // «el 1 de cada mes», «el 15 de cada mes»
-  let m = dateText.match(new RegExp(`\\b(?:el\\s+)?(\\d{1,2})\\s+de\\s+cada\\s+mes\\b`));
+  // «el 1 de cada mes», «el día 15 de cada mes»
+  let m = dateText.match(/\b(\d{1,2})\s+de\s+cada\s+mes\b/);
   if (m) {
     found.cycle = 'cycle_month';
     found.date = nextDayOfMonth(parseInt(m[1], 10), now);
-    consumed.push(/(?:^|\s)(?:el\s+)?\d{1,2}\s+de\s+cada\s+mes\b/gi);
+    consumed.push(/(?:^|\s)(?:el\s+)?(?:d[ií]a\s+)?\d{1,2}\s+de\s+cada\s+mes\b/gi);
     return { ...found, consumed };
   }
 
@@ -316,8 +316,10 @@ export function parseNaturalLanguage(text: string): ParsedNLPResult {
     if (t) { times.push(t); hadRange = true; }
   }
   if (hadRange) work = work.replace(RANGE_TIME, ' ');
+  // «esta tarde a las 7»: el momento del día va delante de la hora
+  const moment = /\b(?:esta|por la|cada|todas las) (tarde|noche)/.exec(textLower)?.[1];
   for (const cm of work.matchAll(clockRe())) {
-    const t = toClock(cm[2], cm[3] ? parseInt(cm[3], 10) : 0, cm[6], cm[4], cm[5]?.toLowerCase());
+    const t = toClock(cm[2], cm[3] ? parseInt(cm[3], 10) : 0, cm[6] ?? moment, cm[4], cm[5]?.toLowerCase());
     if (t) times.push(t);
   }
 

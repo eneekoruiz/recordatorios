@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { finishAccountSetup } from '../../data/listTemplates';
+import { finishAccountSetup, LIST_TEMPLATES } from '../../data/listTemplates';
 import { HapticService } from '../../services/HapticService';
 import { useAppStore } from '../../store/useAppStore';
+import { addFirstReminders, firstReminderLists } from '../../utils/firstReminders';
 import { AppLogo } from '../ui/AppLogo';
 import { TemplateGrid } from './TemplateGrid';
 
 /** Primera vez: se elige qué se quiere llevar y la app empieza solo con eso. */
 export function WelcomeSetup({ onDone }: { onDone: (firstView: string) => void }) {
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => firstReminderLists().filter((id) => LIST_TEMPLATES.some((t) => t.id === id)));
   const [name, setName] = useState('');
   const setDisplayName = useAppStore((state) => state.setDisplayName);
 
@@ -15,7 +16,8 @@ export function WelcomeSetup({ onDone }: { onDone: (firstView: string) => void }
     HapticService.notification('success');
     if (name.trim()) setDisplayName(name.trim());
     finishAccountSetup(ids);
-    onDone(ids.length === 1 ? `list_${ids[0]}` : 'smart_today');
+    const hasReminders = addFirstReminders();
+    onDone(ids.length === 1 ? `list_${ids[0]}` : hasReminders ? 'smart_all' : 'smart_today');
   };
 
   return (

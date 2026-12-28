@@ -63,8 +63,7 @@ body,
 
 /* Scrollable containers, lists, cards, and touch targets must strictly allow only vertical panning */
 .sidebar-container,
-.auth-stage,
-.auth-card {
+.door {
   touch-action: pan-y !important;
   overscroll-behavior-x: none !important;
 }
