@@ -216,7 +216,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
 
     // La IA necesita hablarlo (aclarar algo, cambiar o agrupar recordatorios que ya existen):
     // se abre el chat con su respuesta, sin volver a preguntar.
-    if (batch && !canAutoApply(batch) && (usesModel || batch.tasks.length === 0 || Boolean(batch.taskUpdates?.length) || Boolean(batch.action))) {
+    if (batch && !canAutoApply(batch) && (usesModel || batch.tasks.length === 0 || Boolean(batch.taskUpdates?.length) || Boolean(batch.action) || Boolean(batch.review))) {
       sendToAssistant({ text: raw, batch });
       setText('');
       return;

@@ -5,12 +5,20 @@ import { detectFormatAndParse } from '../utils/importerParser';
 import { readExtendedDate } from '../utils/nlp';
 import { normalizeSpokenPrompt, stripRequestFrames, isFillerOnly, asPriorityModifier, parseWeekdayPhrase, parseClockTime, timeOfDayForHour, tidyTitle, leadingInfinitive, isBareNounPhrase } from '../utils/aiPhrasing';
 import { useAppStore } from '../store/useAppStore';
-import { readFrequency, asksForNoRepeat, stripAddRequest, readConfirmation, readListTarget, referencesPending, inferList, describeProposal, type AssistantCycle } from '../utils/aiIntent';
+import { readWorkout } from '../utils/workoutPhrases';
+import { readFrequency, readGrouping, asksForNoRepeat, stripAddRequest, readConfirmation, readListTarget, referencesPending, inferList, describeProposal, type AssistantCycle } from '../utils/aiIntent';
 import { getAccountSettings, saveAccountSettings } from '../utils/accountSettings';
 import { asksWhereToStart, asksForToday, isPlainQuestion, collectToday, answerWhereToStart, answerToday, todayDigestForPrompt } from './aiPlanning';
+import { answerChange, readChange } from './aiChanges';
+import { answerList, answerStarter } from './aiStarters';
+import { readSum } from '../utils/quickMath';
 import { understand, chatReply, avoidLoop, matchTasks, normalizeSpoken, coreOf } from './aiUnderstanding';
 import { buildBatchImport, sanitizeProposedBatch, type ImportReport } from '../utils/aiBatchImport';
 import type { ListType } from '../models/Task';
+import { joinNatural, plural } from '../utils/format';
+
+/** Con una propuesta delante, estos mensajes hablan de otra cosa: se contestan sin tocarla. */
+const OTHER_TOPICS = new Set(['query', 'time', 'date', 'done', 'thanks', 'bye', 'howareyou', 'identity', 'capabilities', 'smalltalk', 'laugh']);
 
 export interface ProposedTask {
   id: string;
@@ -61,6 +69,8 @@ export interface ProposedTaskUpdate {
   newTitle?: string;
   description?: string;
   dueDate?: string;
+  /** «10:30»: a qué hora, si se ha dicho o ya la tenía. */
+  time?: string;
   timeOfDay?: 'morning' | 'afternoon' | 'night';
   price?: number;
   weightKg?: number;
@@ -84,6 +94,8 @@ export interface ProposedBatch {
   tasks: ProposedTask[];
   taskUpdates?: ProposedTaskUpdate[];
   action?: ProposedGroupAction;
+  /** Son sugerencias, no algo que se haya dicho: hay que verlas antes de apuntarlas. */
+  review?: true;
   suggestedList?: {
     name: string;
     color?: string;
@@ -100,6 +112,8 @@ export interface ProposedBatch {
   discardPending?: boolean;
   /** Esta propuesta corrige la anterior y la sustituye (la anterior deja de poder añadirse). */
   supersedesPending?: boolean;
+  /** Pregunta un detalle de la propuesta anterior: un «sí» o un cambio siguen refiriéndose a ella. */
+  keepsPending?: boolean;
   /** Entreno contado en lenguaje natural, listo para registrar serie a serie. */
   workoutLog?: WorkoutLog;
 }
@@ -276,6 +290,10 @@ export class AIService {
       return { ...answer, tasks: [] };
     }
 
+    // Cambiar lo que ya está, planificar la semana, una cuenta: se hace aquí, al momento y sin gastar llamadas.
+    const direct = this.answerDirectly(userMessage, existingLists, allTasks, sections);
+    if (direct) return direct;
+
     // Lo que no es «apunta esto»: charla, quejas, «da igual», risas, consultas por fechas y
     // «ya he hecho X». Se reconoce aunque venga dictado, sin tildes o con muletillas.
     const intent = understand(userMessage);
@@ -308,10 +326,10 @@ export class AIService {
         const localBatch = this.localSemanticExtract(userMessage, existingLists, existingTasks, lastProposedTasks, listSections);
         return {
           ...localBatch,
-          reply: `⚠️ *[Aviso: No se pudo conectar con Gemini (${err.message || 'error de conexión'}). He procesado tu solicitud con el extractor local inteligente]:*\n\n${localBatch.reply}`,
+          reply: `No he podido conectar con Gemini, así que te respondo desde este dispositivo.\n\n${localBatch.reply}`,
           suggestedReplies: [
             ...(localBatch.suggestedReplies || []),
-            'Abrir Ajustes de IA ⚙️'
+            'Abrir los ajustes'
           ]
         };
       }
@@ -326,10 +344,10 @@ export class AIService {
         const localBatch = this.localSemanticExtract(userMessage, existingLists, existingTasks, lastProposedTasks, listSections);
         return {
           ...localBatch,
-          reply: `⚠️ *[Aviso: No se pudo conectar con OpenAI (${err.message || 'error de conexión'}). He procesado tu solicitud con el extractor local inteligente]:*\n\n${localBatch.reply}`,
+          reply: `No he podido conectar con OpenAI, así que te respondo desde este dispositivo.\n\n${localBatch.reply}`,
           suggestedReplies: [
             ...(localBatch.suggestedReplies || []),
-            'Abrir Ajustes de IA ⚙️'
+            'Abrir los ajustes'
           ]
         };
       }
@@ -343,10 +361,10 @@ export class AIService {
       const localBatch = this.localSemanticExtract(userMessage, existingLists, existingTasks, lastProposedTasks, listSections);
       return {
         ...localBatch,
-        reply: `⚠️ *[Tienes ${config.provider === 'gemini' ? 'Gemini' : 'OpenAI'} elegido en Ajustes pero sin clave de API guardada, así que esto lo ha respondido el extractor local, no un LLM real]:*\n\n${localBatch.reply}`,
+        reply: `Tienes ${config.provider === 'gemini' ? 'Gemini' : 'OpenAI'} elegido, pero falta la clave: por ahora te respondo desde este dispositivo.\n\n${localBatch.reply}`,
         suggestedReplies: [
           ...(localBatch.suggestedReplies || []),
-          'Abrir Ajustes de IA ⚙️'
+          'Abrir los ajustes'
         ]
       };
     }
@@ -362,6 +380,13 @@ export class AIService {
       };
     }
     return local;
+  }
+
+  /** Lo que se resuelve con lo que hay en la app: un cambio, el plan de la semana, la compra de siempre o una cuenta. */
+  private static answerDirectly(text: string, lists: CustomList[], tasks: TaskItem[], sections: ListSection[] = []): ProposedBatch | null {
+    const sum = readSum(text);
+    if (sum) return { reply: `${sum.expression} = **${sum.result.toLocaleString('es-ES')}**`, tasks: [] };
+    return answerStarter(text, tasks, lists, sections) ?? answerList(text, tasks, lists) ?? answerChange(text, tasks, lists);
   }
 
   /** «Ya he comprado el pan», «acabo de llamar al dentista»: propone marcar esa tarea como hecha. */
@@ -413,10 +438,18 @@ export class AIService {
   ): ProposedBatch | null {
     const trimmed = text.trim();
     if (!trimmed || !lastProposedTasks || lastProposedTasks.length === 0) return null;
+    // «Mueve lo del dentista al viernes» habla de algo que ya está, no de lo que se acaba de proponer.
+    const change = readChange(trimmed, existingLists);
+    const known = existingTasks ? (Array.isArray(existingTasks) ? existingTasks : Object.values(existingTasks)) : [];
+    if (change && matchTasks(change.what, known).length > 0) return null;
     const plural = lastProposedTasks.length > 1;
     const confirmation = readConfirmation(trimmed);
     if (confirmation === 'yes') return { reply: plural ? 'Hecho, añadidos.' : 'Hecho, añadido.', tasks: [], confirmPending: true };
     if (confirmation === 'no') return { reply: plural ? 'Vale, no los apunto.' : 'Vale, no lo apunto.', tasks: [], discardPending: true };
+
+    // «¿Qué tengo hoy?» no cambia la fecha de lo propuesto: es otra pregunta, y se contesta.
+    const spoken = normalizeSpoken(trimmed);
+    if (asksWhereToStart(spoken) || asksForToday(spoken) || OTHER_TOPICS.has(understand(trimmed)?.kind ?? '') || readWorkout(trimmed)) return null;
 
     const folded = trimmed.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[¿?¡!.]/g, '').trim();
     if (/^(?:en\s+)?otra\s+lista$|^cambiar(?:\s+de)?\s+lista$|^en\s+que\s+lista$/.test(folded)) {
@@ -427,10 +460,10 @@ export class AIService {
         ...existingLists.filter(l => l.name && !l.isFolder && !l.smartFilter && !/^(?:que_he_hecho|biblioteca)/.test(l.id)).map(l => l.name),
         'Bandeja de entrada',
       ].filter((name, i, all) => all.indexOf(name) === i && name !== lastProposedTasks[0].listName).slice(0, 6);
-      return { reply: '¿En qué lista?', tasks: [], suggestedReplies: names.map(name => `En ${name}`) };
+      return { reply: '¿En qué lista?', tasks: [], keepsPending: true, suggestedReplies: names.map(name => `En ${name}`) };
     }
     if (/^(?:cambiar|otra)\s+frecuencia$|^cada\s+cuanto$|^cambiar\s+la\s+repeticion$/.test(folded)) {
-      return { reply: '¿Cada cuánto?', tasks: [], suggestedReplies: ['Cada día', 'Cada semana', 'Cada mes', 'Una sola vez'] };
+      return { reply: '¿Cada cuánto?', tasks: [], keepsPending: true, suggestedReplies: ['Cada día', 'Cada semana', 'Cada mes', 'Una sola vez'] };
     }
 
     const wordCount = trimmed.split(/\s+/).length;
@@ -607,6 +640,9 @@ export class AIService {
     const pendingReply = this.answerPendingProposal(trimmed, existingLists, lastProposedTasks, tasksArray);
     if (pendingReply) return pendingReply;
 
+    const direct = this.answerDirectly(trimmed, existingLists, tasksArray, listSections);
+    if (direct) return direct;
+
     // 0. Intent: Saludo general o pregunta sobre capacidades (NO añadir recordatorios ciegamente)
     const normalizedGreeting = trimmed.replace(/^[¡¿\s]+/, '');
     const isGreetingOrHelp = /^(hola|buenas|buenos\s+d[íi]as|buenas\s+tardes|buenas\s+noches|qu[ée]\s+tal|c[óo]mo\s+est[áa]s|qu[ée]\s+puedes\s+hacer|qui[ée]n\s+eres|ayuda|ay[úu]dame|help)\b/i.test(normalizedGreeting) &&
@@ -619,8 +655,7 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         tasks: [],
         suggestedReplies: [
           '¿Qué tareas tengo para hoy?',
-          'Planificar mi semana',
-          'Compra semanal con precios'
+          'Planifica mi semana'
         ]
       };
     }
@@ -637,30 +672,11 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
       const doneByUser = technicalTasks.filter(t => t.status === 'completed' && t.completedBy !== 'ai');
       const pending = technicalTasks.filter(t => t.status !== 'completed');
 
-      let reply = '🤖 **Balance de tareas técnicas y automatizaciones de IA:**\n\n';
-      if (pending.length > 0) {
-        reply += `⚡ **Pendientes que puedo hacer por ti ahora (${pending.length}):**\n`;
-        pending.forEach(t => {
-          reply += `• **${t.title}**\n`;
-        });
-        reply += '\nPuedes pulsar abajo para que las ejecute y las marque como hechas por la IA.';
-      } else {
-        reply += '✅ ¡Todo el mantenimiento técnico está al día! No tienes tareas de IA pendientes este mes.\n';
-      }
-
-      if (doneByAi.length > 0) {
-        reply += `\n\n🤖 **Hechas por la IA este mes (${doneByAi.length}):**\n`;
-        doneByAi.forEach(t => {
-          reply += `• ${t.title}\n`;
-        });
-      }
-
-      if (doneByUser.length > 0) {
-        reply += `\n\n👤 **Completadas manualmente por ti (${doneByUser.length}):**\n`;
-        doneByUser.forEach(t => {
-          reply += `• ${t.title}\n`;
-        });
-      }
+      const listed = (title: string, items: TaskItem[]) => (items.length ? `\n\n**${title}**\n${items.map(t => `- ${t.title}`).join('\n')}` : '');
+      const reply = (pending.length > 0
+        ? `Puedo hacer ${pending.length === 1 ? 'esta' : `estas ${pending.length}`} por ti:\n${pending.map(t => `- ${t.title}`).join('\n')}`
+        : 'No queda ninguna tarea técnica pendiente este mes.')
+        + listed('Ya las he hecho yo', doneByAi) + listed('Las has hecho tú', doneByUser);
 
       const taskUpdates: ProposedTaskUpdate[] = pending.map(t => ({
         taskId: t.id,
@@ -677,7 +693,7 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         taskUpdates: taskUpdates.length > 0 ? taskUpdates : undefined,
         suggestedReplies: [
           '¿Qué tareas tengo para hoy?',
-          'Planificar mi semana'
+          'Planifica mi semana'
         ]
       };
     }
@@ -706,8 +722,8 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
           const hasWeight = weightKg !== undefined && !isNaN(weightKg) && weightKg > 0;
           return {
             reply: hasWeight
-              ? `He preparado para marcar **"${matched.title}"** como completada con **${weightKg} kg**${reps ? ` × ${reps} reps` : ''}.`
-              : `He preparado la modificación para marcar como completada la tarea **"${matched.title}"**. Puedes confirmarla abajo:`,
+              ? `¿Marco **${matched.title}** como hecho, con ${String(weightKg).replace('.', ',')} kg${reps ? ` × ${reps}` : ''}?`
+              : `¿Marco **${matched.title}** como hecho?`,
             tasks: [],
             taskUpdates: [{
               taskId: matched.id,
@@ -729,7 +745,7 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         ));
         if (matched) {
           return {
-            reply: `He preparado la acción para eliminar el recordatorio **"${matched.title}"**. Confirma la modificación abajo:`,
+            reply: `¿Elimino **${matched.title}**?`,
             tasks: [],
             taskUpdates: [{
               taskId: matched.id,
@@ -750,7 +766,7 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         ));
         if (matched && !isNaN(priceVal)) {
           return {
-            reply: `He preparado la actualización de precio para **"${matched.title}"** a **${priceVal.toFixed(2)} €**:`,
+            reply: `¿Le pongo ${priceVal.toFixed(2).replace('.', ',')} € a **${matched.title}**?`,
             tasks: [],
             taskUpdates: [{
               taskId: matched.id,
@@ -764,7 +780,14 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
       }
     }
 
+    // 0.9 Un entreno contado de palabra: serie a serie, para apuntarlo en su ejercicio.
+    const workout = readWorkout(trimmed);
+    if (workout) {
+      return { reply: workout.entries.length === 1 ? '¿Lo apunto así?' : '¿Apunto así el entreno?', tasks: [], workoutLog: workout, suggestedReplies: ['Sí', 'No'] };
+    }
+
     // 1. Intent: Unificar o agrupar recordatorios en una tarea madre
+    const grouping = readGrouping(trimmed);
     const isUnifyIntent = /\b(unifica|unificar|agrupa|agrupar|junta|juntar|tarea madre|subtareas)\b/i.test(trimmed);
     if (isUnifyIntent) {
       let targetList = existingLists.find(l => {
@@ -772,15 +795,15 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         return pattern.test(trimmed) || new RegExp(`\\b${l.name}\\b`, 'i').test(trimmed);
       });
 
-      let parentTitle = 'Productos agrupados';
+      let parentTitle = grouping?.parent ?? 'Agrupados';
       const motherMatch = trimmed.match(/(?:en una tarea madre|en la tarea madre|en una tarea principal|en la tarea principal|como subtareas de|bajo la tarea madre|bajo la tarea)\s+(?:que sea\s+|llamada\s+|de\s+)?["']?([^"'.\n]+)["']?/i)
         || trimmed.match(/(?:tarea madre|tarea principal)\s+(?:que sea\s+|llamada\s+|de\s+)?["']?([^"'.\n]+)["']?/i);
       if (motherMatch && motherMatch[1]) {
         parentTitle = motherMatch[1].trim().replace(/[.,;]$/, '');
       }
 
-      const candidateItems: string[] = [];
-      const itemsMatch = trimmed.match(/(?:donde pone|los productos donde pone|las tareas donde pone|los recordatorios donde pone|los productos|las tareas|los recordatorios)\s+([\s\S]+?)(?:,\s*unif[íi]calos|,\s*agrup|,\s*j[úu]ntalos|\s+unif[íi]calos|\s+agrup|\s+j[úu]ntalos|\s+en una tarea|\s+en la tarea|\.|$)/i);
+      const candidateItems: string[] = grouping ? [...grouping.items] : [];
+      const itemsMatch = grouping ? null : trimmed.match(/(?:donde pone|los productos donde pone|las tareas donde pone|los recordatorios donde pone|los productos|las tareas|los recordatorios)\s+([\s\S]+?)(?:,\s*unif[íi]calos|,\s*agrup|,\s*j[úu]ntalos|\s+unif[íi]calos|\s+agrup|\s+j[úu]ntalos|\s+en una tarea|\s+en la tarea|\.|$)/i);
       if (itemsMatch && itemsMatch[1]) {
         const rawList = itemsMatch[1];
         rawList.split(/(?:,(?!\d)\s*|\s+y\s+)/i).forEach(item => {
@@ -837,9 +860,8 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
 
       if (children.length > 0) {
         const parentTitleFormatted = parentTitle.charAt(0).toUpperCase() + parentTitle.slice(1);
-        const listNameStr = targetList ? targetList.name : 'tu lista';
         return {
-          reply: `He encontrado y preparado ${children.length} productos en la lista **${listNameStr}** para unificarlos bajo la nueva tarea madre **"${parentTitleFormatted}"**. Puedes revisar la selección y confirmar abajo:`,
+          reply: `¿Junto ${children.length === 1 ? 'este' : `estos ${children.length}`} en **${parentTitleFormatted}**${targetList ? `, en ${targetList.name}` : ''}?`,
           tasks: [],
           action: {
             type: 'group_tasks',
@@ -866,10 +888,10 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         const listName = existingLists.find(l => l.id === t.categoryId)?.name;
         const sec = listSections?.find(s => s.id === t.sectionId);
         const meta = [listName, sec?.name].filter(Boolean).join(' › ');
-        return `- ✅ **${t.title}**${meta ? ` (${meta})` : ''}`;
+        return `- ${t.title}${meta ? ` (${meta})` : ''}`;
       }).join('\n');
       return {
-        reply: `✨ **Has completado ${completedTasks.length} recordatorio${completedTasks.length === 1 ? '' : 's'}**:\n\n${bullets}${completedTasks.length > 10 ? `\n...y ${completedTasks.length - 10} más en el historial.` : ''}\n\n¡Gran trabajo! Cada paso cuenta. 🎉`,
+        reply: `Has completado **${completedTasks.length}**:\n\n${bullets}${completedTasks.length > 10 ? `\n\nY ${completedTasks.length - 10} más.` : ''}`,
         tasks: []
       };
     }
@@ -915,28 +937,28 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
 
       if (normLower.includes('para que sirve') || normLower.includes('para qué sirve')) {
         return {
-          reply: '📚 **Tu Biblioteca de vida** es tu repositorio personal para todas las cosas que quieres recordar y conservar: películas y series pendientes o vistas, música que te han recomendado, lecturas, citas y curiosidades como apellidos o notas familiares. Está organizada por secciones para que puedas guardar estados (visto/por ver), valoraciones de estrellas y notas privadas.',
+          reply: 'Ahí guardas lo que quieres recordar: películas, series, libros, música, apellidos… Dime «apunta la película Interstellar» y la dejo en su sección.',
           tasks: []
         };
       }
 
       if (filtered.length === 0) {
         return {
-          reply: `En la sección de **${categorySubject}** no tienes elementos anotados todavía. Puedes decirme por ejemplo *"Apunta la película Interstellar"* o *"Guarda el apellido García"* y lo organizaré directamente en tu biblioteca.`,
+          reply: `En ${categorySubject} no tienes nada todavía. Prueba con «apunta la película Interstellar».`,
           tasks: []
         };
       }
 
       const bullets = filtered.slice(0, 12).map(t => {
         const sec = listSections?.find(s => s.id === t.sectionId);
-        const statusIcon = t.mediaStatus === 'completed' || t.status === 'completed' ? '✅ Vista' : t.mediaStatus === 'favorite' ? '⭐ Favorita' : '⏳ Pendiente';
-        const ratingStr = t.mediaRating ? ` [${t.mediaRating}★]` : '';
-        const notesStr = (t.notes || t.description) ? ` — "${(t.notes || t.description || '').slice(0, 50)}"` : '';
-        return `- **${t.title}** (${statusIcon}${ratingStr}${sec ? `, en ${sec.name}` : ''})${notesStr}`;
+        const state = t.mediaStatus === 'completed' || t.status === 'completed' ? 'vista' : t.mediaStatus === 'favorite' ? 'favorita' : 'pendiente';
+        const rating = t.mediaRating ? `, ${t.mediaRating} de 5` : '';
+        const note = (t.notes || t.description || '').slice(0, 50);
+        return `- ${t.title} (${state}${rating}${sec ? `, en ${sec.name}` : ''})${note ? `: ${note}` : ''}`;
       }).join('\n');
 
       return {
-        reply: `🎬 **En ${categorySubject} tienes ${filtered.length} elemento${filtered.length === 1 ? '' : 's'}**:\n\n${bullets}${filtered.length > 12 ? `\n...y ${filtered.length - 12} más.` : ''}\n\n¿Quieres que marquemos alguno como visto, añadamos una valoración o apuntemos uno nuevo?`,
+        reply: `En ${categorySubject} tienes **${filtered.length}**:\n\n${bullets}${filtered.length > 12 ? `\n\nY ${filtered.length - 12} más.` : ''}`,
         tasks: []
       };
     }
@@ -959,7 +981,7 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
 
       if (todayPending.length === 0) {
         return {
-          reply: '🎉 ¡Enhorabuena! No tienes tareas pendientes programadas para hoy. Todo está al día.',
+          reply: 'Hoy no te queda nada pendiente.',
           tasks: []
         };
       }
@@ -969,33 +991,6 @@ También puedo marcar algo como hecho («marca hecha la leche»), cambiarlo («p
         reply: `Para hoy tienes **${todayPending.length} recordatorio${todayPending.length === 1 ? '' : 's'} pendiente${todayPending.length === 1 ? '' : 's'}**:\n\n${listBullets}\n\n¿Quieres que organice algo más o empecemos por alguno?`,
         tasks: []
       };
-    }
-
-    // 3. Intent: Consulta sobre una lista concreta (ej. Compra)
-    const isQueryList = trimmed.match(/\b(?:qué\s+(?:tengo|hay|queda)|cuánto\s+(?:cuesta|queda))\s+(?:en\s+(?:la\s+)?lista\s+(?:de\s+)?|en\s+)([\w\s]+)/i);
-    if (isQueryList && tasksArray.length > 0) {
-      const queryListName = isQueryList[1].trim();
-      const matchedList = existingLists.find(l => l.name.toLowerCase().includes(queryListName.toLowerCase()));
-      if (matchedList) {
-        const pendingInList = tasksArray.filter(t => t.categoryId === matchedList.id && !t.deleted_at && t.status !== 'completed');
-        const completedInList = tasksArray.filter(t => t.categoryId === matchedList.id && !t.deleted_at && t.status === 'completed');
-        const pendingTotal = pendingInList.reduce((sum, t) => sum + (t.price ? Number(t.price) * (t.quantity || 1) : 0), 0);
-        const completedTotal = completedInList.reduce((sum, t) => sum + (t.price ? Number(t.price) * (t.quantity || 1) : 0), 0);
-
-        if (pendingInList.length === 0) {
-          return {
-            reply: `En la lista **${matchedList.name}** no tienes recordatorios pendientes actualmente.`,
-            tasks: []
-          };
-        }
-
-        const itemsPreview = pendingInList.slice(0, 10).map(t => `- ${t.title}${t.price ? ` (${t.price} €)` : ''}`).join('\n');
-        const priceInfo = pendingTotal > 0 ? ` con un importe pendiente de **${pendingTotal.toFixed(2)} €**${completedTotal > 0 ? ` (ya completados ${completedTotal.toFixed(2)} €)` : ''}` : '';
-        return {
-          reply: `En la lista **${matchedList.name}** tienes **${pendingInList.length} recordatorios pendientes**${priceInfo}:\n\n${itemsPreview}${pendingInList.length > 10 ? `\n...y ${pendingInList.length - 10} más.` : ''}`,
-          tasks: []
-        };
-      }
     }
 
     // Check if the user is narrating their day or sharing personal experiences
@@ -1956,22 +1951,22 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
    */
   public static async generateMonthlySummary(tasks: TaskItem[], monthName?: string): Promise<string> {
     if (!tasks || tasks.length === 0) {
-      return `No tienes vivencias registradas en ${monthName || 'este mes'} todavía. ¡Añade recuerdos con tus personas cercanas para crear tu memoria mensual!`;
+      return `Todavía no has apuntado nada en ${monthName || 'este mes'}. Lo que guardes en «Qué he hecho» saldrá aquí resumido.`;
     }
 
     const uniquePeople = Array.from(new Set(tasks.flatMap(t => t.people || [])));
-    const uniqueLocations = Array.from(new Set(tasks.map(t => t.locationName).filter(Boolean)));
+    const uniqueLocations = Array.from(new Set(tasks.flatMap(t => t.locationName ?? [])));
     const sampleMemories = tasks.slice(0, 4).map(t => t.title).join(', ');
 
     // Check if cloud LLM is configured
     const config = this.getConfig();
     if (config.apiKey && config.provider === 'gemini') {
       try {
-        const prompt = `Actúa como el cronista personal y biógrafo empático de Apple Journal. Redacta un resumen mensual cálido, emotivo y estructurado para ${monthName || 'este mes'} en español.
+        const prompt = `Resume el mes de ${monthName || 'este mes'} de quien escribe, en español y hablándole de tú, como lo contaría una amistad.
 Total vivencias: ${tasks.length}
 Vivencias destacadas:
 ${tasks.slice(0, 10).map(t => `- ${t.title} ${t.people?.length ? '(con ' + t.people.join(', ') + ')' : ''} ${t.locationName ? 'en ' + t.locationName : ''}`).join('\n')}
-Redacta 2 o 3 párrafos de lectura agradable con emojis sutiles.`;
+Dos párrafos cortos, concretos, con lo que hay en la lista: sin emojis, sin frases hechas y sin inventar nada.`;
 
         for (const model of GEMINI_MODELS) {
           const controller = new AbortController();
@@ -1992,28 +1987,15 @@ Redacta 2 o 3 párrafos de lectura agradable con emojis sutiles.`;
       }
     }
 
-    // High quality offline semantic narrative generator
-    const companionsText = uniquePeople.length > 0
-      ? `Las personas que más te han acompañado han sido **${uniquePeople.slice(0, 3).join(', ')}**${uniquePeople.length > 3 ? ` y ${uniquePeople.length - 3} personas más` : ''}.`
-      : 'Has disfrutado de momentos de desarrollo e introspección personal.';
-
-    const locationText = uniqueLocations.length > 0
-      ? `Tus pasos te llevaron por lugares como **${uniqueLocations.join(', ')}**.`
-      : '';
-
-    const aiCompletedCount = tasks.filter(t => t.status === 'completed' && t.completedBy === 'ai').length;
-    const userCompletedCount = tasks.filter(t => t.status === 'completed' && t.completedBy !== 'ai').length;
-    const aiStatsText = aiCompletedCount > 0
-      ? `\n\n🤖 **Asistencia digital**: ${aiCompletedCount} tarea${aiCompletedCount > 1 ? 's' : ''} técnica${aiCompletedCount > 1 ? 's fueron' : ' fue'} adelantada${aiCompletedCount > 1 ? 's' : ''} y resuelta${aiCompletedCount > 1 ? 's' : ''} de forma autónoma por la IA (${userCompletedCount} completada${userCompletedCount > 1 ? 's' : ''} por ti).`
-      : '';
-
-    return `✨ **Memoria de ${monthName || 'este mes'}:**
-
-Ha sido un período lleno de vivencias y movimiento, sumando un total de **${tasks.length} momentos registrados en tu bitácora de vida**. Entre los momentos más señalados destacan: *${sampleMemories}*.
-
-${companionsText} ${locationText}${aiStatsText}
-
-Cada uno de estos instantes es un pedacito de tu historia personal. ¡Sigue coleccionando experiencias! 🌟`;
+    // Sin modelo, el resumen se escribe con lo que hay: qué, con quién y dónde.
+    const people = uniquePeople.slice(0, 3);
+    const byAssistant = tasks.filter(t => t.status === 'completed' && t.completedBy === 'ai').length;
+    return [
+      `Has apuntado **${plural(tasks.length, 'momento')}**: ${sampleMemories}.`,
+      people.length > 0 && `Con quien más has estado: **${joinNatural(people)}**${uniquePeople.length > 3 ? ` y ${uniquePeople.length - 3} más` : ''}.`,
+      uniqueLocations.length > 0 && `Has pasado por **${joinNatural(uniqueLocations)}**.`,
+      byAssistant > 0 && `El asistente se ha encargado de ${plural(byAssistant, 'tarea')}.`,
+    ].filter(Boolean).join('\n\n');
   }
 }
 

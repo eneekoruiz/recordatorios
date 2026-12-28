@@ -55,6 +55,7 @@ export function stripRequestFrames(segment: string): string {
     out = next;
   }
   out = out.replace(REQUEST_FRAME, ' ');
+  out = out.replace(/^p[oó]n(?:me|er)?\s+(?:la\s+|una\s+|el\s+)?(alarma|despertador)\b/i, 'Alarma');
   // Restos sueltos de «que» delante del verbo tras quitar el marco.
   out = out.replace(/^(?:que|de)\s+(?=[a-záéíóúñ]+(?:ar|er|ir)\b)/i, '');
   return out.replace(/\s{2,}/g, ' ').replace(/^[\s,;:.]+/, '').trim();
@@ -120,7 +121,7 @@ export interface ClockTime {
 
 /**
  * «a las 5», «sobre las 5», «hacia las 17:30», «a eso de las 8 de la tarde», «a las 8h».
- * Sin indicación, de 1 a 7 se entiende de la tarde (17:00); de 8 a 11, de la mañana.
+ * Sin indicación, de 1 a 7 se entiende de la tarde (17:00), salvo al despertar; de 8 a 11, de la mañana.
  * Ojo: «h» solo cuenta como sufijo de hora si no va seguida de letra («8 hacer» ≠ «8h»).
  */
 export function parseClockTime(text: string): ClockTime | null {
@@ -140,7 +141,8 @@ export function parseClockTime(text: string): ClockTime | null {
   const mentionsAfternoon = /tarde|noche/.test(cue) || /\b(?:por\s+la\s+(?:tarde|noche)|de\s+la\s+(?:tarde|noche))\b/i.test(text);
   if (cue === 'pm' || (mentionsAfternoon && hour < 12)) hour = hour < 12 ? hour + 12 : hour;
   else if (cue === 'am' && hour === 12) hour = 0;
-  else if (!cue && hour >= 1 && hour <= 7) hour += 12;
+  // «Despertarme a las 7» es de la mañana.
+  else if (!cue && hour >= 1 && hour <= 7 && !/\b(?:alarma|despert|despiert|levantar|madrug|desayun)/i.test(text)) hour += 12;
   let matched = m[0].replace(/\s+$/, '');
   // «a las 5 y media», «a las 5 y cuarto», «a las 7 menos cuarto», «a las 9 y diez»
   const tail = text.slice((m.index ?? 0) + m[0].length).match(/^\s*(y|menos)\s+(media|cuarto|veinte|diez|cinco)(?![a-záéíóúñ])/i);
@@ -203,8 +205,12 @@ function withoutTemporal(segment: string): string {
   return segment.replace(TEMPORAL_WORDS, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/** «…para mañana por la tarde», «…para el viernes a las 8», al final de la frase. */
+const FOR_WHEN = new RegExp(`\\s+para\\s+(?:el\\s+|la\\s+|este\\s+|esta\\s+)?(?:pasado\\s+ma[ñn]ana|ma[ñn]ana|hoy|tarde|noche|cena|comida|finde|fin\\s+de\\s+semana|semana\\s+que\\s+viene|${WEEKDAY_SRC})(?:\\s+que\\s+viene)?(?:\\s+por\\s+la\\s+(?:ma[ñn]ana|tarde|noche))?(?:\\s+a\\s+las?\\s+\\d[\\d:]*)?\\s*$`, 'i');
 /** ¿Es una frase nominal corta y sin verbo (p. ej. «leche», «cepillos de dientes»)? */
 export function isBareNounPhrase(segment: string): boolean {
+  // «leche por 1,20 € para mañana por la tarde» sigue siendo «leche»: el precio y el «para cuándo» no cuentan.
+  segment = segment.replace(/\s*(?:\b(?:a|por|de)\s+)?\d+(?:[.,]\d+)?\s*(?:€|euros?\b)/gi, ' ').replace(FOR_WHEN, ' ').trim();
   const words = segment.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0 || words.length > 5) return false;
   // «los domingos limpiar el baño»: con el día delante sigue siendo una acción, no un nombre suelto.

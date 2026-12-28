@@ -110,7 +110,7 @@ export function answerWhereToStart(items: TodayItem[]): { reply: string; suggest
 }
 
 export function answerToday(items: TodayItem[]): { reply: string; suggestedReplies: string[] } {
-  if (!items.length) return { reply: 'Hoy lo tienes todo hecho. 🎉', suggestedReplies: [] };
+  if (!items.length) return { reply: 'Hoy lo tienes todo hecho.', suggestedReplies: [] };
   const groups = groupByList(items);
   const total = items.reduce((m, i) => m + i.minutes, 0);
   const overdue = items.filter(i => i.overdue).length;

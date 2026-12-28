@@ -140,7 +140,7 @@ export function buildBatchImport(
   const parsed = parseBatchLines(body);
   if (parsed.length === 0) {
     return {
-      reply: '⚠️ No he encontrado ninguna línea aprovechable en el documento, así que no he propuesto nada. Revisa que sea texto (una tarea por línea) y vuelve a adjuntarlo.',
+      reply: 'En ese documento no encuentro nada que apuntar. Prueba con un texto que tenga una cosa por línea.',
       tasks: [],
     };
   }
@@ -183,7 +183,7 @@ export function buildBatchImport(
     targetListIsNew: Boolean(targetName && !existingList),
     warnings,
   };
-  const dupNote = duplicates.length ? ` ${duplicates.length} ya existían o se repetían y no se duplican: ${duplicates.slice(0, 5).join('; ')}${duplicates.length > 5 ? '…' : ''}.` : '';
+  const dupNote = duplicates.length ? ` ${duplicates.length === 1 ? 'Una ya estaba' : `${duplicates.length} ya estaban`} y no se repite${duplicates.length === 1 ? '' : 'n'}: ${duplicates.slice(0, 5).join('; ')}${duplicates.length > 5 ? '…' : ''}.` : '';
   const newNote = report.targetListIsNew ? ` Se creará la lista «${report.targetListName}» al confirmar.` : '';
   return {
     reply: `He leído **${report.sourceLines} líneas** y propongo **${report.proposed} tareas** para «${report.targetListName}».${newNote}${dupNote} Revísalas y confirma para guardarlas; todavía no se ha escrito nada.`,
@@ -199,12 +199,12 @@ export function sanitizeProposedBatch(batch: ProposedBatch, lists: CustomList[])
   const seen = new Set<string>();
   const tasks = (batch.tasks || []).filter(t => {
     const title = (t.title || '').trim();
-    if (!title) { warnings.push('El modelo propuso una tarea sin título y se ha descartado.'); return false; }
+    if (!title) return false;
     const key = `${norm(title)}|${t.listId || norm(t.listName || '')}`;
-    if (seen.has(key)) { warnings.push(`Duplicada en la propuesta y descartada: «${title}».`); return false; }
+    if (seen.has(key)) { warnings.push(`«${title}» venía repetido.`); return false; }
     seen.add(key);
     if (t.listId && t.listId !== 'que_he_hecho' && t.listId !== 'caducidades' && !lists.some(l => l.id === t.listId) && !batch.suggestedList) {
-      warnings.push(`«${title}» venía con una lista que no existe; irá a la bandeja si confirmas.`);
+      warnings.push(`«${title}» iba a una lista que no tienes: lo dejo en la bandeja.`);
       t.listId = undefined;
       t.listName = 'Bandeja de entrada';
     }
@@ -213,8 +213,8 @@ export function sanitizeProposedBatch(batch: ProposedBatch, lists: CustomList[])
   let reply = batch.reply || '';
   // Éxito fingido: el modelo dice que ya añadió algo pero no propone ninguna tarea.
   if (tasks.length === 0 && !(batch.taskUpdates?.length) && /\b(he añadido|he creado|he importado|añadid[oa]s?|guardad[oa]s?|listo,? ya)\b/i.test(reply)) {
-    reply = `⚠️ El modelo dijo que lo había hecho, pero no propuso ninguna tarea, así que **no se ha guardado nada**. Reformula la petición o adjunta el documento para importarlo línea a línea.\n\n${reply}`;
+    reply = `No se ha guardado nada: la respuesta venía sin ninguna tarea. Dímelo de otra forma o adjunta el documento.`;
   }
-  if (warnings.length) reply = `${reply}\n\n⚠️ ${warnings.join(' ')}`;
+  if (warnings.length) reply = `${reply}\n\n${warnings.join(' ')}`;
   return { ...batch, reply, tasks };
 }

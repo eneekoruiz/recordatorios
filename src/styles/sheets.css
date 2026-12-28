@@ -334,3 +334,9 @@ textarea.form-input { field-sizing: content; }
 .form-chip.is-main { background: var(--accent-fill); color: var(--on-accent); }
 .backup-error { margin: 0; color: var(--red); }
 .backup-wait { margin: 0; gap: 10px; color: var(--ink-2); }
+
+/* «Tu diciembre»: texto para leer, no una ficha. */
+.month-story { font-size: var(--type-body); line-height: 1.5; }
+.month-story p { margin: 0; }
+.month-story p + p { margin-top: 12px; }
+.month-story-wait { color: var(--ink-2); }

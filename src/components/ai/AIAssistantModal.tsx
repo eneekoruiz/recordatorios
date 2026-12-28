@@ -1,30 +1,24 @@
-import { useState, useRef, useEffect, useEffectEvent } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Sparkles, X, ArrowUp, Check, Settings, Mic, MicOff,
-  CheckCircle2, Volume2, VolumeX,
-  CalendarRange, Luggage, ShoppingCart, SprayCan,
-  Paperclip, FileText, Loader2, AlertCircle, HelpCircle, CheckCircle,
-  Edit3, Trash2
-} from 'lucide-react';
-import { describeRepeat } from '../../utils/aiIntent';
+import { useState, useRef, useEffect, useEffectEvent, useLayoutEffect, type ReactNode } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { ArrowUp, CalendarRange, Check, FileText, ListTodo, Loader2, Luggage, Mic, Paperclip, ShoppingCart, SprayCan, Square, Sunrise, Volume2, X } from 'lucide-react';
 import { AIService, type ProposedBatch, type AIConfig } from '../../services/AIService';
 import { buildTasksFromBatch } from '../../utils/aiQuickAdd';
 import { applyWorkoutToStore } from '../../utils/applyWorkoutToStore';
 import { describeSets } from '../../utils/workoutLog';
-import { WorkoutLogCard } from './WorkoutLogCard';
 import { takeAssistantRequest, type AssistantRequest } from '../../utils/aiAssistantInbox';
 import { useAppStore } from '../../store/useAppStore';
 import { SoundService } from '../../services/SoundService';
 import { HapticService } from '../../services/HapticService';
-import { formatEuro, plural } from '../../utils/format';
-import { dueTime } from '../../utils/dueTime';
+import { joinNatural, plural } from '../../utils/format';
 import { showUndoToast } from '../../utils/undoToast';
 import { extractTextFromPdf } from '../../utils/pdfExtractor';
+import { alertsAfter, rephraseChange } from '../../services/aiChanges';
+import { readConfirmation } from '../../utils/aiIntent';
 import { renderInlineMarkdown } from '../../utils/inlineMarkdown';
-import { useRef as useSheetRef } from "react";
-import { useModalFocus } from "../../hooks/useModalFocus";
+import { FormGroup, LinkRow, RowLabel, TextRow } from '../ui/FormRows';
+import { FormSheet } from '../ui/FormSheet';
+import './assistant.css';
+import { ChangesProposal, GroupingProposal, NewTasksProposal, WorkoutProposal } from './AssistantProposals';
 
 interface AIAssistantModalProps {
   isOpen: boolean;
@@ -38,15 +32,47 @@ interface ChatMessage {
   text: string;
   fileName?: string;
   batch?: ProposedBatch;
-  timestamp: string;
 }
 
-const WELCOME_MESSAGE: ChatMessage = {
-  id: 'welcome_1',
-  sender: 'assistant',
-  text: 'Hola. Cuéntame lo que tienes que hacer —escribiendo, dictando o con un PDF, CSV o TXT— y lo convierto en recordatorios.',
-  timestamp: '',
-};
+/** Por dónde empezar: lo que más se pregunta y lo que más tiempo ahorra. */
+const STARTERS: { label: string; icon: ReactNode; color: string }[] = [
+  { label: '¿Qué tengo hoy?', icon: <Sunrise />, color: 'var(--orange)' },
+  { label: '¿Por cuál empiezo?', icon: <ListTodo />, color: 'var(--accent)' },
+  { label: 'Planifica mi semana', icon: <CalendarRange />, color: 'var(--red)' },
+  { label: 'Hazme la compra de siempre', icon: <ShoppingCart />, color: 'var(--green)' },
+  { label: 'Ayúdame con la maleta', icon: <Luggage />, color: 'var(--indigo)' },
+  { label: 'Ayúdame con la limpieza a fondo', icon: <SprayCan />, color: 'var(--purple)' },
+];
+
+const ENGINES: { value: AIConfig['provider']; title: string; sub: string }[] = [
+  { value: 'auto', title: 'Este dispositivo', sub: 'Sin clave ni conexión. Nada sale de aquí.' },
+  { value: 'gemini', title: 'Gemini', sub: 'Entiende mejor lo complicado. Con tu clave de Google.' },
+  { value: 'openai', title: 'OpenAI', sub: 'Con tu clave de OpenAI.' },
+];
+
+let nextId = 0;
+const message = (sender: ChatMessage['sender'], text: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({ id: `msg_${nextId++}`, sender, text, ...extra });
+/** La respuesta, con sus párrafos y sus listas: detrás de cada guion, el nombre y lo que lleva debajo. */
+function Answer({ text }: { text: string }) {
+  return text.trim().split(/\n{2,}/).map((block, i) => {
+    const items = /^- /.test(block) ? block.split(/\n(?=- )/) : null;
+    if (!items) {
+      const [intro, ...rest] = block.split(/\n(?=- )/);
+      return rest.length > 0 ? <div key={i}><p>{renderInlineMarkdown(intro)}</p><Answer text={rest.join('\n')} /></div> : <p key={i}>{renderInlineMarkdown(block)}</p>;
+    }
+    return (
+      <ul key={i}>
+        {items.map((item) => {
+          const [name, ...detail] = item.replace(/^- /, '').split('\n');
+          return <li key={item}>{renderInlineMarkdown(name)}{detail.length > 0 && <span>{renderInlineMarkdown(detail.join(' ').trim())}</span>}</li>;
+        })}
+      </ul>
+    );
+  });
+}
+
+/** ¿Propone algo que está esperando un sí o un no? */
+const isWaiting = (batch?: ProposedBatch) => Boolean(batch && (batch.tasks?.length || batch.taskUpdates?.length || batch.workoutLog || batch.action || batch.keepsPending));
 
 // El "reply" que se muestra en el chat suele ser una frase genérica ("He preparado 1
 // recordatorio listo para importar"): lo que de verdad se propuso vive aparte, en
@@ -81,8 +107,6 @@ function summarizeBatchForHistory(batch?: ProposedBatch): string {
 }
 
 export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantModalProps) {
-    const sheetRef = useSheetRef<HTMLDivElement>(null);
-    useModalFocus(sheetRef, isOpen, onClose);
   const userId = useAppStore(state => state.userId);
   const sessionGeneration = useAppStore(state => state.sessionGeneration);
   const accountIdentity = `${userId ?? 'anonymous'}:${sessionGeneration}`;
@@ -121,7 +145,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     type: string;
   } | null>(null);
   const [isExtractingFile, setIsExtractingFile] = useState(false);
-  const [isDraggingChat, setIsDraggingChat] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const lists = useAppStore(state => state.lists);
@@ -132,7 +156,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
   const deleteTask = useAppStore(state => state.deleteTask);
   const nestTask = useAppStore(state => state.nestTask);
   const addTasksBatch = useAppStore(state => state.addTasksBatch);
-  const chatBottomRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
 
   // Initialize Continuous Speech Recognition if supported
@@ -222,13 +247,25 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     };
   }, []);
 
-  // Sin conversación, el asistente saluda (el saludo pasa a la conversación al escribir).
-  const shownMessages = messages.length > 0 ? messages : [WELCOME_MESSAGE];
-  const lastAssistantId = [...shownMessages].reverse().find(m => m.sender === 'assistant')?.id;
+  const lastAssistantId = [...messages].reverse().find(m => m.sender === 'assistant')?.id;
 
+  // Lo último que se ha dicho, siempre a la vista.
   useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Se baja hasta el final, salvo que la respuesta no quepa: entonces se empieza a leer por la pregunta.
+    const thread = threadRef.current;
+    const scroller = thread?.closest('.form-sheet-body');
+    const asked = [...(thread?.querySelectorAll('.chat-me') ?? [])].at(-1);
+    if (!scroller || !asked) return;
+    const top = scroller.scrollTop + asked.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12;
+    scroller.scrollTo({ top: Math.min(top, scroller.scrollHeight - scroller.clientHeight), behavior: 'smooth' });
   }, [messages, loading]);
+  // El campo crece con lo que se escribe o se dicta.
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+  }, [input, isOpen]);
 
   const processAttachedFile = async (file: File) => {
     setIsExtractingFile(true);
@@ -241,7 +278,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       }
 
       if (!text.trim()) {
-        window.dispatchEvent(new CustomEvent('show-toast', { detail: 'El archivo está vacío o no contiene texto legible.' }));
+        window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Ese archivo no tiene texto que se pueda leer.' }));
         return;
       }
 
@@ -252,14 +289,22 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
         type: file.type || 'text/plain'
       });
       HapticService.selection();
-      window.dispatchEvent(new CustomEvent('show-toast', { detail: `Documento "${file.name}" adjuntado.` }));
     } catch (err: any) {
       console.error('Error al procesar archivo:', err);
-      window.dispatchEvent(new CustomEvent('show-toast', { detail: `Error al leer archivo: ${err.message || 'Desconocido'}` }));
+      window.dispatchEvent(new CustomEvent('show-toast', { detail: 'No he podido leer ese archivo.' }));
     } finally {
       setIsExtractingFile(false);
     }
   };
+
+  /** La propuesta ya está hecha (o descartada). Con el botón, se dice en el propio mensaje; con un «sí» escrito, debajo. */
+  const settle = (messageId: string, summary: string) => setMessages(prev => {
+    const done = prev.map(m => m.id === messageId && m.batch
+      ? { ...m, batch: { ...m.batch, tasks: [], taskUpdates: undefined, workoutLog: undefined, action: undefined, suggestedReplies: undefined } }
+      : m);
+    if (done.at(-1)?.id !== messageId) return [...done, message('assistant', summary)];
+    return done.map(m => m.id === messageId ? { ...m, text: `${m.text}\n\n${summary}` } : m);
+  });
 
   const handleImportBatch = (messageId: string) => {
     const msg = messages.find(m => m.id === messageId);
@@ -285,25 +330,16 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     const skipped = tasksPayload.length - addedCount;
     if (addedCount > 0) { SoundService.playComplete(); HapticService.notification('success'); }
 
-    const listName = targetListToCreate?.name || lists.find(l => l.id === tasksPayload[0]?.categoryId)?.name || 'Inbox';
+    const names = [...new Set((addedCount ? reallyAdded : tasksPayload).map(t => targetListToCreate?.name || lists.find(l => l.id === t.categoryId)?.name || 'Bandeja de entrada'))];
+    const where = joinNatural(names.map(name => `«${name}»`));
     const summary = addedCount === 0
-      ? `⚠️ No se ha añadido nada a «${listName}»: ${skipped} ya existían o no se pudieron guardar.`
-      : `${plural(addedCount, 'recordatorio')} ${addedCount === 1 ? 'añadido' : 'añadidos'} a «${listName}»${skipped > 0 ? ` (${skipped} duplicados no se repitieron)` : ''}`;
-    showUndoToast(summary, () => reallyAdded.forEach((t) => t.id && useAppStore.getState().deleteTask(t.id)));
+      ? `No he añadido nada en ${where}: ${skipped === 1 ? 'ya estaba' : 'ya estaban todos'}.`
+      : `${plural(addedCount, 'recordatorio')} ${addedCount === 1 ? 'añadido' : 'añadidos'} a ${where}${skipped > 0 ? `. ${skipped === 1 ? 'Uno ya estaba' : `${skipped} ya estaban`}` : ''}`;
+    if (addedCount > 0) showUndoToast(summary, () => reallyAdded.forEach((t) => t.id && useAppStore.getState().deleteTask(t.id)));
+    else window.dispatchEvent(new CustomEvent('show-toast', { detail: summary }));
     void result;
 
-    // Mark as imported in message
-    setMessages(prev => prev.map(m => {
-      if (m.id !== messageId || !m.batch) return m;
-      return {
-        ...m,
-        batch: {
-          ...m.batch,
-          tasks: []
-        },
-        text: `${m.text}\n\n${addedCount > 0 ? '✅' : '⚠️'} ${summary}`
-      };
-    }));
+    settle(messageId, `${summary.replace(/\.$/, '')}.`);
 
     // If a new list was created or special list was specified, navigate
     if (targetListToCreate && onSelectView) {
@@ -319,7 +355,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     const rawText = (textToSend || input).trim();
     if ((!rawText && !attachedFile) || loading || isExtractingFile) return;
 
-    if (/abrir ajustes|ajustes de ia|configuraci[oó]n|^\/settings|^\/ajustes/i.test(rawText)) {
+    if (/^(?:abr(?:e|ir)\s+)?(?:los\s+)?ajustes(?:\s+de\s+(?:la\s+)?ia)?$|^\/(?:settings|ajustes)/i.test(rawText)) {
       setInput('');
       setShowSettings(true);
       return;
@@ -329,31 +365,31 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       setConfig(prev => ({ ...prev, provider: 'auto' }));
       AIService.saveConfig({ ...config, provider: 'auto' });
       setInput('');
-      const localBatch = AIService.localSemanticExtract('Organizar mis recordatorios', lists, tasks);
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `msg_user_${Date.now()}`,
-          sender: 'user',
-          text: 'Usar extractor local',
-          timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-        },
-        {
-          id: `msg_ai_${Date.now()}`,
-          sender: 'assistant',
-          text: '✅ Se ha activado el extractor local inteligente. Puedes pedirme organizar, crear o modificar tareas de inmediato.',
-          batch: localBatch,
-          timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
+      setMessages(prev => [...prev, message('user', rawText), message('assistant', 'Hecho. A partir de ahora te entiendo sin salir de este dispositivo.')]);
       return;
     }
 
-    const userDisplayTitle = rawText || `Analizar y estructurar recordatorios de "${attachedFile?.name}"`;
-    const fileName = attachedFile?.name;
+    // «Sí» o «no» a unos cambios, un entreno o una agrupación: se hace o se descarta aquí mismo.
+    const lastAi = [...messages].reverse().find(m => m.sender === 'assistant');
+    const answer = attachedFile ? null : readConfirmation(rawText);
+    const waiting = lastAi?.batch;
+    if (answer && lastAi && waiting && (waiting.taskUpdates?.length || waiting.workoutLog || waiting.action)) {
+      setInput('');
+      setMessages(prev => [...prev, message('user', rawText)]);
+      if (answer === 'no') settle(lastAi.id, 'Vale, lo dejo como está.');
+      else if (waiting.workoutLog) handleApplyWorkout(lastAi.id);
+      else if (waiting.taskUpdates?.length) handleApplyTaskUpdates(lastAi.id);
+      else handleExecuteGroupAction(lastAi.id);
+      return;
+    }
+
+    const userDisplayTitle = rawText || attachedFile?.name || '';
+    const fileName = rawText ? attachedFile?.name : undefined;
 
     // Construct prompt for AI
-    let fullPrompt = rawText;
+    // «Mejor el jueves», con un cambio delante: es ese cambio, con otro día.
+    const rephrased = rephraseChange(rawText, waiting?.taskUpdates);
+    let fullPrompt = rephrased ?? rawText;
     if (attachedFile) {
       if (fullPrompt) {
         fullPrompt = `${fullPrompt}\n\n[Documento adjunto: ${attachedFile.name}]\n${attachedFile.text}`;
@@ -362,22 +398,14 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       }
     }
 
-    const userMsg: ChatMessage = {
-      id: `msg_user_${Date.now()}`,
-      sender: 'user',
-      text: userDisplayTitle,
-      fileName,
-      timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-    };
-
-    setMessages(prev => [...(prev.length > 0 ? prev : [WELCOME_MESSAGE]), userMsg]);
+    setMessages(prev => [...prev, message('user', userDisplayTitle, { fileName })]);
     setInput('');
     setAttachedFile(null);
     setLoading(true);
     HapticService.impact('light');
 
     try {
-      const history = shownMessages.map(m => {
+      const history = messages.map(m => {
         const batchSummary = m.sender === 'assistant' ? summarizeBatchForHistory(m.batch) : '';
         return {
           role: m.sender,
@@ -386,27 +414,23 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       });
       // Lo último que se propuso y sigue sin confirmar (al importar, "batch.tasks" se vacía):
       // así un mensaje corto tipo "¿y si mejor a las 11?" puede corregirlo en vez de perderse.
-      const lastPending = [...shownMessages].reverse().find(m => m.sender === 'assistant' && m.batch && m.batch.tasks.length > 0);
-      const lastProposedTasks = lastPending?.batch?.tasks;
+      const lastPending = [...messages].reverse().find(m => m.sender === 'assistant' && m.batch && m.batch.tasks.length > 0);
+      // Un «sí» solo vale para lo último que se ha preguntado, no para una propuesta de hace tres mensajes.
+      const lastProposedTasks = answer && !isWaiting(lastAi?.batch) ? undefined : lastPending?.batch?.tasks;
 
       const batch = await AIService.processPrompt(fullPrompt, lists, history, tasks, lastProposedTasks, listSections);
 
-      const aiMsg: ChatMessage = {
-        id: `msg_ai_${Date.now()}`,
-        sender: 'assistant',
-        text: batch.reply,
-        batch,
-        timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-      };
+      const aiMsg = message('assistant', batch.reply, { batch });
 
       // «Sí»: se añade lo propuesto, igual que con el botón.
       if (batch.confirmPending && lastPending) {
-        setMessages(prev => [...prev, aiMsg]);
         handleImportBatch(lastPending.id);
         return;
       }
       // «No» o una corrección: la propuesta anterior deja de poder añadirse (la corregida la sustituye).
-      if ((batch.discardPending || batch.supersedesPending) && lastPending) {
+      if (rephrased && lastAi) {
+        setMessages(prev => [...prev.map(m => m.id === lastAi.id && m.batch ? { ...m, batch: { ...m.batch, taskUpdates: undefined, suggestedReplies: undefined } } : m), aiMsg]);
+      } else if ((batch.discardPending || batch.supersedesPending) && lastPending) {
         setMessages(prev => [
           ...prev.map(m => m.id === lastPending.id && m.batch ? { ...m, batch: { ...m.batch, tasks: [], suggestedReplies: undefined } } : m),
           aiMsg,
@@ -416,15 +440,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       }
       SoundService.playPop();
     } catch (err: any) {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `msg_err_${Date.now()}`,
-          sender: 'assistant',
-          text: `Ocurrió un inconveniente: ${err.message || 'No se pudo procesar la solicitud'}.`,
-          timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
+      setMessages(prev => [...prev, message('assistant', `No he podido responder${err.message ? ` (${err.message})` : ''}. Inténtalo otra vez.`)]);
     } finally {
       setLoading(false);
     }
@@ -435,12 +451,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
   // porque la primera vez el asistente se monta después del evento que lo abre.
   const askFromOutside = useEffectEvent((request: AssistantRequest) => {
     if (request.batch) {
-      const time = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      setMessages(prev => [
-        ...(prev.length > 0 ? prev : [WELCOME_MESSAGE]),
-        { id: `msg_user_${Date.now()}`, sender: 'user', text: request.text, timestamp: time },
-        { id: `msg_ai_${Date.now() + 1}`, sender: 'assistant', text: request.batch!.reply, batch: request.batch, timestamp: time },
-      ]);
+      setMessages(prev => [...prev, message('user', request.text), message('assistant', request.batch!.reply, { batch: request.batch })]);
       return;
     }
     if (request.text.trim()) handleSend(request.text);
@@ -560,21 +571,9 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     HapticService.notification('success');
 
     const targetListName = lists.find(l => l.id === finalCatId)?.name || listName || 'tu lista';
-    window.dispatchEvent(new CustomEvent('show-toast', {
-      detail: `Tarea madre "${parentTitle}" creada con ${selectedChildren.length} subtareas en ${targetListName}`
-    }));
+    window.dispatchEvent(new CustomEvent('show-toast', { detail: `«${parentTitle}» ya tiene ${plural(selectedChildren.length, 'subtarea')}` }));
 
-    setMessages(prev => prev.map(m => {
-      if (m.id !== messageId || !m.batch) return m;
-      return {
-        ...m,
-        batch: {
-          ...m.batch,
-          action: undefined
-        },
-        text: `${m.text}\n\nListo. He agrupado los ${selectedChildren.length} elementos dentro de "${parentTitle}" en ${targetListName}.`
-      };
-    }));
+    settle(messageId, `Hecho: ${plural(selectedChildren.length, 'subtarea')} en «${parentTitle}», en ${targetListName}.`);
 
     if (onSelectView) {
       onSelectView(`list_${finalCatId}`);
@@ -627,13 +626,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     SoundService.playComplete();
     HapticService.notification('success');
     const loose = results.filter(r => r.created).length;
-    const summary = `✅ Entreno apuntado: ${plural(results.length, 'ejercicio', 'ejercicios')}${loose ? ` (${loose} en «Qué he hecho»)` : ''}.`;
-    window.dispatchEvent(new CustomEvent('show-toast', { detail: summary.replace('✅ ', '✓ ') }));
-    setMessages(prev => prev.map(m => (m.id !== messageId || !m.batch) ? m : {
-      ...m,
-      batch: { ...m.batch, workoutLog: undefined },
-      text: `${m.text}\n\n${summary}`,
-    }));
+    const summary = `Entreno apuntado: ${plural(results.length, 'ejercicio', 'ejercicios')}${loose ? ` (${loose} en «Qué he hecho»)` : ''}.`;
+    settle(messageId, summary);
   };
 
   const handleApplyTaskUpdates = (messageId: string) => {
@@ -662,6 +656,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
         if (update.price !== undefined) patch.price = update.price;
         if (update.dueDate !== undefined) patch.dueDate = update.dueDate;
         if (update.timeOfDay) patch.timeOfDay = update.timeOfDay;
+        if (update.dueDate !== undefined) { const alerts = alertsAfter(tasks[update.taskId], update); if (alerts) patch.alerts = alerts; }
         if (update.priority) patch.priority = update.priority;
         if (update.listId) patch.categoryId = update.listId;
         if (update.cycle) patch.cycle_id = update.cycle;
@@ -684,30 +679,14 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
 
     SoundService.playComplete();
     HapticService.notification('success');
-    const n = selectedUpdates.length;
+    // Lo más delicado que puede hacer el asistente es borrar: siempre se puede deshacer.
     if (removedIds.length > 0) {
-      // Lo más delicado que puede hacer el asistente es borrar: siempre se puede deshacer.
-      showUndoToast(
-        removedIds.length === 1 ? 'Recordatorio eliminado por el asistente' : `${removedIds.length} recordatorios eliminados por el asistente`,
-        () => removedIds.forEach((id) => useAppStore.getState().restoreTask(id))
-      );
-    } else {
-      window.dispatchEvent(new CustomEvent('show-toast', {
-        detail: n === 1 ? '✓ Cambio aplicado' : `✓ ${n} cambios aplicados`
-      }));
+      showUndoToast(plural(removedIds.length, 'recordatorio eliminado', 'recordatorios eliminados'), () => removedIds.forEach((id) => useAppStore.getState().restoreTask(id)));
     }
-
-    setMessages(prev => prev.map(m => {
-      if (m.id !== messageId || !m.batch) return m;
-      return {
-        ...m,
-        batch: {
-          ...m.batch,
-          taskUpdates: []
-        },
-        text: `${m.text}\n\n✅ ${n === 1 ? 'Cambio aplicado' : `${n} cambios aplicados`}.`
-      };
-    }));
+    const names = joinNatural(selectedUpdates.slice(0, 4).map(u => `«${u.newTitle || u.originalTitle}»`));
+    const [what, whats] = removedIds.length === selectedUpdates.length ? ['Eliminado', 'Eliminados']
+      : selectedUpdates.every(u => u.status === 'completed') ? ['Hecho', 'Hechos'] : ['Cambiado', 'Cambiados'];
+    settle(messageId, selectedUpdates.length > 4 ? `${whats} los ${selectedUpdates.length}.` : `${selectedUpdates.length === 1 ? what : whats}: ${names}.`);
   };
 
   const handleTestConnection = async () => {
@@ -720,7 +699,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
         && `${current.userId ?? 'anonymous'}:${current.sessionGeneration}` === expectedIdentity;
     };
     if (!tempApiKey.trim()) {
-      setTestResult({ ok: false, message: 'Introduce una clave de API primero' });
+      setTestResult({ ok: false, message: 'Escribe primero la clave.' });
       return;
     }
     setTestingConnection(true);
@@ -729,13 +708,13 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
       const res = await AIService.testGeminiConnection(tempApiKey);
       if (!isCurrentAccount()) return;
       if (res.ok) {
-        setTestResult({ ok: true, message: `Conexión exitosa con ${res.model || 'Gemini'}` });
+        setTestResult({ ok: true, message: 'Funciona. Ya puedes guardarla.' });
       } else {
-        setTestResult({ ok: false, message: res.error || 'Error de conexión' });
+        setTestResult({ ok: false, message: res.error || 'No se ha podido conectar.' });
       }
     } catch (e: any) {
       if (!isCurrentAccount()) return;
-      setTestResult({ ok: false, message: e.message || 'Error de red' });
+      setTestResult({ ok: false, message: 'No se ha podido conectar.' });
     } finally {
       if (isCurrentAccount()) setTestingConnection(false);
     }
@@ -749,7 +728,7 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     // Gemini LLM" — mejor avisar aquí, al guardar, que descubrirlo mensaje a mensaje.
     if (tempProvider !== 'auto' && !tempApiKey.trim()) {
       window.dispatchEvent(new CustomEvent('show-toast', {
-        detail: `Falta la clave de API de ${tempProvider === 'gemini' ? 'Gemini' : 'OpenAI'}, o elige "Extractor local" si no tienes una.`
+        detail: `Falta la clave de ${tempProvider === 'gemini' ? 'Gemini' : 'OpenAI'}. Sin clave, elige «Este dispositivo».`
       }));
       return;
     }
@@ -767,1016 +746,155 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
     HapticService.impact('medium');
   };
 
-  if (!isOpen) return null;
+  /** Las respuestas rápidas se envían tal cual, salvo las que tocan los ajustes. */
+  const pickReply = (reply: string) => {
+    if (/^abrir los ajustes$/i.test(reply)) { setShowSettings(true); return; }
+    if (/extractor local/i.test(reply)) {
+      setConfig(prev => ({ ...prev, provider: 'auto' }));
+      AIService.saveConfig({ ...config, provider: 'auto' });
+      window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Ahora te entiende este dispositivo' }));
+      void handleSend('Organizar recordatorios');
+      return;
+    }
+    void handleSend(reply);
+  };
+  const openSettings = () => {
+    setTempProvider(config.provider);
+    setTempApiKey(config.apiKey || '');
+    setTestResult(null);
+    setSettingsSaveError(null);
+    setShowSettings(true);
+  };
+  const brand = tempProvider === 'gemini' ? 'Gemini' : 'OpenAI';
+  const canSend = Boolean(input.trim() || attachedFile) && !loading && !isExtractingFile;
 
-  return createPortal(
+  return (
     <AnimatePresence>
-      <div
-        className="ai-assistant-overlay"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 99999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '16px'
-        }}
-      >
-        {/* Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'var(--scrim)',
-          }}
-        />
-
-        {/* Modal Window */}
-        <motion.div
-          className="ai-assistant-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Asistente IA"
-          initial={{ opacity: 0, scale: 0.95, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 12 }}
-          transition={{ type: 'spring', damping: 28, stiffness: 420 }}
-          onClick={e => e.stopPropagation()}
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (!isDraggingChat) setIsDraggingChat(true);
-          }}
-          onDragLeave={(e) => {
-            e.preventDefault();
-            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-              setIsDraggingChat(false);
-            }
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsDraggingChat(false);
-            const file = e.dataTransfer.files?.[0];
-            if (file) {
-              processAttachedFile(file);
-            }
-          }}
-          style={{ position: 'relative' }} ref={sheetRef}
+      {isOpen && (
+        <FormSheet
+          key="chat" title="Asistente IA" className="chat-sheet" wide readOnly={messages.length > 0}
+          onClose={onClose} cancelLabel="Ajustes" onCancel={openSettings} onConfirm={onClose} confirmLabel="Listo"
+          footer={
+            <form className="chat-composer" onSubmit={(e) => { e.preventDefault(); void handleSend(); }}>
+              {(attachedFile || isExtractingFile) && (
+                <div className="chat-file">
+                  {isExtractingFile ? <Loader2 size={18} className="spin-anim" aria-hidden="true" /> : <FileText size={18} aria-hidden="true" />}
+                  <span>{isExtractingFile ? 'Leyendo el documento…' : attachedFile!.name}</span>
+                  {attachedFile && !isExtractingFile && <button type="button" onClick={() => setAttachedFile(null)} aria-label="Quitar el documento"><X size={16} strokeWidth={2.4} /></button>}
+                </div>
+              )}
+              <div className="ask-bar" data-listening={isListening || undefined}>
+                <button type="button" className="ask-more" onClick={() => fileInputRef.current?.click()} disabled={isExtractingFile} title="Adjuntar un documento" aria-label="Adjuntar un documento"><Paperclip size={19} strokeWidth={2.1} /></button>
+                <textarea
+                  ref={fieldRef} rows={1} value={input} enterKeyHint="send" autoComplete="off" aria-label="Mensaje para el asistente"
+                  placeholder={isListening ? 'Te escucho…' : attachedFile ? 'Qué hago con el documento' : 'Habla o escribe'}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void handleSend(); } }}
+                  onPaste={(e) => { const file = e.clipboardData?.files?.[0]; if (file) { e.preventDefault(); void processAttachedFile(file); } }}
+                />
+                {speechSupported && (isListening || !input.trim()) && (
+                  <button type="button" className={isListening ? 'ask-stop' : 'ask-more'} onClick={toggleVoiceInput} title={isListening ? 'Parar' : 'Dictar'} aria-label={isListening ? 'Parar el dictado' : 'Dictar'}>
+                    {isListening ? <Square size={15} fill="currentColor" /> : <Mic size={20} strokeWidth={2.1} />}
+                  </button>
+                )}
+                {canSend && <button type="submit" className="ask-send" title="Enviar (Intro)" aria-label="Enviar"><ArrowUp size={20} strokeWidth={2.5} /></button>}
+              </div>
+              <input ref={fileInputRef} type="file" hidden accept=".pdf,.csv,.json,.txt,.md" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void processAttachedFile(file); }} />
+            </form>
+          }
         >
-          {/* Visual Drag Overlay */}
-          {isDraggingChat && (
-            <div style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(0, 122, 255, 0.1)',
-              border: '2px dashed var(--accent)',
-              borderRadius: 20,
-              zIndex: 60,
-              pointerEvents: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-              backdropFilter: 'blur(4px)'
-            }}>
-              <div style={{
-                width: 52, height: 52, borderRadius: '50%',
-                background: 'var(--accent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#fff',
-                boxShadow: '0 4px 16px rgba(0, 122, 255, 0.4)'
-              }}>
-                <FileText size={26} />
-              </div>
-              <span style={{ fontSize: '0.96rem', fontWeight: 600, color: 'var(--ink)' }}>
-                Suelta el documento aquí para extraer los recordatorios
-              </span>
-              <span style={{ fontSize: '0.80rem', color: 'var(--ink-3)' }}>
-                Compatible con PDF, CSV, TXT, MD y JSON
-              </span>
-            </div>
-          )}
-
-          {/* iOS sheet grab handle (visible en móvil) */}
-          <div className="mobile-sheet-handle" style={{ display: 'none', justifyContent: 'center', paddingTop: 8, paddingBottom: 4, background: 'var(--surface)' }}>
-            <div style={{ width: 36, height: 4.5, borderRadius: 3, background: 'var(--ink-3)', opacity: 0.35 }} />
-          </div>
-
-          {/* Barra de navegación: ajustes · título · Listo */}
-          <div className="sheet-navbar ai-navbar">
-            <button
-              type="button"
-              className={`ai-navbar-icon${showSettings ? ' is-active' : ''}`}
-              onClick={() => setShowSettings(!showSettings)}
-              title="Ajustes de IA"
-              aria-label="Ajustes de IA"
-              aria-expanded={showSettings}
-            >
-              <Settings size={19} />
-            </button>
-            <div className="ai-navbar-title">
-              <h3 className="sheet-navbar-title">Asistente IA</h3>
-              {/* Con Gemini/OpenAI elegido pero sin clave, responde el extractor local (ver AIService.processPrompt). */}
-              <span className="ai-navbar-engine">
-                {config.provider !== 'auto' && config.apiKey
-                  ? (config.provider === 'gemini' ? 'Google Gemini' : 'OpenAI')
-                  : 'En este dispositivo'}
-              </span>
-            </div>
-            <button type="button" className="sheet-navbar-btn is-primary" onClick={onClose}>Listo</button>
-          </div>
-
-          {/* Settings Overlay Drawer */}
-          <AnimatePresence>
-            {showSettings && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="ai-settings"
-                style={{
-                  padding: '14px 18px 16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 12,
-                  overflow: 'hidden'
-                }}
-              >
-                <div className="ai-settings-label">Quién entiende tus mensajes</div>
-                <div className="segmented" role="radiogroup" aria-label="Motor del asistente">
-                  {(['auto', 'gemini', 'openai'] as const).map(p => (
-                    <button
-                      key={p}
-                      type="button"
-                      role="radio"
-                      aria-checked={tempProvider === p}
-                      className={tempProvider === p ? 'is-selected' : ''}
-                      onClick={() => { setTempProvider(p); setSettingsSaveError(null); }}
-                    >
-                      {p === 'auto' ? 'Este dispositivo' : p === 'gemini' ? 'Gemini' : 'OpenAI'}
-                    </button>
-                  ))}
-                </div>
-                {tempProvider === 'auto' && (
-                  <p className="ai-settings-hint">Sin clave ni conexión: tus mensajes no salen del dispositivo.</p>
-                )}
-
-                {tempProvider !== 'auto' && (
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--ink-2)' }}>
-                        Clave de {tempProvider === 'gemini' ? 'Gemini' : 'OpenAI'}
-                      </label>
-                      {tempProvider === 'gemini' && (
-                        <button
-                          type="button"
-                          onClick={handleTestConnection}
-                          disabled={testingConnection || !tempApiKey.trim()}
-                          style={{
-                            background: 'var(--accent-soft)',
-                            color: 'var(--accent)',
-                            border: '1px solid var(--accent)',
-                            borderRadius: 6,
-                            padding: '2px 8px',
-                            fontSize: '0.74rem',
-                            fontWeight: 600,
-                            cursor: (!tempApiKey.trim() || testingConnection) ? 'not-allowed' : 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            opacity: (!tempApiKey.trim() || testingConnection) ? 0.6 : 1
-                          }}
-                        >
-                          {testingConnection ? (
-                            <>
-                              <Loader2 size={11} className="animate-spin" />
-                              <span>Probando...</span>
-                            </>
-                          ) : (
-                            <span>Probar conexión</span>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="password"
-                      value={tempApiKey}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setTempApiKey(val);
-                        setSettingsSaveError(null);
-                        setTestResult(null);
-                        if (val.startsWith('AIza') && tempProvider !== 'gemini') {
-                          setTempProvider('gemini');
-                        }
-                      }}
-                      placeholder={tempProvider === 'gemini' ? 'AIzaSy...' : 'sk-...'}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        borderRadius: 8,
-                        border: '1px solid var(--hairline)',
-                        background: 'var(--surface)',
-                        color: 'var(--ink)',
-                        fontSize: '0.85rem'
-                      }}
-                    />
-                    <p style={{ margin: '6px 0 0', fontSize: '0.72rem', lineHeight: 1.4, color: 'var(--ink-3)' }}>
-                      La clave se guarda solo en este navegador (sin cifrar) y no se sincroniza. Tus mensajes y los datos que
-                      menciones se envían directamente a {tempProvider === 'gemini' ? 'Google' : 'OpenAI'}.
-                    </p>
-                    {testResult && (
-                      <div style={{
-                        marginTop: 6,
-                        padding: '6px 10px',
-                        borderRadius: 6,
-                        fontSize: '0.78rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        background: testResult.ok ? 'rgba(52, 199, 89, 0.12)' : 'rgba(255, 59, 48, 0.12)',
-                        color: testResult.ok ? '#34c759' : '#ff3b30',
-                        border: `1px solid ${testResult.ok ? 'rgba(52, 199, 89, 0.3)' : 'rgba(255, 59, 48, 0.3)'}`
-                      }}>
-                        {testResult.ok ? <CheckCircle size={13} /> : <AlertCircle size={13} />}
-                        <span>{testResult.message}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {settingsSaveError && (
-                  <div role="alert" style={{ fontSize: '0.78rem', color: 'var(--red)' }}>
-                    {settingsSaveError}
-                  </div>
-                )}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
-                  <button
-                    onClick={() => setShowSettings(false)}
-                    style={{ padding: '6px 14px', borderRadius: 8, background: 'transparent', border: 'none', color: 'var(--ink-2)', cursor: 'pointer', fontSize: '0.85rem' }}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleSaveSettings}
-                    style={{ padding: '6px 16px', borderRadius: 8, background: 'var(--accent)', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
-                  >
-                    Guardar
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Chat Messages Area */}
-          <div style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16
-          }}>
-            {shownMessages.map(msg => (
-              <div
-                key={msg.id}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: msg.sender === 'user' ? 'flex-end' : 'flex-start',
-                  gap: 6
-                }}
-              >
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 8,
-                  maxWidth: '86%',
-                  flexDirection: msg.sender === 'user' ? 'row-reverse' : 'row'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-                    <div style={{
-                      padding: '9px 14px',
-                      borderRadius: 18,
-                      background: msg.sender === 'user' ? 'var(--accent)' : 'color-mix(in srgb, var(--ink) 8%, transparent)',
-                      color: msg.sender === 'user' ? '#ffffff' : 'var(--ink)',
-                      fontSize: '0.94rem',
-                      lineHeight: '1.42',
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word'
-                    }}>
-                      {msg.fileName && (
-                        <div style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          background: 'rgba(255, 255, 255, 0.22)',
-                          marginBottom: 6,
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          color: '#ffffff'
-                        }}>
-                          <FileText size={12} />
-                          <span>{msg.fileName}</span>
-                        </div>
-                      )}
-                      <div>{renderInlineMarkdown(msg.text)}</div>
-                    </div>
-
-                    {msg.sender === 'assistant' && (
-                      <button
-                        type="button"
-                        data-testid="ai-tts-btn"
-                        onClick={() => toggleSpeak(msg.id, msg.text)}
-                        style={{
-                          background: speakingMsgId === msg.id ? 'var(--accent)' : 'transparent',
-                          border: 'none',
-                          color: speakingMsgId === msg.id ? 'white' : 'var(--ink-3)',
-                          borderRadius: '50%',
-                          width: 28,
-                          height: 28,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                          marginBottom: 4,
-                          transition: 'transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease'
-                        }}
-                        title={speakingMsgId === msg.id ? 'Detener voz' : 'Escuchar respuesta en voz alta'}
-                      >
-                        {speakingMsgId === msg.id ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Clarification Questions Box */}
-                {msg.batch?.clarificationQuestions && msg.batch.clarificationQuestions.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      maxWidth: '88%',
-                      marginLeft: 0,
-                      background: 'rgba(0, 122, 255, 0.07)',
-                      border: '1px solid rgba(0, 122, 255, 0.22)',
-                      borderRadius: 14,
-                      padding: '10px 14px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 6
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent)', fontSize: '0.80rem', fontWeight: 700 }}>
-                      <HelpCircle size={15} />
-                      <span>Para asegurarme y hacerlo exacto:</span>
-                    </div>
-                    {msg.batch.clarificationQuestions.map((q, qIdx) => (
-                      <div key={qIdx} style={{ fontSize: '0.86rem', color: 'var(--ink)', paddingLeft: 4 }}>
-                        • {q}
-                      </div>
-                    ))}
-                  </motion.div>
-                )}
-
-                {/* Respuestas rápidas: solo en el último mensaje (las antiguas ya no tienen sentido). */}
-                {msg.id === lastAssistantId && msg.batch?.suggestedReplies && msg.batch.suggestedReplies.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 7,
-                      maxWidth: '88%',
-                      marginLeft: 0,
-                      marginTop: 2
-                    }}
-                  >
-                    {msg.batch.suggestedReplies.map((replyText, rIdx) => (
-                      <button
-                        key={rIdx}
-                        type="button"
-                        onClick={() => {
-                          if (/abrir ajustes|ajustes de ia|configuraci[oó]n/i.test(replyText)) {
-                            setShowSettings(true);
-                            return;
-                          }
-                          if (/usar extractor local|extractor local/i.test(replyText)) {
-                            setConfig(prev => ({ ...prev, provider: 'auto' }));
-                            AIService.saveConfig({ ...config, provider: 'auto' });
-                            window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Modo extractor local activado' }));
-                            handleSend('Organizar recordatorios');
-                            return;
-                          }
-                          handleSend(replyText);
-                        }}
-                        className="ai-quick-reply"
-                      >
-                        {replyText}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-
-                {msg.batch?.workoutLog && msg.batch.workoutLog.entries.length > 0 && (
-                  <WorkoutLogCard
-                    log={msg.batch.workoutLog}
-                    tasks={tasks}
-                    lists={lists}
-                    onToggle={(i) => handleToggleWorkoutEntry(msg.id, i)}
-                    onApply={() => handleApplyWorkout(msg.id)}
-                  />
-                )}
-
-                {/* Proposed Task Updates Card (Modify / Complete / Delete / Reschedule) */}
-                {msg.batch?.taskUpdates && msg.batch.taskUpdates.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      width: '100%',
-                      maxWidth: '88%',
-                      marginLeft: 0,
-                      background: 'var(--surface)',
-                      border: '0.5px solid var(--hairline)',
-                      borderRadius: 14,
-                      padding: '10px 14px 14px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Edit3 size={14} color="var(--accent)" />
-                        </div>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink)' }}>
-                          {msg.batch.taskUpdates.filter(u => u.selected).length} de {msg.batch.taskUpdates.length} modificaciones propuestas
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => handleToggleAllTaskUpdates(msg.id)}
-                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
-                      >
-                        {msg.batch.taskUpdates.every(u => u.selected) ? 'Ninguno' : 'Todos'}
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 280, overflowY: 'auto' }}>
-                      {msg.batch.taskUpdates.map(u => (
-                        <div
-                          key={u.taskId}
-                          className="ai-card-row"
-                          onClick={() => handleToggleTaskUpdateSelected(msg.id, u.taskId)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: 10,
-                            padding: '9px 2px',
-                            cursor: 'pointer'
-                          }} role="checkbox" aria-checked={Boolean(u.selected)} tabIndex={0} onKeyDown={event => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); event.currentTarget.click(); } }}
-                        >
-                          <div style={{
-                            width: 20, height: 20, borderRadius: '50%',
-                            border: u.selected ? '1.5px solid var(--accent)' : '1.5px solid var(--ink-3)',
-                            background: u.selected ? 'var(--accent)' : 'transparent',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            flexShrink: 0,
-                            marginTop: 2
-                          }}>
-                            {u.selected && <Check size={12} color="white" />}
-                          </div>
-
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink)' }}>
-                                {u.originalTitle}
-                              </span>
-                              {u.deleted && (
-                                <span style={{ fontSize: '0.70rem', color: '#ff3b30', background: 'rgba(255, 59, 48, 0.12)', padding: '1px 6px', borderRadius: 4, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                                  <Trash2 size={10} /> Eliminar
-                                </span>
-                              )}
-                              {u.status === 'completed' && (
-                                <span style={{ fontSize: '0.70rem', color: '#34c759', background: 'rgba(52, 199, 89, 0.12)', padding: '1px 6px', borderRadius: 4, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                                  <CheckCircle2 size={10} /> Completar
-                                </span>
-                              )}
-                              {u.price !== undefined && (
-                                <span className="apple-price-pill" style={{ padding: '0 5px', fontSize: '0.70rem' }}>
-                                  {formatEuro(Number(u.price))}
-                                </span>
-                              )}
-                              {u.weightKg !== undefined && (
-                                <span style={{ fontSize: '0.70rem', color: 'var(--accent)', background: 'rgba(10, 132, 255, 0.12)', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
-                                  🏋️ {u.weightKg} kg {u.reps ? `× ${u.reps} reps` : ''}
-                                </span>
-                              )}
-                              {u.newTitle && (
-                                <span style={{ fontSize: '0.70rem', color: 'var(--accent)', background: 'var(--accent-soft)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
-                                  → {u.newTitle}
-                                </span>
-                              )}
-                              {u.listName && (
-                                <span style={{ fontSize: '0.70rem', color: 'var(--ink-2)', background: 'var(--surface)', padding: '1px 6px', borderRadius: 4 }}>
-                                  Mover a: {u.listName}
-                                </span>
-                              )}
-                            </div>
-                            {u.reason && (
-                              <div style={{ fontSize: '0.76rem', color: 'var(--ink-2)', marginTop: 2 }}>
-                                {u.reason}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <button
-                      onClick={() => handleApplyTaskUpdates(msg.id)}
-                      disabled={msg.batch.taskUpdates.filter(u => u.selected).length === 0}
-                      style={{
-                        width: '100%',
-                        padding: '10px 16px',
-                        borderRadius: 12,
-                        background: 'var(--accent)',
-                        border: 'none',
-                        color: 'white',
-                        fontWeight: 650,
-                        fontSize: '0.9rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        cursor: msg.batch.taskUpdates.filter(u => u.selected).length === 0 ? 'not-allowed' : 'pointer',
-                        opacity: msg.batch.taskUpdates.filter(u => u.selected).length === 0 ? 0.5 : 1
-                      }}
-                    >
-                      <CheckCircle2 size={17} />
-                      <span>Aplicar modificaciones ({msg.batch.taskUpdates.filter(u => u.selected).length})</span>
-                    </button>
-                  </motion.div>
-                )}
-
-                {/* Proposed Tasks Card Grid if batch exists */}
-                {msg.batch && msg.batch.tasks && msg.batch.tasks.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      width: '100%',
-                      maxWidth: '88%',
-                      marginLeft: 0,
-                      background: 'var(--surface)',
-                      border: '0.5px solid var(--hairline)',
-                      borderRadius: 14,
-                      padding: '10px 14px 14px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8
-                    }}
-                  >
-                    {/* Con varios, cuáles se añaden; con uno solo no hay nada que elegir. */}
-                    {(msg.batch.tasks.length > 1 || msg.batch.suggestedList) && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink)' }}>
-                          {msg.batch.tasks.filter(t => t.selected).length} de {msg.batch.tasks.length} elegidos
-                        </span>
-                        {msg.batch.suggestedList && (
-                          <span style={{ fontSize: '0.75rem', background: 'var(--accent-soft)', color: 'var(--accent)', padding: '2px 8px', borderRadius: 999, fontWeight: 600 }}>
-                            Nueva lista: {msg.batch.suggestedList.name}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        onClick={() => handleToggleAllTasks(msg.id)}
-                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
-                      >
-                        {msg.batch.tasks.every(t => t.selected) ? 'Ninguno' : 'Todos'}
-                      </button>
-                    </div>}
-
-                    {/* Task Rows */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
-                      {msg.batch.tasks.map(t => {
-                        const several = msg.batch!.tasks.length > 1;
-                        const meta = [
-                          t.listName || 'Bandeja de entrada',
-                          t.sectionName,
-                          describeRepeat(t.cycle, t.targetCount) ? describeRepeat(t.cycle, t.targetCount).replace(/^./, c => c.toUpperCase()) : undefined,
-                          t.dueDate ? [new Date(t.dueDate).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }), dueTime(t)].filter(Boolean).join(', ') : undefined,
-                          t.timeOfDay ? (t.timeOfDay === 'morning' ? 'Por la mañana' : t.timeOfDay === 'afternoon' ? 'Por la tarde' : 'Por la noche') : undefined,
-                          t.price !== undefined ? formatEuro(Number(t.price)) : undefined,
-                          t.priority === 'high' ? 'Urgente' : t.priority === 'medium' ? 'Prioridad media' : undefined,
-                          t.people && t.people.length > 0 ? `Con ${t.people.join(' y ')}` : undefined,
-                          t.locationName ? `En ${t.locationName}` : undefined,
-                        ].filter(Boolean) as string[];
-                        return (
-                        <div
-                          key={t.id}
-                          className="ai-card-row"
-                          onClick={several ? () => handleToggleTaskSelected(msg.id, t.id) : undefined}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: 10,
-                            padding: '6px 2px',
-                            cursor: several ? 'pointer' : 'default'
-                          }}
-                          {...(several ? { role: 'checkbox', 'aria-checked': Boolean(t.selected), tabIndex: 0, onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); event.currentTarget.click(); } } } : {})}
-                        >
-                          {several && (
-                            <div style={{
-                              width: 20, height: 20, borderRadius: '50%',
-                              border: t.selected ? '1.5px solid var(--accent)' : '1.5px solid var(--ink-3)',
-                              background: t.selected ? 'var(--accent)' : 'transparent',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              flexShrink: 0, marginTop: 1
-                            }}>
-                              {t.selected && <Check size={12} color="white" />}
-                            </div>
-                          )}
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '0.98rem', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>
-                              {t.title}
-                            </div>
-                            {meta.length > 0 && (
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', marginTop: 3, fontSize: '0.82rem', color: 'var(--ink-2)' }}>
-                                {meta.map(item => <span key={item}>{item}</span>)}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Action button */}
-                    <button
-                      data-testid="ai-import-all-btn"
-                      onClick={() => handleImportBatch(msg.id)}
-                      disabled={msg.batch.tasks.filter(t => t.selected).length === 0}
-                      style={{
-                        width: '100%',
-                        padding: '10px 16px',
-                        borderRadius: 12,
-                        background: 'var(--accent)',
-                        border: 'none',
-                        color: 'white',
-                        fontWeight: 650,
-                        fontSize: '0.9rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        cursor: 'pointer',
-                        opacity: msg.batch.tasks.filter(t => t.selected).length === 0 ? 0.5 : 1
-                      }}
-                    >
-                      <CheckCircle2 size={17} />
-                      {msg.batch.tasks[0]?.listId === 'que_he_hecho' || msg.batch.tasks[0]?.listName?.toLowerCase().includes('qué he hecho')
-                        ? `Sí, apuntar e importar todo a Qué he hecho (${msg.batch.tasks.filter(t => t.selected).length})`
-                        : (() => { const n = msg.batch.tasks.filter(t => t.selected).length; return msg.batch.tasks.length === 1 ? 'Añadir' : `Añadir ${n}`; })()}
-                    </button>
-                  </motion.div>
-                )}
-
-                {/* Interactive Grouping Action Card */}
-                {msg.batch?.action?.type === 'group_tasks' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{
-                      width: '100%',
-                      maxWidth: '90%',
-                      marginLeft: 0,
-                      background: 'var(--surface)',
-                      border: '1px solid var(--hairline)',
-                      borderRadius: 16,
-                      padding: '16px',
-                      boxShadow: '0 4px 18px rgba(0,0,0,0.06)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 12
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Sparkles size={16} color="var(--accent)" />
-                        </div>
-                        <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--ink)' }}>
-                          Unificar en tarea madre
-                        </span>
-                      </div>
-                      {msg.batch.action.listName && (
-                        <span style={{ fontSize: '0.76rem', background: 'var(--hover)', color: 'var(--ink-2)', padding: '3px 9px', borderRadius: 999, fontWeight: 600 }}>
-                          Lista: {msg.batch.action.listName}
-                        </span>
-                      )}
-                    </div>
-
-                    <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--ink-3)', display: 'block', marginBottom: 5, fontWeight: 600 }}>
-                        Título de la tarea madre:
-                      </label>
-                      <input
-                        type="text"
-                        value={msg.batch.action.parentTitle}
-                        onChange={(e) => handleUpdateActionParentTitle(msg.id, e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '9px 12px',
-                          borderRadius: 10,
-                          border: '1px solid var(--hairline)',
-                          background: 'var(--surface)',
-                          color: 'var(--ink)',
-                          fontSize: '0.92rem',
-                          fontWeight: 600,
-                          boxSizing: 'border-box',
-                          outline: 'none'
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--ink-3)', fontWeight: 600 }}>
-                        Subtareas seleccionadas ({msg.batch.action.children.filter(c => c.selected).length} de {msg.batch.action.children.length}):
-                      </span>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
-                        {msg.batch.action.children.map(child => (
-                          <div
-                            key={child.id}
-                            onClick={() => handleToggleActionChild(msg.id, child.id)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 10,
-                              padding: '8px 10px',
-                              borderRadius: 8,
-                              background: child.selected ? 'var(--hover)' : 'transparent',
-                              border: '1px solid var(--hairline)',
-                              cursor: 'pointer',
-                              opacity: child.selected ? 1 : 0.6,
-                              transition: 'transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease'
-                            }} role="checkbox" aria-checked={Boolean(child.selected)} tabIndex={0} onKeyDown={event => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); event.currentTarget.click(); } }}
-                          >
-                            <div style={{
-                              width: 18, height: 18, borderRadius: 5,
-                              border: `1.5px solid ${child.selected ? 'var(--accent)' : 'var(--ink-3)'}`,
-                              background: child.selected ? 'var(--accent)' : 'transparent',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center'
-                            }}>
-                              {child.selected && <Check size={12} color="#fff" strokeWidth={3} />}
-                            </div>
-                            <span style={{ flex: 1, fontSize: '0.88rem', color: 'var(--ink)', fontWeight: child.selected ? 600 : 400 }}>
-                              {child.title}
-                            </span>
-                            {child.isExisting ? (
-                              <span style={{ fontSize: '0.70rem', color: 'var(--accent)', background: 'var(--accent-soft)', padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>
-                                Existente
-                              </span>
-                            ) : (
-                              <span style={{ fontSize: '0.70rem', color: 'var(--ink-3)', background: 'var(--surface)', padding: '2px 6px', borderRadius: 4 }}>
-                                Nuevo
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleExecuteGroupAction(msg.id)}
-                      disabled={msg.batch.action.children.filter(c => c.selected).length === 0}
-                      style={{
-                        width: '100%',
-                        padding: '11px 16px',
-                        borderRadius: 12,
-                        background: 'var(--accent)',
-                        color: '#ffffff',
-                        border: 'none',
-                        fontWeight: 600,
-                        fontSize: '0.92rem',
-                        cursor: msg.batch.action.children.filter(c => c.selected).length === 0 ? 'not-allowed' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        opacity: msg.batch.action.children.filter(c => c.selected).length === 0 ? 0.5 : 1,
-                        transition: 'opacity 0.2s'
-                      }}
-                    >
-                      <Sparkles size={16} />
-                      <span>Confirmar y unificar ({msg.batch.action.children.filter(c => c.selected).length} subtareas)</span>
-                    </button>
-                  </motion.div>
-                )}
-              </div>
-            ))}
-
-            {loading && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-2)', fontSize: '0.85rem' }}>
-                <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Sparkles size={13} className="animate-spin" />
-                </div>
-                <span>Organizando recordatorios…</span>
+          <div
+            className="chat"
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragging(false); }}
+            onDrop={(e) => { e.preventDefault(); setIsDragging(false); const file = e.dataTransfer.files?.[0]; if (file) void processAttachedFile(file); }}
+          >
+            {messages.length === 0 && (
+              <div className="chat-hello">
+                <h4>¿Qué apuntamos?</h4>
+                <p>Dilo como te salga: varias cosas a la vez, con fecha, con precio o a medias. Si algo no queda claro, te pregunto.</p>
+                <FormGroup>
+                  {STARTERS.map(({ label, icon, color }) => <LinkRow key={label} title={label} icon={icon} iconColor={color} onClick={() => void handleSend(label)} />)}
+                </FormGroup>
               </div>
             )}
 
-            <div ref={chatBottomRef} />
-          </div>
-
-          {/* Sugerencias: una fila que se desliza, con el borde desvanecido para indicar que hay más */}
-          {messages.length <= 2 && (
-            <div className="ai-chips">
-              {[
-                { label: 'Importar PDF o documento', Icon: FileText, action: 'file' },
-                { label: 'Tareas que puede resolver la IA', Icon: Sparkles, action: 'send' },
-                { label: 'Planificar mi semana', Icon: CalendarRange, action: 'send' },
-                { label: 'Hacer la maleta de viaje', Icon: Luggage, action: 'send' },
-                { label: 'Compra semanal con precios', Icon: ShoppingCart, action: 'send' },
-                { label: 'Tareas de limpieza profunda', Icon: SprayCan, action: 'send' }
-              ].map(chip => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  className="ai-chip"
-                  onClick={() => {
-                    if (chip.action === 'file') fileInputRef.current?.click();
-                    else handleSend(chip.label);
-                  }}
-                >
-                  <chip.Icon size={13} strokeWidth={2.2} />
-                  {chip.label}
-                </button>
+            <div className="chat-thread" ref={threadRef} aria-live="polite">
+              {messages.map((msg) => msg.sender === 'user' ? (
+                <div key={msg.id} className="chat-me">
+                  {msg.fileName && <span className="chat-me-file"><FileText size={14} aria-hidden="true" />{msg.fileName}</span>}
+                  {msg.text}
+                </div>
+              ) : (
+                <div key={msg.id} className="chat-ai">
+                  <div className="chat-ai-text">
+                    <Answer text={msg.text} />
+                    {!!msg.batch?.clarificationQuestions?.length && <ul>{msg.batch.clarificationQuestions.map((question) => <li key={question}>{question}</li>)}</ul>}
+                  </div>
+                  {!!msg.batch?.workoutLog?.entries.length && (
+                    <WorkoutProposal log={msg.batch.workoutLog} tasks={tasks} lists={lists} onToggle={(i) => handleToggleWorkoutEntry(msg.id, i)} onApply={() => handleApplyWorkout(msg.id)} />
+                  )}
+                  {!!msg.batch?.taskUpdates?.length && (
+                    <ChangesProposal updates={msg.batch.taskUpdates} onToggle={(id) => handleToggleTaskUpdateSelected(msg.id, id)} onToggleAll={() => handleToggleAllTaskUpdates(msg.id)} onApply={() => handleApplyTaskUpdates(msg.id)} />
+                  )}
+                  {!!msg.batch?.tasks?.length && (
+                    <NewTasksProposal tasks={msg.batch.tasks} newList={msg.batch.suggestedList?.name} onToggle={(id) => handleToggleTaskSelected(msg.id, id)} onToggleAll={() => handleToggleAllTasks(msg.id)} onAdd={() => handleImportBatch(msg.id)} />
+                  )}
+                  {msg.batch?.action?.type === 'group_tasks' && (
+                    <GroupingProposal action={msg.batch.action} onRename={(title) => handleUpdateActionParentTitle(msg.id, title)} onToggle={(id) => handleToggleActionChild(msg.id, id)} onConfirm={() => handleExecuteGroupAction(msg.id)} />
+                  )}
+                  {msg.id === lastAssistantId && (
+                    <div className="chat-replies">
+                      {msg.batch?.suggestedReplies?.filter((reply) => !isWaiting(msg.batch) || !/^(?:s[ií]|no|añadir)(?![a-záéíóúñ])/i.test(reply)).map((reply) => <button key={reply} type="button" className="form-chip" onClick={() => pickReply(reply)}>{reply}</button>)}
+                      <button
+                        type="button" className="chat-speak" data-testid="ai-tts-btn" onClick={() => toggleSpeak(msg.id, msg.text)}
+                        title={speakingMsgId === msg.id ? 'Parar la voz' : 'Escuchar'} aria-label={speakingMsgId === msg.id ? 'Parar la voz' : 'Escuchar la respuesta'}
+                      >
+                        {speakingMsgId === msg.id ? <Square size={13} fill="currentColor" /> : <Volume2 size={18} strokeWidth={2.1} />}
+                      </button>
+                    </div>
+                  )}
+                </div>
               ))}
+              {loading && <div className="chat-thinking" role="status" aria-label="Pensando"><i /><i /><i /></div>}
             </div>
-          )}
 
-          {/* Attached File Preview Bar */}
-          {isExtractingFile && (
-            <div style={{
-              padding: '8px 18px',
-              background: 'var(--surface)',
-              borderTop: '1px solid var(--hairline)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: '0.82rem',
-              color: 'var(--ink-2)'
-            }}>
-              <Loader2 size={15} className="animate-spin" color="var(--accent)" />
-              <span>Extrayendo y procesando documento...</span>
-            </div>
-          )}
-
-          {attachedFile && !isExtractingFile && (
-            <div style={{
-              padding: '8px 18px',
-              background: 'var(--surface)',
-              borderTop: '1px solid var(--hairline)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <div style={{
-                  width: 26, height: 26, borderRadius: 6,
-                  background: 'rgba(0, 122, 255, 0.12)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                  <FileText size={15} color="var(--accent)" />
-                </div>
-                <span style={{
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  color: 'var(--ink)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                }}>
-                  {attachedFile.name}
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--ink-3)', flexShrink: 0 }}>
-                  ({Math.round(attachedFile.size / 1024) || 1} KB)
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAttachedFile(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--ink-3)',
-                  cursor: 'pointer',
-                  padding: 4,
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-                title="Eliminar adjunto"
-              >
-                <X size={15} />
-              </button>
-            </div>
-          )}
-
-          {/* Redactor: adjuntar · campo (con dictado dentro) · enviar, como en Mensajes */}
-          <div className="ai-composer">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.csv,.json,.txt,.md"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  processAttachedFile(file);
-                  e.target.value = '';
-                }
-              }}
-            />
-
-            <button
-              type="button"
-              className={`ai-composer-attach${attachedFile ? ' is-active' : ''}`}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isExtractingFile}
-              title="Adjuntar PDF, CSV o documento"
-              aria-label="Adjuntar documento"
-            >
-              <Paperclip size={17} />
-            </button>
-
-            <div className={`ai-composer-field${isListening ? ' is-listening' : ''}`}>
-              <input
-                type="text"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                  }
-                }}
-                onPaste={e => {
-                  const file = e.clipboardData?.files?.[0];
-                  if (file) {
-                    e.preventDefault();
-                    processAttachedFile(file);
-                  }
-                }}
-                aria-label="Mensaje para el asistente"
-                placeholder={
-                  isListening
-                    ? 'Escuchando… di lo que quieras apuntar'
-                    : attachedFile
-                      ? 'Añade una instrucción o envía el documento'
-                      : 'Habla o escribe tus recordatorios…'
-                }
-              />
-              {speechSupported && (isListening || !input.trim()) && (
-                <button
-                  type="button"
-                  className="ai-composer-mic"
-                  onClick={toggleVoiceInput}
-                  title={isListening ? 'Detener dictado' : 'Dictar'}
-                  aria-label={isListening ? 'Detener dictado' : 'Dictar'}
-                >
-                  {isListening ? <MicOff size={17} /> : <Mic size={17} />}
-                </button>
-              )}
-              {(input.trim() || attachedFile) && (
-                <button
-                  type="button"
-                  className="ai-composer-send"
-                  onClick={() => handleSend()}
-                  disabled={loading || isExtractingFile}
-                  title="Enviar"
-                  aria-label="Enviar"
-                >
-                  <ArrowUp size={16} strokeWidth={2.6} />
-                </button>
-              )}
-            </div>
+            {isDragging && <div className="chat-drop"><FileText size={26} strokeWidth={1.8} aria-hidden="true" />Suelta aquí el documento</div>}
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>,
-    document.body
+        </FormSheet>
+      )}
+
+      {isOpen && showSettings && (
+        <FormSheet key="settings" title="Ajustes" onClose={() => setShowSettings(false)} onConfirm={handleSaveSettings} confirmLabel="Guardar">
+          <FormGroup title="Quién entiende tus mensajes" note={settingsSaveError && <span role="alert" className="chat-error">{settingsSaveError}</span>}>
+            {ENGINES.map((engine) => (
+              <button
+                key={engine.value} type="button" role="radio" aria-checked={tempProvider === engine.value} className="form-row"
+                onClick={() => { setTempProvider(engine.value); setSettingsSaveError(null); setTestResult(null); }}
+              >
+                <RowLabel title={engine.title} sub={engine.sub} />
+                {tempProvider === engine.value && <Check size={19} strokeWidth={2.6} className="chat-engine-on" aria-hidden="true" />}
+              </button>
+            ))}
+          </FormGroup>
+          {tempProvider !== 'auto' && (
+            <FormGroup note={testResult ? <span role="status" className={testResult.ok ? undefined : 'chat-error'}>{testResult.message}</span> : `Se guarda solo en este navegador, sin cifrar, y no se sincroniza. Tus mensajes y lo que menciones van directamente a ${tempProvider === 'gemini' ? 'Google' : 'OpenAI'}.`}>
+              <TextRow
+                title={`Clave de ${brand}`} type="password" value={tempApiKey} placeholder={tempProvider === 'gemini' ? 'AIza…' : 'sk-…'}
+                onChange={(value) => {
+                  setTempApiKey(value);
+                  setSettingsSaveError(null);
+                  setTestResult(null);
+                  if (value.startsWith('AIza') && tempProvider !== 'gemini') setTempProvider('gemini');
+                }}
+              />
+              {tempProvider === 'gemini' && (
+                <button type="button" className="form-row is-action" onClick={() => void handleTestConnection()} disabled={testingConnection || !tempApiKey.trim()}>{testingConnection ? 'Probando…' : 'Probar la clave'}</button>
+              )}
+            </FormGroup>
+          )}
+        </FormSheet>
+      )}
+    </AnimatePresence>
   );
 }

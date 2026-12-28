@@ -71,7 +71,7 @@ describe('AIService - Conversación y contexto de Biblioteca de Vida y Tareas Co
 
   it('responde a consultas sobre tareas completadas y logros', () => {
     const res = AIService.localSemanticExtract('¿Qué tareas he completado hoy?', lists, tasks, undefined, listSections);
-    expect(res.reply).toContain('Has completado 2 recordatorios');
+    expect(res.reply).toContain('Has completado **2**');
     expect(res.reply).toContain('Pagar factura de luz');
     expect(res.reply).toContain('Breaking Bad');
     expect(res.tasks).toHaveLength(0);
@@ -79,8 +79,7 @@ describe('AIService - Conversación y contexto de Biblioteca de Vida y Tareas Co
 
   it('responde y explica qué es la biblioteca de vida', () => {
     const res = AIService.localSemanticExtract('¿Para qué sirve la biblioteca de vida?', lists, tasks, undefined, listSections);
-    expect(res.reply).toContain('Tu Biblioteca de vida');
-    expect(res.reply).toContain('películas y series');
+    expect(res.reply).toContain('películas, series, libros');
   });
 
   it('lista películas de la biblioteca de vida con estado', () => {

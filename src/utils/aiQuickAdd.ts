@@ -24,7 +24,8 @@ export function canAutoApply(batch: ProposedBatch | null | undefined): boolean {
   return selected.length > 0
     && !(batch.clarificationQuestions && batch.clarificationQuestions.length > 0)
     && !(batch.taskUpdates && batch.taskUpdates.length > 0)
-    && !batch.action;
+    && !batch.action
+    && !batch.review;
 }
 
 const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

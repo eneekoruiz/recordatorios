@@ -74,6 +74,8 @@ describe('workout log from natural language', () => {
   it('describes sets for the confirmation card', () => {
     expect(describeSets([{ weightKg: 40 }, { weightKg: 45 }, { weightKg: 50 }])).toBe('3 series: 40 · 45 · 50 kg');
     expect(describeSets([{ weightKg: 40, reps: 12 }])).toBe('1 serie: 40 kg × 12 reps');
+    expect(describeSets([{ weightKg: 52.5, reps: 10 }, { weightKg: 52.5, reps: 10 }])).toBe('2 × 10 con 52,5 kg');
+    expect(describeSets([{ reps: 15 }, { reps: 15 }, { reps: 15 }])).toBe('3 × 15');
   });
 });
 

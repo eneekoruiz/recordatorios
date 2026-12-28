@@ -171,7 +171,7 @@ export function understand(text: string): ChatIntent | null {
       || core.match(/^(?:ya\s+)?(?:he\s+)?(?:terminado|acabado|completado|hecho)\s+(?:lo\s+de\s+|con\s+)?(.+)$/)
       || core.match(/^(?:listo|lista|hecho|hecha|terminado|terminada|ya esta|tachalo|tacha|marca)\s+(?:lo\s+de\s+|el\s+|la\s+|los\s+|las\s+)?(.+)$/)
       || core.match(/^(?:lo\s+de\s+)?(.+?)\s+(?:ya\s+)?(?:esta|estan)\s+(?:hech[oa]s?|list[oa]s?|terminad[oa]s?)$/)
-      || core.match(/^(.+?)\s+(?:hecho|hecha|listo|lista|ok|terminado|terminada|check|tachado)$/)
+      || core.match(/^(?!.*\b(?:otra|la|una|de|mi|esta|nueva|que|cada) lista$)(.+?)\s+(?:hecho|hecha|listo|lista|ok|terminado|terminada|check|tachado)$/)
       || core.match(/^ya\s+((?:\w+(?:e|i|o|amos|imos))\s+.+)$/); // «ya compré el pan», «ya llamé al dentista»
     if (done && done[1]) done[1] = done[1].replace(/^lo\s+del?\s+/, '');
     if (done && done[1] && done[1].split(' ').length <= 10 && !/^(no|me|te|se|lo|la|le|nos|os)\b/.test(done[1]) && !/\b(que|si|cuando|porque)\b.*\b(apunta|recuerdame)\b/.test(done[1])) {
@@ -223,7 +223,7 @@ export function matchTasks(what: string, tasks: TaskItem[], now = new Date()): T
       const hit = (w: string) => q.some(x => x === w || (x.length >= 4 && w.length >= 4 && (x.startsWith(w) || w.startsWith(x))));
       const hits = tt.filter(hit).length;
       // Con solo el verbo no basta: «he comprado bombillas» no es «Comprar pan».
-      if (tt.length > 1 && !tt.slice(1).some(hit)) return { t, score: 0 };
+      if (tt.length > 1 && /^\S+(?:[aei]r|[aei]r(?:me|te|se|lo|la))\s/i.test(t.title.trim()) && !tt.slice(1).some(hit)) return { t, score: 0 };
       return { t, score: hits / tt.length + hits * 0.15 };
     })
     .filter(x => x.score >= 0.5)
@@ -283,7 +283,7 @@ export function answerQuery(
   }
   if (scope === 'overdue') {
     const items = datedBetween(tasks, lists, sections, new Date(0), today, now);
-    if (!items.length) return { reply: 'No se te ha pasado nada: lo que tenía fecha está al día. 👌', suggestedReplies: ['¿Qué tengo hoy?'] };
+    if (!items.length) return { reply: 'No se te ha pasado nada: lo que tenía fecha está al día.', suggestedReplies: ['¿Qué tengo hoy?'] };
     const days = (t: TaskItem) => Math.max(1, Math.round((today.getTime() - dayStart(new Date(t.dueDate!)).getTime()) / 86400000));
     const lines = items.slice(0, 6).map(t => `- **${t.title}** · ${listNameOf(t, lists)} · hace ${days(t)} ${days(t) === 1 ? 'día' : 'días'}`);
     return {
@@ -293,7 +293,7 @@ export function answerQuery(
   }
   if (scope === 'count') {
     const items = collectToday(tasks, lists, sections, cycles, now);
-    if (!items.length) return { reply: 'Hoy no te queda nada. 🎉', suggestedReplies: ['¿Qué tengo mañana?'] };
+    if (!items.length) return { reply: 'Hoy no te queda nada.', suggestedReplies: ['¿Qué tengo mañana?'] };
     const min = items.reduce((m, i) => m + i.minutes, 0);
     const groups = groupByList(items);
     return {
@@ -353,17 +353,17 @@ export function chatReply(intent: ChatIntent, ctx: {
     case 'gibberish':
       return { reply: pick(['Eso no lo he entendido. ¿Me lo escribes otra vez?', 'Creo que se ha colado algo raro. ¿Qué querías decirme?', 'No consigo leer eso. Prueba a decírmelo con otras palabras.'], h), suggestedReplies: ['¿Qué tengo hoy?', '¿Qué puedes hacer?'] };
     case 'laugh':
-      return { reply: pick(['😄', 'Jaja. ¿Te ayudo con algo más?', '😄 Aquí sigo si necesitas algo.'], h), suggestedReplies: ['¿Qué tengo hoy?'] };
+      return { reply: pick(['Jaja.', 'Jaja. ¿Te ayudo con algo más?', 'Aquí sigo si necesitas algo.'], h), suggestedReplies: ['¿Qué tengo hoy?'] };
     case 'thanks':
-      return { reply: pick(['A ti. 🙂', 'De nada. Aquí sigo si necesitas algo más.', '¡Para eso estoy!'], h), suggestedReplies: [] };
+      return { reply: pick(['A ti.', 'De nada. Aquí sigo si necesitas algo más.', '¡Para eso estoy!'], h), suggestedReplies: [] };
     case 'ack':
-      return { reply: pick(['👍', 'Perfecto.', 'Hecho. ¿Algo más?'], h), suggestedReplies: [] };
+      return { reply: pick(['Vale.', 'Perfecto.', 'Hecho. ¿Algo más?'], h), suggestedReplies: [] };
     case 'no':
       return { reply: pick(['Vale, nada entonces.', 'Sin problema.', 'Entendido, lo dejamos aquí.'], h), suggestedReplies: [] };
     case 'cancel':
       return { reply: pick(['Olvidado. No he apuntado nada.', 'Hecho, lo dejamos estar.', 'Vale, no toco nada.'], h), suggestedReplies: [] };
     case 'bye':
-      return { reply: pick([hour >= 20 || hour < 5 ? 'Buenas noches. 🌙' : '¡Hasta luego!', 'Hasta luego. Aquí tienes todo cuando vuelvas.', '¡Nos vemos!'], h), suggestedReplies: [] };
+      return { reply: pick([hour >= 20 || hour < 5 ? 'Buenas noches.' : '¡Hasta luego!', 'Hasta luego. Aquí tienes todo cuando vuelvas.', '¡Nos vemos!'], h), suggestedReplies: [] };
     case 'greeting': {
       const left = todayItems().length;
       const salute = hour < 13 && hour >= 5 ? 'Buenos días' : hour < 21 && hour >= 5 ? 'Buenas tardes' : 'Buenas noches';
@@ -431,11 +431,11 @@ export function chatReply(intent: ChatIntent, ctx: {
     }
     case 'smalltalk': {
       const r: Record<string, Reply> = {
-        joke: { reply: pick(['¿Por qué el libro de mates estaba triste? Porque tenía demasiados problemas. 😄 Los tuyos, si quieres, los apuntamos.', '— ¿Qué le dice una tarea a otra? — Nos vemos mañana. 😄'], h), suggestedReplies: ['¿Qué tengo hoy?'] },
-        love: { reply: pick(['😊 Yo también te tengo cariño. Aquí estoy para lo que necesites.', '🥰 Gracias.'], h), suggestedReplies: [] },
-        compliment: { reply: pick(['¡Gracias! 😊', 'Se hace lo que se puede. 😄'], h), suggestedReplies: [] },
-        bored: { reply: (() => { const s = pickStarters(todayItems(), 1)[0]; return s ? `Pues aprovecha: **${s.item.task.title}** te está esperando. 😄` : 'Hoy no tienes nada pendiente. ¿Algo que te apetezca apuntar para el finde?'; })(), suggestedReplies: ['¿Por cuál empiezo?'] },
-        test: { reply: 'Funciono. 👍 Dime algo que apuntar o pregúntame qué tienes hoy.', suggestedReplies: ['¿Qué tengo hoy?'] },
+        joke: { reply: pick(['¿Por qué el libro de mates estaba triste? Porque tenía demasiados problemas. Los tuyos, si quieres, los apuntamos.', '— ¿Qué le dice una tarea a otra? — Nos vemos mañana.'], h), suggestedReplies: ['¿Qué tengo hoy?'] },
+        love: { reply: pick(['Yo también te tengo cariño. Aquí estoy para lo que necesites.', 'Gracias, de verdad.'], h), suggestedReplies: [] },
+        compliment: { reply: pick(['¡Gracias!', 'Se hace lo que se puede.'], h), suggestedReplies: [] },
+        bored: { reply: (() => { const s = pickStarters(todayItems(), 1)[0]; return s ? `Pues aprovecha: **${s.item.task.title}** te está esperando.` : 'Hoy no tienes nada pendiente. ¿Algo que te apetezca apuntar para el finde?'; })(), suggestedReplies: ['¿Por cuál empiezo?'] },
+        test: { reply: 'Funciono. Dime algo que apuntar o pregúntame qué tienes hoy.', suggestedReplies: ['¿Qué tengo hoy?'] },
         weather: { reply: 'El tiempo no lo puedo ver desde aquí. Si tienes que llevar paraguas o algo, dímelo y te lo recuerdo.', suggestedReplies: [] },
       };
       return r[intent.topic];

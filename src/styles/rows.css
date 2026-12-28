@@ -629,8 +629,10 @@
   .section-head-start:hover { background: color-mix(in srgb, var(--tint) 26%, transparent); }
 }
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
-  .section-head-more { width: 44px; height: 44px; }
-  .section-head-more::before { inset: 0; }
+  /* Uno al lado del otro: cada uno con sus 44 px, sin pisar al vecino. */
+  .section-head-more, .section-head-chevron { width: 44px; height: 44px; }
+  .section-head-more::before, .section-head-chevron::before { inset: 0; }
+  .section-head-trailing { margin-right: -14px; }
 }
 
 /* Sección sin nada: la misma tarjeta, con una sola fila para añadir */

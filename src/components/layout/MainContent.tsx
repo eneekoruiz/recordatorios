@@ -320,10 +320,9 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
   const handleOpenMonthlySummary = async () => {
     HapticService.selection();
     const now = new Date();
-    const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    const currentMonthName = monthNames[now.getMonth()];
-    
-    setMonthlySummaryModal({ open: true, title: `Memoria de ${currentMonthName}`, text: '', loading: true });
+    const month = now.toLocaleDateString('es-ES', { month: 'long' });
+    const title = `Tu ${month}`;
+    setMonthlySummaryModal({ open: true, title, text: '', loading: true });
     
     const allQueHeHecho = allTasksArray.filter((t: any) => !t.deleted_at && (t.categoryId === 'que_he_hecho' || (t as any).category_id === 'que_he_hecho'));
     const thisMonthTasks = allQueHeHecho.filter(t => {
@@ -332,8 +331,8 @@ export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditT
     });
 
     const tasksToSummarize = thisMonthTasks.length > 0 ? thisMonthTasks : allQueHeHecho;
-    const summary = await AIService.generateMonthlySummary(tasksToSummarize, currentMonthName);
-    setMonthlySummaryModal({ open: true, title: `Memoria de ${currentMonthName}`, text: summary, loading: false });
+    const summary = await AIService.generateMonthlySummary(tasksToSummarize, month);
+    setMonthlySummaryModal({ open: true, title, text: summary, loading: false });
   };
 
   // Resetear filtros al cambiar de vista o lista (durante el render: sin un pintado intermedio)

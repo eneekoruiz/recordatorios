@@ -45,9 +45,9 @@ describe('AI Automation & Task Execution Differentiation', () => {
 
   it('detecta tareas automatizables y devuelve balance y propuesta de ejecución por la IA', () => {
     const res = AIService.localSemanticExtract('¿Qué tareas puedes hacer por mí?', lists, tasks);
-    expect(res.reply).toContain('Balance de tareas técnicas y automatizaciones');
+    expect(res.reply).toMatch(/^Puedo hacer esta por ti/);
     expect(res.reply).toContain('Actualizar software con winget');
-    expect(res.reply).toContain('Hechas por la IA');
+    expect(res.reply).toContain('Ya las he hecho yo');
     expect(res.reply).toContain('Limpiar caché y archivos temporales');
     expect(res.taskUpdates).toBeDefined();
     expect(res.taskUpdates?.length).toBeGreaterThan(0);
@@ -57,8 +57,7 @@ describe('AI Automation & Task Execution Differentiation', () => {
 
   it('distingue autoría en el resumen mensual', async () => {
     const summary = await AIService.generateMonthlySummary(tasks, 'noviembre');
-    expect(summary).toContain('Asistencia digital');
-    expect(summary).toContain('autónoma por la IA');
-    expect(summary).toContain('completada');
+    expect(summary).toContain('El asistente se ha encargado de 1 tarea.');
+    expect(summary).toContain('Has apuntado **3 momentos**');
   });
 });

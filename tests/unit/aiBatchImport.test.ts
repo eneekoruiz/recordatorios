@@ -49,7 +49,7 @@ describe('buildBatchImport', () => {
   it('documento vacío: error visible, ninguna tarea', () => {
     const batch = buildBatchImport('Importa esto a la lista Compra\n\n[Documento adjunto: vacio.txt]\n\n', lists, []);
     expect(batch!.tasks).toHaveLength(0);
-    expect(batch!.reply).toContain('⚠️');
+    expect(batch!.reply).toContain('no encuentro nada que apuntar');
   });
 
   it('un mensaje normal no es importación en lote', () => {
@@ -61,7 +61,8 @@ describe('buildBatchImport', () => {
 describe('sanitizeProposedBatch', () => {
   it('éxito fingido del LLM sin tareas se marca como no guardado', () => {
     const batch = sanitizeProposedBatch({ reply: '¡Listo! He importado las 38 tareas.', tasks: [] } as ProposedBatch, lists);
-    expect(batch.reply).toContain('no se ha guardado nada');
+    expect(batch.reply).toMatch(/^No se ha guardado nada/);
+    expect(batch.reply).not.toContain('He importado');
   });
 
   it('fuera vacías, duplicadas y listas inventadas, con aviso', () => {
@@ -76,6 +77,7 @@ describe('sanitizeProposedBatch', () => {
     } as ProposedBatch, lists);
     expect(batch.tasks.map(t => t.title)).toEqual(['Pan', 'Vino']);
     expect(batch.tasks[1].listId).toBeUndefined();
-    expect(batch.reply).toContain('⚠️');
+    expect(batch.reply).toContain('«Pan» venía repetido');
+    expect(batch.reply).toContain('«Vino» iba a una lista que no tienes');
   });
 });

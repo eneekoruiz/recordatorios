@@ -169,6 +169,10 @@ export function describeSets(sets: WorkoutSet[]): string {
   const clean = cleanSets(sets);
   if (clean.length === 0) return 'sin series apuntadas';
   const allSameReps = clean.every(s => s.reps === clean[0].reps);
+  // Todas iguales: «3 × 8 con 60 kg», como se dice.
+  if (clean.length > 1 && allSameReps && clean[0].reps && clean.every(s => s.weightKg === clean[0].weightKg)) {
+    return `${clean.length} × ${clean[0].reps}${clean[0].weightKg !== undefined ? ` con ${String(clean[0].weightKg).replace('.', ',')} kg` : ''}`;
+  }
   const kg = clean.map(s => (s.weightKg !== undefined ? String(s.weightKg).replace('.', ',') : '?')).join(' · ');
   const hasKg = clean.some(s => s.weightKg !== undefined);
   const reps = clean.some(s => s.reps)

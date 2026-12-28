@@ -143,6 +143,22 @@ export function readListTarget(text: string, lists: CustomList[]): ListRef | nul
   return positive;
 }
 
+/**
+ * «Agrupa en Cena de Nochevieja: el vino, el postre y poner la mesa», «junta el pan y la leche en Desayuno»:
+ * el recordatorio que los reúne y lo que va dentro. null si no está claro qué va dentro de qué.
+ */
+export function readGrouping(text: string): { parent: string; items: string[] } | null {
+  const verb = '(?:agrupa|junta|re[úu]ne|unifica|mete|crea|haz)(?:me|los|las|r)?';
+  const clean = text.trim().replace(/[.!]+$/, '');
+  const byColon = clean.match(new RegExp(`^${verb}\\s+(?:en|bajo|como|dentro\\s+de|una?\\s+(?:tarea|recordatorio|grupo)(?:\\s+(?:de|para|llamad[oa]))?)\\s+(.+?)\\s*(?::|\\s+con\\s+)\\s*(.+)$`, 'i'));
+  const byEnd = byColon ? null : clean.match(new RegExp(`^(?:agrupa|junta|re[úu]ne|unifica)(?:me|r)?\\s+(.+?)\\s+(?:en|bajo|dentro\\s+de)\\s+(?:una?\\s+(?:tarea|recordatorio)\\s+(?:llamad[oa]\\s+)?)?["«“]?([^"»”,]{2,60})["»”]?$`, 'i'));
+  const parent = (byColon?.[1] ?? byEnd?.[2])?.replace(/["«»“”]/g, '').trim();
+  const list = byColon?.[2] ?? byEnd?.[1];
+  if (!parent || !list) return null;
+  const items = list.split(/,(?!\d)\s*(?:y\s+)?|\s+y\s+/).map((item) => item.trim().replace(/^(?:el|la|los|las|un|una)\s+/i, '')).filter((item) => item.length > 1);
+  return items.length > 1 ? { parent, items } : null;
+}
+
 /** El mensaje habla de lo que se acaba de proponer («lo», «eso», «pero…», «no, mejor…»). */
 export function referencesPending(text: string): boolean {
   const s = fold(text);

@@ -187,31 +187,6 @@ body,
 /* ========================================================
    IOS PIXEL-PERFECT REDESIGN
 ======================================================== */
-
-.apple-price-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 2.5px;
-  padding: 0;
-  border-radius: 4px;
-  font-size: 0.76rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: none;
-  border: none;
-  color: var(--ink-2);
-  vertical-align: middle;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .apple-price-pill:hover {
-    opacity: 0.8;
-    color: var(--accent);
-  }
-}
 /* En pantallas táctiles el :hover se queda "pegado" tras un toque: solo con ratón */
 
 /* ========================================================

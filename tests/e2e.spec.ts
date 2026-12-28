@@ -226,7 +226,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await expect(modalTitle.first()).toBeVisible();
 
     // Type complex multi-item prompt
-    const aiInput = page.locator('input[placeholder*="Habla o escribe"]');
+    const aiInput = page.locator('textarea[placeholder*="Habla o escribe"]');
     await expect(aiInput).toBeVisible();
     await aiInput.fill('Comprar aguacates por 2.40€ y leche por 1.20€ para mañana por la tarde');
     await aiInput.press('Enter');
@@ -529,7 +529,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await expect(modal).toBeVisible();
 
     // Type conversational prompt mentioning multiple activities and Irantzu
-    const aiInput = page.locator('input[placeholder*="Habla o escribe tus recordatorios"]').first();
+    const aiInput = page.locator('textarea[placeholder*="Habla o escribe"]').first();
     await expect(aiInput).toBeVisible();
     await aiInput.fill('Buah, pues hoy he hecho escalada con Irantzu y luego hemos ido a cenar pizza con Irantzu y Carlos');
 
@@ -544,7 +544,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     // Verify 1-click import CTA for "Qué he hecho" is present
     const importBtn = page.locator('[data-testid="ai-import-all-btn"]').first();
     await expect(importBtn).toBeVisible();
-    await expect(importBtn).toContainText('apuntar e importar todo a Qué he hecho');
+    await expect(importBtn).toContainText('Apuntar en Qué he hecho');
 
     // Click import
     await importBtn.click();
@@ -701,7 +701,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     });
     await page.waitForTimeout(400);
 
-    const aiInput = page.locator('input[placeholder*="Habla o escribe tus recordatorios"]').first();
+    const aiInput = page.locator('textarea[placeholder*="Habla o escribe"]').first();
     await expect(aiInput).toBeVisible();
     await aiInput.fill('Comer unos pintxos en Donosti con Irantzu');
     await aiInput.press('Enter');
@@ -840,7 +840,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await expect(summaryModal).toBeVisible();
     const summaryContent = page.locator('[data-testid="monthly-summary-content"]').first();
     await expect(summaryContent).toBeVisible();
-    await expect(summaryContent).toContainText('Memoria');
+    await expect(summaryContent).toContainText('Has apuntado');
   });
 
   // 20. Top Navigation: Back button in header takes user back to lists

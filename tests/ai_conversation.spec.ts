@@ -16,7 +16,7 @@ test('el asistente entiende, pregunta, se deja corregir y añade con un «sí»'
       .filter((t: any) => !t.deleted_at && t.categoryId === 'care')
       .map((t: any) => t.id)
   );
-  const input = page.locator('input[placeholder*="Habla o escribe"]').first();
+  const input = page.locator('textarea[placeholder*="Habla o escribe"]').first();
   await expect(input).toBeVisible();
   const say = async (text: string) => { await input.fill(text); await input.press('Enter'); };
 
