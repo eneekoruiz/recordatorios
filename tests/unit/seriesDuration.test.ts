@@ -42,7 +42,7 @@ describe('Ejercicios por series: duración y texto', () => {
     ];
     const header = calculateTasksDuration(tasks).activeMinutes;
     const perTask = tasks.reduce((acc, t) => acc + getTaskDuration(t).activeMinutes, 0);
-    // Misma cuenta que ListSequenceMode.sequenceMinutes con todas las series pendientes.
+    // Misma cuenta que useFocusSession con todas las series pendientes.
     const sequence = tasks.reduce((acc, t) => acc + (t.targetCount! * setWorkSeconds(t) + (t.targetCount! - 1) * setRestSeconds(t)) / 60, 0);
     expect(perTask).toBe(14 + 6);
     expect(header).toBe(perTask);

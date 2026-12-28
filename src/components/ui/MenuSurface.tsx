@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useModalFocus } from '../../hooks/useModalFocus';
 import { SpotlightBackdrop } from './SpotlightBackdrop';
 
@@ -108,23 +108,27 @@ interface MenuItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'c
   danger?: boolean;
   /** Con valor, la fila es un interruptor. */
   checked?: boolean;
+  /** Con valor, la fila es una de varias respuestas. */
+  chosen?: boolean;
   /** Lleva a otra página del menú. */
   opens?: boolean;
   'data-testid'?: string;
 }
 
 /** Una línea de un menú: icono, qué hace y, si hace falta, un dato o un interruptor. */
-export function MenuItem({ icon: Icon, children, detail, danger, checked, opens, className = '', ...rest }: MenuItemProps) {
+export function MenuItem({ icon: Icon, children, detail, danger, checked, chosen, opens, className = '', ...rest }: MenuItemProps) {
   return (
     <button
       type="button"
       {...rest}
       {...(checked === undefined ? null : { role: 'switch', 'aria-checked': checked })}
+      {...(chosen === undefined ? null : { role: 'radio', 'aria-checked': chosen })}
       className={`ios-dropdown-item${danger ? ' danger' : ''} ${className}`.trim()}
     >
       {Icon && <Icon size={19} strokeWidth={2} />}
       <span className="menu-item-label">{children}</span>
       {detail !== undefined && <span className="menu-item-detail">{detail}</span>}
+      {chosen && <Check size={18} strokeWidth={2.4} className="list-menu-check" aria-hidden="true" />}
       {opens && <ChevronRight size={16} className="menu-item-chevron" aria-hidden="true" />}
       {checked !== undefined && <span className="mini-switch" data-on={checked || undefined} aria-hidden="true" />}
     </button>

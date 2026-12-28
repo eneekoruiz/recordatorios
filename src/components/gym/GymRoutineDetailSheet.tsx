@@ -138,7 +138,7 @@ function GymRoutineDetailSheetContent({
   return (
     <FormSheet
       title="Rutina" onClose={onClose} onConfirm={onClose} confirmLabel="Listo" cancelLabel={null} testId="gym-routine-detail"
-      footer={!isCurrent && <button type="button" className="gym-rd-activate" onClick={handleActivate}>Usar esta rutina</button>}
+      footer={!isCurrent && <button type="button" className="btn-primary" onClick={handleActivate}>Usar esta rutina</button>}
     >
       <header className="gym-rd-hero">
         <h2 className="gym-rd-title">{title}</h2>

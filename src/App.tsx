@@ -42,8 +42,7 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 const UniversalImporter = lazyWithRetry(() => import('./components/views/UniversalImporter'), 'UniversalImporter');
 const AnalyticsView = lazyWithRetry(() => import('./components/analytics/AnalyticsView'), 'AnalyticsView');
 const TrainingView = lazyWithRetry(() => import('./components/training/TrainingView'), 'TrainingView');
-const ZenMode = lazyWithRetry(() => import('./components/tasks/ZenMode'), 'ZenMode');
-const ListSequenceMode = lazyWithRetry(() => import('./components/tasks/ListSequenceMode'), 'ListSequenceMode');
+const FocusMode = lazyWithRetry(() => import('./components/focus/FocusMode'), 'FocusMode');
 const SecuritySheet = lazyWithRetry(() => import('./components/account/SecuritySheet'), 'SecuritySheet');
 const TaskDrawer = lazyWithRetry(() => import('./components/tasks/TaskDrawer'), 'TaskDrawer');
 const AIAssistantModal = lazyWithRetry(() => import('./components/ai/AIAssistantModal'), 'AIAssistantModal');
@@ -88,8 +87,12 @@ function App() {
   const [drawerInitialFocus, setDrawerInitialFocus] = useState<string | undefined>(undefined);
   const [drawerInitialTitle, setDrawerInitialTitle] = useState<string | undefined>(undefined);
   const [defaultSectionId, setDefaultSectionId] = useState<string | undefined>(undefined);
-  const [zenModeTaskId, setZenModeTaskId] = useState<string | null>(null);
-  const [sequenceMode, setSequenceMode] = useState<{ taskIds: string[]; listName: string; listColor?: string } | null>(null);
+  const [focus, setFocus] = useState<{ taskIds: string[]; title: string; color?: string; single?: boolean } | null>(null);
+  const focusOn = (taskId: string) => {
+    const { tasks, lists } = useAppStore.getState();
+    const list = lists.find((l) => l.id === tasks[taskId]?.categoryId);
+    setFocus({ taskIds: [taskId], title: list?.name ?? 'Concentración', color: list?.color, single: true });
+  };
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isIntegrationsOpen, setIsIntegrationsOpen] = useState(false);
   useEffect(() => {
@@ -117,8 +120,7 @@ function App() {
     setIsDrawerOpen(false);
     setDrawerEverOpened(false);
     setEditingTaskId(null);
-    setZenModeTaskId(null);
-    setSequenceMode(null);
+    setFocus(null);
     setSecurityOpen(false);
   }, [userId]);
   // Modales y vistas clave se precargan en idle para apertura instantánea sin latencia.
@@ -426,14 +428,12 @@ function App() {
             <MainContent
               currentView={currentView}
               onOpenNewTask={(sectionId, initialTitle) => { setEditingTaskId(null); setDrawerInitialFocus(undefined); setDrawerInitialTitle(initialTitle); setDefaultSectionId(sectionId); setIsDrawerOpen(true); }}
-              onOpenZenMode={(taskId) => setZenModeTaskId(taskId)}
+              onFocusTask={focusOn}
               onEditTask={(taskId, initialFocus) => { setEditingTaskId(taskId); setDrawerInitialFocus(initialFocus); setIsDrawerOpen(true); }}
               onBackToSidebar={isMobile ? () => setMobileView('sidebar') : undefined}
               onSelectView={handleSelectView}
               isMobile={isMobile}
-              onStartSequence={(taskIds, listName, listColor) => {
-                setSequenceMode({ taskIds, listName, listColor });
-              }}
+              onStartSequence={(taskIds, title, color) => (taskIds.length === 1 ? focusOn(taskIds[0]) : setFocus({ taskIds, title, color }))}
             />
           )}
           {navView === 'UNIVERSAL_IMPORTER' && <Suspense fallback={null}><UniversalImporter onBack={handleBack} /></Suspense>}
@@ -479,34 +479,23 @@ function App() {
 
       <PromptModal />
 
-      {zenModeTaskId && (
-        <Suspense fallback={null}><ZenMode taskId={zenModeTaskId} onClose={() => setZenModeTaskId(null)} /></Suspense>
-      )}
-
       <BackgroundTimersBar />
 
-      {/* Una sola pantalla para todas las listas: la cuenta atrás manda; en el gimnasio, con las series. */}
-      {sequenceMode && (
-        <Suspense fallback={null}>
-        <ListSequenceMode
-          taskIds={sequenceMode.taskIds}
-          listName={sequenceMode.listName}
-          listColor={sequenceMode.listColor}
-          onClose={() => setSequenceMode(null)}
-        />
-        </Suspense>
-      )}
+      {/* Una lista paso a paso o una sola cosa: la misma pantalla. */}
+      <AnimatePresence>
+        {focus && <Suspense key="concentrarse" fallback={null}><FocusMode {...focus} onClose={() => setFocus(null)} /></Suspense>}
+      </AnimatePresence>
 
       <SpotlightModal
         onSelectView={(view) => handleSelectView(view)}
-        onOpenZenMode={(taskId) => setZenModeTaskId(taskId)}
+        onFocusTask={focusOn}
         onEditTask={(taskId) => { setEditingTaskId(taskId); setIsDrawerOpen(true); }}
       />
       <InstallPromptModal />
       <DailyGreetingModal
         onSelectView={handleSelectView}
         onOpenTask={(taskId) => { handleSelectView('smart_today'); setEditingTaskId(taskId); setIsDrawerOpen(true); }}
-        onStartTask={(taskId) => setZenModeTaskId(taskId)}
+        onStartTask={focusOn}
       />
       <AnimatePresence>
         {securityOpen && <Suspense key="seguridad" fallback={null}><SecuritySheet onClose={() => setSecurityOpen(false)} /></Suspense>}

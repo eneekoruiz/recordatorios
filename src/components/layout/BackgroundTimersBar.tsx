@@ -3,7 +3,7 @@ import { BackgroundTimers, useBackgroundTimers } from '../../services/Background
 import { formatDuration } from '../../utils/taskDuration';
 
 /** Lo que sigue en marcha por su cuenta, visible en cualquier pantalla (no solo en el modo secuencia). */
-export function BackgroundTimersBar() {
+export function BackgroundTimersBar({ inline }: { inline?: boolean }) {
   const timers = useBackgroundTimers();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -13,7 +13,7 @@ export function BackgroundTimersBar() {
   }, [timers.length]);
   if (timers.length === 0) return null;
   return (
-    <div className="background-timers" role="region" aria-label="Tareas que siguen en marcha">
+    <div className={`background-timers${inline ? ' is-inline' : ''}`} role="region" aria-label={inline ? 'En segundo plano' : 'Tareas que siguen en marcha'}>
       {timers.map((t) => {
         const secondsLeft = Math.max(0, Math.ceil((t.endsAt - now) / 1000));
         const finished = t.done || secondsLeft === 0;

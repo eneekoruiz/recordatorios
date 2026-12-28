@@ -154,13 +154,14 @@ test.describe('Modular Lists, Gym Substitution/CustomDB & Emergency Mode E2E', (
       return body.exercises.some((ex: any) => ex.name === 'Remo Seal en banco E2E');
     }, { timeout: 10_000 }).toBe(true);
 
-    // 4. Complete the substituted exercise (targetCount=4 -> click Completar x4, confirming QuickWeightPromptModal if prompted)
+    // 4. Complete the substituted exercise (targetCount=4 -> click Completar x4, apuntando el peso si lo pide)
     for (let i = 0; i < 4; i++) {
       await remoRow.getByRole('button', { name: 'Completar tarea' }).click();
       const weightDialog = page.getByRole('dialog');
       if (await weightDialog.isVisible({ timeout: 600 }).catch(() => false)) {
         await expect(weightDialog.getByRole('heading')).toContainText('Remo Seal en banco E2E');
-        await weightDialog.getByRole('button', { name: /Guardar .* y completar/i }).click();
+        await weightDialog.getByRole('textbox', { name: 'Kilos' }).fill('50');
+        await weightDialog.getByRole('button', { name: 'Guardar', exact: true }).click();
         await expect(weightDialog).toBeHidden();
       }
     }

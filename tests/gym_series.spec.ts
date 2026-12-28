@@ -46,8 +46,9 @@ test('la tarjeta «Hoy» dice qué día toca: el de hoy abierto, los demás pleg
   await expect(hub(page)).toContainText('2 ejercicios');
   await expect(hub(page).getByRole('radio', { name: /^Día 1/ })).toHaveAttribute('aria-checked', 'true');
   await expect(hub(page).getByRole('radiogroup')).toHaveAttribute('aria-label', /0 de 3 hechos esta semana/);
-  // Ninguna cabecera repite «Toca hoy» ni lleva «Hacer hoy».
-  await expect(page.getByText('Toca hoy')).toHaveCount(0);
+  // Lo dice la tarjeta; ninguna cabecera repite «Toca hoy» ni lleva «Hacer hoy».
+  await expect(page.getByText('Toca hoy')).toHaveCount(1);
+  await expect(page.locator('.group-header', { hasText: 'Toca hoy' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hacer hoy' })).toHaveCount(0);
   await expect(page.getByText('Press de banca')).toBeVisible();
   await expect(page.getByText('Sentadilla')).toHaveCount(0);
@@ -96,7 +97,7 @@ test('«Empezar»: la cuenta atrás manda, el peso de cada serie se guarda al ma
       await expect(title).not.toHaveText('');
       const current = await title.textContent();
       if (current === 'Press de banca') break;
-      await page.getByRole('button', { name: 'Omitir tarea' }).click();
+      await page.getByRole('button', { name: 'Omitir' }).click();
       await expect(title).not.toHaveText(current || '');
     }
     await expect(page.getByRole('heading', { name: 'Press de banca' })).toBeVisible();
@@ -120,13 +121,14 @@ test('«Empezar»: la cuenta atrás manda, el peso de cada serie se guarda al ma
   await expect.poll(store).toEqual([1, [[1, 60, 9]]]);
 
   // Salir en mitad del descanso no pierde nada; al volver toca la serie 2 con el peso de la 1.
-  await page.getByRole('button', { name: 'Salir del modo secuencia' }).click();
+  await page.getByRole('button', { name: 'Salir', exact: true }).click();
   await page.getByRole('button', { name: 'Empezar lista' }).first().click();
   await goToBanca();
   await expect(page.getByTestId('set-indicator')).toContainText('Serie 2 de 3');
   await expect(page.getByLabel('Kilos de la serie 2')).toHaveValue('60');
 
   // La tabla de todas las series, aparte; deshacer con peso apuntado pregunta.
+  await page.getByRole('button', { name: 'Más opciones' }).click();
   await page.getByRole('button', { name: 'Ver todas las series' }).click();
   const table = page.getByRole('dialog', { name: /^Entreno/ });
   const banca = table.getByRole('table', { name: 'Series de Press de banca' });

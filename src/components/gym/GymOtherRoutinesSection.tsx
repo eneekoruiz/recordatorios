@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { HapticService } from '../../services/HapticService';
 import type { GymRoutineSplit } from '../../utils/gymExercises';
+import { FormGroup, RowLabel } from '../ui/FormRows';
 import { GymRoutineDetailSheet } from './GymRoutineDetailSheet';
 import { GYM_SPLIT_ORDER, getGymSplitDaysLabel, getGymSplitTagline, getGymSplitTitle } from './gymRoutineData';
 import './gym-routines.css';
@@ -13,46 +14,23 @@ interface GymOtherRoutinesSectionProps {
   onEditTask: (taskId: string) => void;
 }
 
-/**
- * «Otras rutinas» al pie del Gimnasio: una lista agrupada de iOS con una fila por rutina. Cada fila
- * abre la rutina completa (todos los días y ejercicios) y, desde ahí, se puede activar.
- */
-export const GymOtherRoutinesSection: React.FC<GymOtherRoutinesSectionProps> = ({
-  listId,
-  currentSplit,
-  onSwitchSplit,
-  onEditTask
-}) => {
+/** Al pie del gimnasio: las rutinas que no se usan. Cada una se abre completa y, desde ahí, se puede activar. */
+export function GymOtherRoutinesSection({ listId, currentSplit, onSwitchSplit, onEditTask }: GymOtherRoutinesSectionProps) {
   const [openSplit, setOpenSplit] = useState<GymRoutineSplit | null>(null);
   const otherSplits = GYM_SPLIT_ORDER.filter(split => split !== currentSplit);
   if (otherSplits.length === 0) return null;
 
   return (
-    <section className="gym-other" aria-labelledby="gym-other-label" data-testid="gym-other-routines">
-      <h3 id="gym-other-label" className="gym-other-label">Otras rutinas</h3>
-      <div className="gym-other-group">
-        {otherSplits.map(split => (
-          <button
-            key={split}
-            type="button"
-            className="gym-other-row"
-            data-testid={`gym-other-row-${split}`}
-            onClick={() => {
-              HapticService.selection();
-              setOpenSplit(split);
-            }}
-          >
-            <span className="gym-other-text">
-              <span className="gym-other-title">{getGymSplitTitle(split)}</span>
-              <span className="gym-other-sub">{getGymSplitTagline(split)}</span>
-            </span>
-            <span className="gym-other-value">{getGymSplitDaysLabel(split)}</span>
-            <ChevronRight size={17} strokeWidth={2.4} className="gym-other-chevron" aria-hidden="true" />
+    <div className="gym-other" data-testid="gym-other-routines">
+      <FormGroup title="Otras rutinas" note="Ábrela para ver sus días y ejercicios antes de usarla.">
+        {otherSplits.map((split) => (
+          <button key={split} type="button" className="form-row gym-other-row" data-testid={`gym-other-row-${split}`} onClick={() => { HapticService.selection(); setOpenSplit(split); }}>
+            <RowLabel title={getGymSplitTitle(split)} sub={getGymSplitTagline(split)} />
+            <span className="form-row-value">{getGymSplitDaysLabel(split)}</span>
+            <ChevronRight size={17} className="form-row-chevron" aria-hidden="true" />
           </button>
         ))}
-      </div>
-      <p className="gym-other-footer">Toca una rutina para ver todos sus días y ejercicios antes de usarla.</p>
-
+      </FormGroup>
       <GymRoutineDetailSheet
         split={openSplit}
         listId={listId}
@@ -61,6 +39,6 @@ export const GymOtherRoutinesSection: React.FC<GymOtherRoutinesSectionProps> = (
         onActivate={onSwitchSplit}
         onEditTask={onEditTask}
       />
-    </section>
+    </div>
   );
-};
+}

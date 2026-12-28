@@ -561,9 +561,14 @@
   color: var(--ink);
 }
 [data-depth='nested'] .section-head-title { font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.008em; color: var(--ink-2); }
-.section-head-title.is-gym-day { display: flex; flex-direction: column; gap: 1px; white-space: normal; }
-.gym-day-label { font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; line-height: 1.125rem; letter-spacing: 0; color: color-mix(in srgb, var(--gym-day-color, var(--red)) 68%, var(--ink)); }
-.gym-day-focus { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Un día de rutina: «Día 2 · 18 min» encima, en pequeño, y su nombre debajo con todo el ancho. */
+.section-head-main:has(> .is-gym-day) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 1px 6px; }
+.section-head-title.is-gym-day { display: contents; }
+.is-gym-day + .section-head-count { display: none; }
+.section-head-main:has(> .is-gym-day) > .section-head-inline { grid-area: 1 / 2; font-size: 0.8125rem; }
+.section-head-main:has(> .is-gym-day) > .section-head-inline::before { content: '·'; color: var(--ink-3); }
+.gym-day-label { grid-area: 1 / 1; font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; line-height: 1.125rem; letter-spacing: 0; color: color-mix(in srgb, var(--gym-day-color, var(--red)) 68%, var(--ink)); }
+.gym-day-focus { grid-area: 2 / 1 / auto / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .section-head-input { width: 100%; min-width: 0; padding: 0; border: 0; border-bottom: 2px solid var(--tint); background: none; font: inherit; font-size: 1.1875rem; font-weight: 700; color: var(--ink); outline: none; }
 .section-head-count { flex: none; font-size: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 [data-depth='nested'] .section-head-count { font-size: 0.9063rem; }

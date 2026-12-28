@@ -96,9 +96,9 @@ for (const width of [375, 768, 1440]) {
       await dialog.getByRole('button', { name: 'Enfocar «Estantes café pendientes»', exact: true }).focus();
       await page.keyboard.press('Enter');
       await expect(dialog).toHaveCount(0);
-      const zen = page.getByRole('dialog', { name: 'Modo Enfoque Zen' });
+      const zen = page.getByRole('dialog', { name: /^Concentración/ });
       await expect(zen).toBeVisible();
-      await zen.getByRole('button', { name: 'Cerrar modo zen' }).click();
+      await zen.getByRole('button', { name: 'Salir', exact: true }).click();
       await opener.focus();
       await page.keyboard.press('Control+k');
       await expect(input).toHaveValue('');

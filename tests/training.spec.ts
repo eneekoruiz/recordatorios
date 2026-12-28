@@ -20,14 +20,14 @@ test('crear rutina, entrenar una sesión con descansos y guardarla', async ({ pa
   // Serie 1: peso y repeticiones, completar → descanso programado con cuenta atrás.
   await expect(page.getByText('Serie 1 de 4')).toBeVisible();
   await page.getByRole('textbox', { name: 'Peso', exact: true }).fill('100');
-  await page.getByRole('button', { name: 'Completar serie' }).click();
+  await page.getByRole('button', { name: 'Serie hecha' }).click();
   const timer = page.getByRole('timer');
   await expect(timer).toBeVisible();
   await expect(page.getByText('2:30')).toBeVisible();
-  await page.getByRole('button', { name: '+30 s' }).click();
+  await page.getByRole('button', { name: 'Añadir 30 segundos' }).click();
   await expect(page.getByText(/^3:00$|^2:5\d$/)).toBeVisible();
-  await page.getByRole('button', { name: '−15 s' }).click();
-  await page.getByRole('button', { name: 'Saltar descanso' }).click();
+  await page.getByRole('button', { name: 'Quitar 15 segundos' }).click();
+  await page.getByRole('button', { name: 'Saltar el descanso' }).click();
   await expect(page.getByText('Serie 2 de 4')).toBeVisible();
   // Mantiene el peso de la serie anterior.
   await expect(page.getByRole('textbox', { name: 'Peso', exact: true })).toHaveValue('100');
@@ -37,10 +37,10 @@ test('crear rutina, entrenar una sesión con descansos y guardarla', async ({ pa
   await page.getByRole('button', { name: /Prensa de piernas/ }).click();
   await expect(page.getByRole('heading', { name: 'Prensa de piernas' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Completar serie' }).click();
-  await page.getByRole('button', { name: 'Terminar entrenamiento' }).click();
-  await expect(page.getByRole('heading', { name: 'Entrenamiento terminado' })).toBeVisible();
-  await expect(page.getByText('Volumen').locator('..')).toContainText('kg');
+  await page.getByRole('button', { name: 'Serie hecha' }).click();
+  await page.getByRole('button', { name: 'Terminar el entreno' }).click();
+  await expect(page.getByRole('heading', { name: 'Entreno terminado' })).toBeVisible();
+  await expect(page.getByText('Peso levantado').locator('..')).toContainText('kg');
   await page.getByRole('textbox').last().fill('Buen día');
   await page.getByRole('button', { name: 'Guardar' }).click();
 
@@ -61,7 +61,7 @@ test('una sesión sin terminar se puede retomar', async ({ page }) => {
   await page.getByRole('button', { name: /Torso \/ Pierna/ }).click();
   await page.getByRole('button', { name: 'Empezar Torso A' }).click();
   await page.getByRole('button', { name: 'Empezar', exact: true }).click();
-  await page.getByRole('button', { name: 'Completar serie' }).click();
+  await page.getByRole('button', { name: 'Serie hecha' }).click();
   await page.getByRole('button', { name: 'Salir del entrenamiento' }).click();
   await page.getByRole('button', { name: 'Salir y guardar el progreso' }).click();
   const banner = page.getByRole('region', { name: 'Entrenamiento sin terminar' });

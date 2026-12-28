@@ -27,7 +27,7 @@ export interface TaskContextMenuProps {
   nestTask: (taskId: string, parentId?: string) => void;
   previousTaskId?: string;
   onDelete: () => void;
-  onOpenZenMode?: (id: string) => void;
+  onFocusTask?: (id: string) => void;
   onToggle: () => void;
   isCompleted: boolean;
   onMoveUp?: () => void;
@@ -54,7 +54,7 @@ export function TaskContextMenu({ isOpen, onClose, rowRef, task, ...actions }: T
 }
 
 function TaskActions({
-  task, onClose, onEdit, nestTask, previousTaskId, onDelete, onOpenZenMode, onToggle, isCompleted, onMoveUp, onMoveDown, onStartTask, onToggleSelect, onSkipTask, isSkipped,
+  task, onClose, onEdit, nestTask, previousTaskId, onDelete, onFocusTask, onToggle, isCompleted, onMoveUp, onMoveDown, onStartTask, onToggleSelect, onSkipTask, isSkipped,
 }: Omit<TaskContextMenuProps, 'isOpen' | 'rowRef'>) {
   const [page, setPage] = useState<Page>('main');
   const list = useAppStore((state) => state.lists.find((l) => l.id === task.categoryId));
@@ -138,7 +138,7 @@ function TaskActions({
         {task.parentId
           ? <MenuItem icon={IndentDecrease} onClick={act(() => nestTask(task.id, undefined))}>{parent ? `Sacar de «${parent}»` : 'Sacar fuera'}</MenuItem>
           : previousTaskId && <MenuItem icon={IndentIncrease} onClick={act(() => nestTask(task.id, previousTaskId))}>{previous ? `Meter dentro de «${previous}»` : 'Meter dentro del anterior'}</MenuItem>}
-        {onOpenZenMode && <MenuItem icon={Target} onClick={act(() => onOpenZenMode(task.id))}>Concentrarme en esto</MenuItem>}
+        {onFocusTask && !onStartTask && !isCompleted && <MenuItem icon={Target} onClick={act(() => onFocusTask(task.id))}>Concentrarme en esto</MenuItem>}
         <MenuItem icon={ShieldCheck} checked={Boolean(task.isEssential)} onClick={() => { HapticService.selection(); store.toggleTaskEssential(task.id); }}>Imprescindible</MenuItem>
         <MenuItem
           icon={Bot} checked={byAI}

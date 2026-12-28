@@ -80,11 +80,11 @@ test('starting one task opens it in focus mode without marking it completed', as
   const dialog = await openGreeting(page);
   await recoveryGroup(dialog, 'recovery-kitchen').getByRole('button', { name: /^Empezar por «Fregar suelo»/ }).click();
   await expect(dialog).not.toBeVisible();
-  const zen = page.getByRole('dialog', { name: 'Modo Enfoque Zen', exact: true });
+  const zen = page.getByRole('dialog', { name: /^Concentración/ });
   await expect(zen).toBeVisible();
   await expect(zen).toContainText('Fregar suelo');
   expect(await sourceSnapshot(page)).toBe(before);
-  await zen.getByRole('button', { name: 'Cerrar modo zen', exact: true }).click();
+  await zen.getByRole('button', { name: 'Salir', exact: true }).click();
   expect(await sourceSnapshot(page)).toBe(before);
 });
 

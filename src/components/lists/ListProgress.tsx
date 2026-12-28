@@ -1,4 +1,5 @@
 import type { TaskItem } from '../../models/Task';
+import { Meter } from '../ui/Meter';
 import { formatEuro } from '../../utils/format';
 import { spentThisMonth, trainedDays } from '../../utils/listOptions';
 
@@ -10,9 +11,7 @@ export function ShoppingBudget({ tasks, budget }: { tasks: TaskItem[]; budget: n
   return (
     <div className="list-progress" data-testid="shopping-budget" data-over={left < 0 || undefined}>
       <p><strong>{formatEuro(spent)}</strong> de {formatEuro(budget)} en {month}<span>{left >= 0 ? `Quedan ${formatEuro(left)}` : `Te has pasado ${formatEuro(-left)}`}</span></p>
-      <div className="list-progress-bar" role="progressbar" aria-label="Presupuesto gastado" aria-valuemin={0} aria-valuemax={budget} aria-valuenow={Math.min(spent, budget)}>
-        <span style={{ transform: `scaleX(${budget > 0 ? Math.min(1, spent / budget) : 0})` }} />
-      </div>
+      <Meter share={budget > 0 ? spent / budget : 0} color={left < 0 ? 'var(--red)' : undefined} />
     </div>
   );
 }

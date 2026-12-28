@@ -15,11 +15,10 @@ import { focusOnMount } from '../../utils/focusOnMount';
 
 interface ExerciseSwapModalProps {
   task: TaskItem;
-  isOpen: boolean;
   onClose: () => void;
 }
 
-export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOpen, onClose }) => {
+export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, onClose }) => {
   const customExercises = useAppStore((s) => s.customExercises || []);
   const token = useAppStore((s) => s.token);
   const addCustomExercise = useAppStore((s) => s.addCustomExercise);
@@ -40,7 +39,6 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
   const [customNotes, setCustomNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-
   const sameGroupOptions = useMemo(() => {
     const options = getExercisesForMuscleGroup(resolvedMuscleGroup, customExercises, activeTitle);
     const q = searchQuery.trim().toLowerCase();
@@ -52,8 +50,6 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, isOp
         opt.note.toLowerCase().includes(q)
     );
   }, [resolvedMuscleGroup, customExercises, activeTitle, searchQuery]);
-
-  if (!isOpen) return null;
 
   const groupLabel = MUSCLE_GROUP_LABELS[resolvedMuscleGroup] || resolvedMuscleGroup;
 

@@ -35,13 +35,14 @@ import {
   type TaskSortMode
 } from '../../utils/sectionRoutine';
 import { splitWholeHouseTasks, WHOLE_HOUSE_START, WHOLE_HOUSE_END } from '../../utils/cleaningOrder';
-import { MainEmptyState } from './main/MainEmptyState';
+import { EmptyView } from './main/EmptyView';
+import { onTint } from '../../utils/tint';
 import { summarizeGoalYear } from '../goals/GoalReview';
 import { GymRoutineModal } from '../gym/GymRoutineModal';
 import { GymRoutineHub, type GymHubDay } from '../gym/GymRoutineHub';
 import { GymDayPreview } from '../gym/GymDayPreview';
 import { GymOtherRoutinesSection } from '../gym/GymOtherRoutinesSection';
-import { QuickWeightPromptModal } from '../tasks/QuickWeightPromptModal';
+import { QuickWeightSheet } from '../gym/QuickWeightSheet';
 import { withoutUnusedRoutines, shouldPromptWeight, isSectionInGymSplit, switchGymRoutineSplit, type GymRoutineSplit } from '../../utils/gymExercises';
 import { MainGlassHeader } from './main/MainGlassHeader';
 import { MainSectionHeader } from './main/MainSectionHeader';
@@ -65,7 +66,7 @@ import { BoardView } from '../lists/BoardView';
 import { LIBRARY_COLUMNS, sectionColumns } from '../lists/boardColumns';
 import { GymWeek, ShoppingBudget } from '../lists/ListProgress';
 import { buildRoutineParts, buildMixParts, type RoutinePart } from '../../utils/routineBreakdown';
-import { calculateTasksDuration, calculateCompletedTasksDuration, getTaskDuration, type TasksDurationSummary } from '../../utils/taskDuration';
+import { calculateTasksDuration, calculateCompletedTasksDuration, getTaskDuration, type TasksDurationSummary, formatDuration } from '../../utils/taskDuration';
 import { getReservedFrequencyColor } from '../../constants/colors';
 import { BatchTaskActionsBar } from '../tasks/BatchTaskActionsBar';
 import { downloadIcsFile } from '../../utils/icsExporter';
@@ -85,7 +86,7 @@ import { NotificationService } from '../../services/NotificationService';
 interface MainContentProps {
   currentView: string;
   onOpenNewTask: (sectionId?: string, initialTitle?: string) => void;
-  onOpenZenMode: (taskId: string) => void;
+  onFocusTask: (taskId: string) => void;
   onEditTask?: (taskId: string, initialFocus?: string) => void;
   onBackToSidebar?: () => void;
   onSelectView?: (view: string) => void;
@@ -160,7 +161,7 @@ const SMART_COLORS: Record<string, string> = {
   'smart_calendar': '#5856d6'
 };
 
-export function MainContent({ currentView, onOpenNewTask, onOpenZenMode, onEditTask, onBackToSidebar, onSelectView, isMobile, onStartSequence }: MainContentProps) {
+export function MainContent({ currentView, onOpenNewTask, onFocusTask, onEditTask, onBackToSidebar, onSelectView, isMobile, onStartSequence }: MainContentProps) {
   // Store selectors
   const tasks = useAppStore((state) => state.tasks);
   const allTasksArray = useMemo(() => Object.values(tasks), [tasks]);
@@ -3590,7 +3591,7 @@ const CORE_CYCLES = [
             indent={depth * 36}
             onToggle={handleToggleTask}
             onDelete={handleDeleteTask}
-            onOpenZenMode={onOpenZenMode}
+            onFocusTask={onFocusTask}
             onEdit={onEditTask || NOOP}
             index={index}
             // Las tareas se agrupan bajo la cabecera de su lista: repetirla en cada fila sobra.
@@ -3625,7 +3626,7 @@ const CORE_CYCLES = [
         </div>
       </div>
     );
-  }, [childCountByTaskId, mixedFrequencyIndexes, isSmartView, visibleIndexById, isCatCollapsed, toggleCategory, handleToggleTask, handleDeleteTask, onOpenZenMode, onEditTask, onSelectView, currentView, setSelectedPersonForProfile, recentlyCompletedIds, visibleTasks, handleMoveTaskUp, handleMoveTaskDown, handleReorderTasks, canStartIndividualTasks, handleStartTask, selectedTaskIds, handleToggleSelectTask, isMobile, isExplicitSelectionMode, viewRoutineSessionDates, cycles, listSections, lists, periodReferenceDate]);
+  }, [childCountByTaskId, mixedFrequencyIndexes, isSmartView, visibleIndexById, isCatCollapsed, toggleCategory, handleToggleTask, handleDeleteTask, onFocusTask, onEditTask, onSelectView, currentView, setSelectedPersonForProfile, recentlyCompletedIds, visibleTasks, handleMoveTaskUp, handleMoveTaskDown, handleReorderTasks, canStartIndividualTasks, handleStartTask, selectedTaskIds, handleToggleSelectTask, isMobile, isExplicitSelectionMode, viewRoutineSessionDates, cycles, listSections, lists, periodReferenceDate]);
 
   const CycleIcon = currentCycle ? getCycleIcon(currentCycle.icon) : null;
   const smartListInfo = !isSmartView ? null
@@ -3656,7 +3657,7 @@ const CORE_CYCLES = [
   const viewSkipLabel = currentCycle ? currentCycle.name.toLowerCase() : currentList ? currentList.name : 'este período';
 
   return (
-    <main className="main-content" data-smart={isSmartView || undefined} data-scrolled={isScrolled || undefined} style={{ ['--tint' as string]: viewColor }}>
+    <main className="main-content" data-smart={isSmartView || undefined} data-scrolled={isScrolled || undefined} style={{ ['--tint' as string]: viewColor, ['--on-tint' as string]: onTint(viewColor) }}>
       {/* Sticky Glass Top Bar */}
       <MainGlassHeader
         cycleViewLayout={currentCycle || isLimpiezaList(currentList?.id, currentList) ? cycleViewLayout : undefined}
@@ -3883,7 +3884,7 @@ const CORE_CYCLES = [
                         )}
                         {currentView === 'smart_today' && (
                           <>
-                            <DailyBriefingBanner onOpenTask={onEditTask} onStartTask={onOpenZenMode} onSelectView={onSelectView} />
+                            <DailyBriefingBanner onOpenTask={onEditTask} onStartTask={onFocusTask} onSelectView={onSelectView} />
                           </>
                         )}
                         {showMoodCheckIn && (
@@ -4045,7 +4046,7 @@ const CORE_CYCLES = [
                       ? calculateTasksDuration(todayHeader.sectionTaskIds.map(id => tasks[id]).filter(Boolean), listSections, lists, cycles, periodReferenceDate, todayHeader.sessionDates ?? viewRoutineSessionDates)
                       : null;
                     const hubDays = todayDuration
-                      ? gymHubDays.map(d => d.id === (data as any).activeGymSectionId ? { ...d, duration: todayDuration.activeMinutes > 0 ? todayDuration.formattedActive : undefined } : d)
+                      ? gymHubDays.map(d => d.id === (data as any).activeGymSectionId ? { ...d, duration: formatDuration(Math.round(todayDuration.activeMinutes)) || undefined } : d)
                       : gymHubDays;
                     return (
                       <div key={itemKey} data-index={index} style={{ ...itemStyle, padding: 0 }}>
@@ -4143,26 +4144,7 @@ const CORE_CYCLES = [
 
           {/* Se añade desde la barra de abajo (una sola forma de añadir, siempre en el mismo sitio) */}
 
-          {isActuallyEmpty && (
-            <div style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '100%',
-              minHeight: 0,
-              paddingBottom: 'calc(100px + env(safe-area-inset-bottom, 0px))',
-              boxSizing: 'border-box'
-            }}>
-              <div style={{ width: '100%', maxWidth: 420, padding: '0 16px' }}>
-                <MainEmptyState
-                  currentView={currentView}
-                  currentList={currentList}
-                  currentCycle={currentCycle}
-                />
-              </div>
-            </div>
-          )}
+          {isActuallyEmpty && <EmptyView view={currentView} list={currentList} cycle={currentCycle} />}
         </div>
 
         {/* Dynamic bottom dock spacer: ONLY when content naturally exceeds or approaches the viewport */}
@@ -4217,7 +4199,7 @@ const CORE_CYCLES = [
             });
             setDismissedEmergencyKey(emergencyModalKey);
             setEmergencyPromptBump((b) => b + 1);
-            onOpenZenMode(taskId);
+            onFocusTask(taskId);
           }}
           onDismiss={() => {
             saveEmergencyPromptState(currentList.id, {
@@ -4390,13 +4372,14 @@ const CORE_CYCLES = [
         </div>
       )}
 
-      <QuickWeightPromptModal
-        isOpen={Boolean(pendingWeightPrompt)}
-        task={pendingWeightPrompt?.task || null}
-        onConfirm={handleConfirmWeight}
-        onSkip={handleSkipWeight}
-        onCancel={handleCancelWeight}
-      />
+      <AnimatePresence>
+        {pendingWeightPrompt && (
+          <QuickWeightSheet
+            key={pendingWeightPrompt.task.id} task={pendingWeightPrompt.task} tint={lists.find((l) => l.id === pendingWeightPrompt.task.categoryId)?.color}
+            onConfirm={handleConfirmWeight} onSkip={handleSkipWeight} onClose={handleCancelWeight}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

@@ -18,7 +18,7 @@ interface SpotlightModalProps {
   onClose?: () => void;
   onSelectView: (view: string) => void;
   onEditTask?: (id: string) => void;
-  onOpenZenMode?: (id: string) => void;
+  onFocusTask?: (id: string) => void;
 }
 
 type Group = 'task' | 'list' | 'cycle' | 'action';
@@ -60,7 +60,7 @@ function matchScore(q: string, title: string, extra = ''): number {
   return -1;
 }
 
-export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onOpenZenMode }: SpotlightModalProps) {
+export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onFocusTask }: SpotlightModalProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isModalOpen = isOpen !== undefined ? isOpen : internalOpen;
 
@@ -178,7 +178,7 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onOp
               onEditTask?.(task.id);
               handleClose();
             },
-            focus: !completed && onOpenZenMode ? () => { onOpenZenMode(task.id); handleClose(); } : undefined,
+            focus: !completed && onFocusTask ? () => { onFocusTask(task.id); handleClose(); } : undefined,
           });
         });
     }
@@ -214,7 +214,7 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onOp
     // Sin búsqueda: primero las acciones. Con búsqueda: primero los recordatorios y, dentro de cada grupo, lo más parecido.
     const order: Group[] = q ? ['task', 'list', 'cycle', 'action'] : ['action', 'list', 'cycle', 'task'];
     return order.flatMap(g => result.filter(r => r.group === g).sort((a, b) => a.score - b.score));
-  }, [query, tasks, lists, cycles, sections, today, theme, onSelectView, onEditTask, onOpenZenMode, setTheme, handleClose]);
+  }, [query, tasks, lists, cycles, sections, today, theme, onSelectView, onEditTask, onFocusTask, setTheme, handleClose]);
 
   const activeIndex = Math.max(0, Math.min(selectedIndex, items.length - 1));
   const selected = items[activeIndex];

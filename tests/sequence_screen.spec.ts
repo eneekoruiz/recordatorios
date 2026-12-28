@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { bootApp } from './support/bootApp';
 
-// Cuenta atrás: una sola acción principal a la vista; sonido y «+1/+5/+10» plegados; lo que corre en segundo
-// plano se ve aparte y se puede dar por terminado.
+// Cuenta atrás: una sola acción principal; el sonido, en el menú; lo que corre en segundo plano se ve aparte y
+// se puede dar por terminado.
 test.use({ viewport: { width: 390, height: 844 } });
 
 test('pantalla de cuenta atrás: acciones plegadas y tareas en segundo plano con control', async ({ page }) => {
@@ -17,22 +17,17 @@ test('pantalla de cuenta atrás: acciones plegadas y tareas en segundo plano con
   });
   await page.getByRole('button', { name: 'Empezar lista' }).first().click();
 
-  // Tarea en paralelo: la acción principal es ponerla en marcha; nada de +1/+5/+10 ni de sonido a la vista.
+  // Tarea en paralelo: la acción principal es ponerla en marcha; el sonido, guardado en el menú.
   await expect(page.getByRole('heading', { name: 'Poner la lavadora' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Poner en marcha y seguir/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: '+ 5 min' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'En marcha, sigo con otra cosa' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Lluvia' })).toHaveCount(0);
-
-  // El tiempo y el sonido se abren a petición.
-  await page.getByRole('button', { name: 'Alargar hoy' }).click();
-  await expect(page.getByRole('button', { name: '+ 5 min' })).toBeVisible();
+  await page.getByRole('button', { name: 'Más opciones' }).click();
   await page.getByRole('button', { name: /Sonido ambiente/ }).click();
-  await expect(page.getByRole('radio', { name: 'Lluvia' })).toBeVisible();
   await page.getByRole('radio', { name: 'Lluvia' }).click();
   await expect(page.getByRole('radio', { name: 'Lluvia' })).toHaveCount(0);
 
   // La lavadora sigue en segundo plano con su propio control.
-  await page.getByRole('button', { name: /Poner en marcha y seguir/ }).click();
+  await page.getByRole('button', { name: 'En marcha, sigo con otra cosa' }).click();
   await expect(page.getByRole('heading', { name: 'Barrer la cocina' })).toBeVisible();
   const background = page.getByLabel('En segundo plano');
   await expect(background).toContainText('Poner la lavadora');
@@ -40,8 +35,8 @@ test('pantalla de cuenta atrás: acciones plegadas y tareas en segundo plano con
   await expect(background).toHaveCount(0);
 
   // Alargar es solo de hoy: no toca la duración guardada de la tarea.
-  await page.getByRole('button', { name: 'Alargar hoy' }).click();
-  await page.getByRole('button', { name: '+ 5 min' }).click();
+  await page.getByRole('button', { name: 'Añadir 5 minutos' }).click();
+  await expect(page.getByRole('button', { name: /^Pausar/ })).toContainText(/^(15:00|14:\d\d)/);
   expect(await page.evaluate(() => (window as any).useAppStore.getState().tasks['c2'].duration)).toBe(10);
 
   // Y la pantalla cabe sin desbordar.
@@ -59,10 +54,10 @@ test('lo que sigue en segundo plano sobrevive a cerrar la pantalla y recargar la
     window.dispatchEvent(new CustomEvent('select-view', { detail: 'list_colada2' }));
   });
   await page.getByRole('button', { name: 'Empezar lista' }).first().click();
-  await page.getByRole('button', { name: /Poner en marcha y seguir/ }).click();
-  await page.getByRole('button', { name: 'Salir del modo secuencia' }).click();
+  await page.getByRole('button', { name: 'En marcha, sigo con otra cosa' }).click();
+  await page.getByRole('button', { name: 'Salir', exact: true }).click();
   // Fuera del modo secuencia sigue a la vista, con lo que queda.
-  const bar = page.locator('.background-timers');
+  const bar = page.locator('.background-timers:not(.is-inline)');
   await expect(bar).toContainText('Poner la lavadora');
   await expect(bar).toContainText('quedan');
   // Y tras recargar la app, también (se guarda su hora de fin).

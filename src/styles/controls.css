@@ -1,0 +1,22 @@
+/* Las piezas de tocar que se repiten en toda la app: la acción grande, la discreta y el número entre − y +. */
+.btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 27px; background: var(--tint, var(--accent-fill)); color: var(--on-tint, var(--on-accent)); font: inherit; font-size: var(--type-headline); font-weight: 600; letter-spacing: -0.014em; cursor: pointer; transition: transform var(--press) ease, opacity var(--state); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled, .btn-quiet:disabled { opacity: 0.4; cursor: default; }
+.btn-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: var(--type-subhead); font-weight: 550; cursor: pointer; }
+
+/* Un número entre − y +: con las manos ocupadas, mejor que el teclado. */
+.stepper { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: stretch; height: 60px; border-radius: 18px; background: var(--surface); overflow: hidden; }
+.stepper.is-compact { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.stepper button { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--tint-ink, var(--accent)); cursor: pointer; }
+.stepper button:active { background: var(--fill); }
+.stepper label { position: relative; min-width: 0; font-size: 1.45rem; }
+.stepper label span { position: absolute; inset: 9px 0 auto; color: var(--ink-2); font-size: var(--type-caption); line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; }
+.stepper input { display: block; width: 100%; height: 60px; padding: 18px 0 0; box-sizing: border-box; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 1em; font-weight: 600; letter-spacing: -0.02em; text-align: center; }
+.stepper input::placeholder { color: var(--ink-3); font-weight: 500; }
+.stepper:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+
+/* La acción que decide, al pie de una hoja. */
+.sheet-actions { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.form-sheet .stepper { background: var(--sheet-card); }
+.quick-weight { display: grid; gap: 10px; }
+.quick-weight p { margin: 0 0 6px; color: var(--ink-2); font-size: var(--type-subhead); line-height: 1.4; text-align: center; }

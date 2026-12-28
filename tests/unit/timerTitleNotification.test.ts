@@ -32,22 +32,22 @@ describe('timerTitleNotification', () => {
   });
 
   it('updates document title with countdown formatted properly', () => {
-    setRestCountdownTitle(90, false);
-    expect(document.title).toContain('⏳ 01:30 · Descanso');
+    setRestCountdownTitle(90);
+    expect(document.title).toBe('1:30 · Descanso');
 
-    setRestCountdownTitle(125, true);
-    expect(document.title).toContain('⏳ 02:05 · Descanso ej.');
+    setRestCountdownTitle(3725);
+    expect(document.title).toBe('1:02:05 · Descanso');
   });
 
   it('triggers sound and updates title when rest finishes', () => {
     notifyRestFinished('Press banca');
     expect(SoundService.playRestEnd).toHaveBeenCalledTimes(1);
-    expect(document.title).toContain('🔔 ¡A entrenar! Press banca');
+    expect(document.title).toBe('Ahora: Press banca');
   });
 
   it('restores document title', () => {
     setRestCountdownTitle(30);
-    expect(document.title).toContain('⏳');
+    expect(document.title).toContain('0:30');
     restoreDocumentTitle();
     expect(document.title).toBe('Recordatorios');
   });

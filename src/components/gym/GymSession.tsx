@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Minus, Plus, TrendingDown, TrendingUp, Equal, Trophy, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronDown, Trophy } from 'lucide-react';
 import { undoSetKeepingDataSafe } from '../../utils/gymUndo';
 import { useAppStore } from '../../store/useAppStore';
 import type { TaskItem, TaskWeightLog } from '../../models/Task';
@@ -10,6 +11,10 @@ import { isCompletedInCurrentPeriod, matchesPeriod } from '../../services/TaskSe
 import { getEffectiveCycleId } from '../../utils/sectionRoutine';
 import { isSeriesTask, seriesDone, setRestSeconds, formatRestSeconds } from '../../utils/seriesTasks';
 import { previousForSet, previousSessions, suggestLoad, parseRepRange } from '../../utils/gymProgression';
+import { formatClock } from '../../utils/clock';
+import { formatDuration } from '../../utils/taskDuration';
+import { taskName } from '../../utils/taskName';
+import { DoneView, FocusBar, FocusScreen } from '../focus/FocusParts';
 import './gym-session.css';
 
 interface GymSessionProps {
@@ -21,13 +26,6 @@ interface GymSessionProps {
 interface Rest { endsAt: number; total: number; next: string }
 
 const DEFAULT_TRANSITION_SEC = 120;
-const fmtClock = (sec: number) => {
-  const s = Math.max(0, Math.round(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
-};
 const fmtKg = (kg: number) => String(Math.round(kg * 10) / 10).replace('.', ',');
 const parseNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
 const isToday = (iso?: string) => Boolean(iso && new Date(iso).toDateString() === new Date().toDateString());
@@ -83,7 +81,7 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
       // Un aviso por descanso, solo en segundo plano y si llega a tiempo (bloqueado, iOS para los temporizadores).
       if (document.hidden && Date.now() - rest.endsAt < 5000) {
         try {
-          NotificationService.getInstance().show('Descanso terminado', { body: `Siguiente: ${rest.next}`, tag: 'gym-rest', icon: '/icons/icon-192.png' });
+          NotificationService.getInstance().show('Descanso terminado', { body: `Ahora: ${rest.next}`, tag: 'gym-rest', icon: '/icons/icon-192.png' });
         } catch { /* sin permiso */ }
       }
     }, Math.max(0, ms));
@@ -142,10 +140,10 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
       updateTask(task.id, { weightLogs: [...(fresh.weightLogs || []).filter(l => !(l.set === set && isToday(l.date))), log] });
     }
     if (set < total) {
-      startRest(setRestSeconds(task), `Serie ${set + 1} · ${task.title}`);
+      startRest(setRestSeconds(task), `serie ${set + 1} de ${taskName(task)}`);
     } else {
       const { seconds, next } = transitionAfter(task.id);
-      if (next) { startRest(seconds, next.title); setOpenId(next.id); } else { setRest(null); setOpenId(null); }
+      if (next) { startRest(seconds, taskName(next)); setOpenId(next.id); } else { setRest(null); setOpenId(null); }
     }
   };
 
@@ -181,7 +179,7 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
       const before = (t.weightLogs || []).filter(l => !isToday(l.date) && l.reps);
       const bestBefore = Math.max(0, ...before.map(l => e1rm(l.weightKg, l.reps!)));
       if (bestToday && before.length && e1rm(bestToday.weightKg, bestToday.reps!) > bestBefore + 0.01) {
-        records.push(`${t.title}: ${fmtKg(bestToday.weightKg)} kg × ${bestToday.reps}`);
+        records.push(`${taskName(t)}: ${fmtKg(bestToday.weightKg)} kg × ${bestToday.reps}`);
       }
     }
     return { volume, setsDone, setsTotal, prevVolume, records };
@@ -190,46 +188,39 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
   const elapsed = (now - startedAt) / 1000;
   const allDone = exercises.length > 0 && exercises.every(isDone);
 
+  const kilos = `${Math.round(stats.volume).toLocaleString('es-ES')} kg`;
+  const close = () => (showSummary ? setShowSummary(false) : onClose());
+
   if (showSummary) {
     const diff = stats.prevVolume > 0 ? Math.round(((stats.volume - stats.prevVolume) / stats.prevVolume) * 100) : null;
     return (
-      <div className="gym-session" role="dialog" aria-modal="true" aria-label="Resumen del entreno">
-        <div className="gym-summary">
-          <span className="gym-summary-check" aria-hidden="true"><Check size={32} strokeWidth={3} /></span>
-          <h2>Entreno terminado</h2>
-          <p className="gym-summary-sub">{title}</p>
-          <dl className="gym-summary-stats">
-            <div><dt>Duración</dt><dd>{fmtClock(elapsed)}</dd></div>
-            <div><dt>Series</dt><dd>{stats.setsDone} de {stats.setsTotal}</dd></div>
-            <div><dt>Volumen</dt><dd>{Math.round(stats.volume).toLocaleString('es-ES')} kg</dd></div>
-            {diff !== null && <div><dt>Frente a la última vez</dt><dd>{diff > 0 ? '+' : ''}{diff} %</dd></div>}
-          </dl>
+      <FocusScreen label="Resumen del entreno" onExit={close}>
+        <DoneView
+          title="Entreno terminado" sub={`${title}, ${formatDuration(Math.max(1, Math.round(elapsed / 60)))}`}
+          rows={[
+            ['Series', `${stats.setsDone} de ${stats.setsTotal}`], ['Peso levantado', kilos],
+            ...(diff ? [['Frente a la última vez', diff > 0 ? `${diff} % más` : `${-diff} % menos`] as const] : []),
+          ]}
+          action="Listo" onAction={onClose}
+          secondary={!allDone && <button type="button" className="btn-quiet" onClick={close}>Seguir entrenando</button>}
+        >
           {stats.records.length > 0 && (
-            <section className="gym-summary-records" aria-label="Récords">
-              <h3><Trophy size={15} aria-hidden="true" /> Récords de hoy</h3>
-              <ul>{stats.records.map(r => <li key={r}>{r}</li>)}</ul>
-            </section>
+            <ul className="focus-rows" aria-label="Récords de hoy">
+              {stats.records.map((r) => <li key={r} className="is-record"><Trophy size={18} aria-hidden="true" />{r}</li>)}
+            </ul>
           )}
-          <button type="button" className="gym-primary" onClick={onClose}>Listo</button>
-        </div>
-      </div>
+        </DoneView>
+      </FocusScreen>
     );
   }
 
   return (
-    <div className="gym-session" role="dialog" aria-modal="true" aria-label={`Entreno: ${title}`}>
-      <header className="gym-session-bar">
-        <button type="button" className="gym-icon-btn" onClick={onClose} aria-label="Cerrar (el progreso se guarda)">
-          <X size={20} />
-        </button>
-        <div className="gym-session-title">
-          <strong>{title}</strong>
-          <span aria-label={`Tiempo de entreno ${fmtClock(elapsed)}`}>{fmtClock(elapsed)} · {stats.setsDone}/{stats.setsTotal} series · {Math.round(stats.volume).toLocaleString('es-ES')} kg</span>
-        </div>
-        <button type="button" className={`gym-finish${allDone ? ' is-ready' : ''}`} onClick={() => { HapticService.selection(); setShowSummary(true); }}>
-          Terminar
-        </button>
-      </header>
+    <FocusScreen label={`Entreno: ${title}`} onExit={onClose}>
+      <FocusBar
+        title={title} share={stats.setsDone / Math.max(1, stats.setsTotal)} exitLabel="Cerrar (el progreso se guarda)" onExit={onClose} wideAction
+        sub={<span aria-label={`Tiempo de entreno ${formatClock(elapsed)}`}>{formatClock(elapsed)}{stats.volume > 0 ? `, ${kilos}` : ''}</span>}
+        action={<button type="button" className="gym-finish" data-ready={allDone || undefined} onClick={() => { HapticService.selection(); setShowSummary(true); }}>Terminar</button>}
+      />
 
       <div className="gym-session-scroll">
         {exercises.map(task => {
@@ -238,9 +229,9 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
           if (!isSeriesTask(task)) {
             return (
               <div key={task.id} className={`gym-simple${done ? ' is-done' : ''}`}>
-                <span className="gym-simple-title">{task.title}</span>
+                <span className="gym-simple-title">{taskName(task)}</span>
                 <button type="button" className={`gym-check${done ? ' is-done' : ''}`} onClick={() => toggleSimple(task)}
-                  aria-pressed={done} aria-label={done ? `Desmarcar ${task.title}` : `Hecho: ${task.title}`}>
+                  aria-pressed={done} aria-label={done ? `Desmarcar ${taskName(task)}` : `Hecho: ${taskName(task)}`}>
                   <Check size={18} strokeWidth={3} aria-hidden="true" />
                 </button>
               </div>
@@ -250,24 +241,19 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
           const doneSets = Math.min(doneSetsOf(task), total);
           const suggestion = suggestLoad(task);
           const range = parseRepRange(task);
-          const SuggestIcon = suggestion.kind === 'up' ? TrendingUp : suggestion.kind === 'down' ? TrendingDown : Equal;
           return (
             <section key={task.id} className={`gym-ex${open ? ' is-open' : ''}${done ? ' is-done' : ''}`} data-testid="gym-exercise">
               <button type="button" className="gym-ex-head" onClick={() => setOpenId(open ? '__none__' : task.id)} aria-expanded={open}>
-                <span className="gym-ex-name">{task.title}</span>
+                <span className="gym-ex-name">{taskName(task)}</span>
                 <span className="gym-ex-meta">
-                  {doneSets}/{total}{range ? ` · ${range.min === range.max ? range.min : `${range.min}–${range.max}`} reps` : ''} · descanso {formatRestSeconds(setRestSeconds(task))}
+                  {done ? `${total} series hechas` : `${doneSets} de ${total}${range ? `, ${range.min === range.max ? range.min : `${range.min}–${range.max}`} repeticiones` : ''}, descanso de ${formatRestSeconds(setRestSeconds(task))}`}
                 </span>
                 <ChevronDown size={18} className="gym-ex-chevron" aria-hidden="true" />
               </button>
               {open && (
                 <>
-                  {!done && (
-                    <p className={`gym-suggest is-${suggestion.kind}`}>
-                      <SuggestIcon size={14} aria-hidden="true" /> {suggestion.reason}
-                    </p>
-                  )}
-                  <div className="gym-table" role="table" aria-label={`Series de ${task.title}`}>
+                  {!done && <p className="gym-suggest">{suggestion.reason}</p>}
+                  <div className="gym-table" role="table" aria-label={`Series de ${taskName(task)}`}>
                     <div className="gym-row gym-row-head" role="row">
                       <span role="columnheader">Serie</span>
                       <span role="columnheader">Anterior</span>
@@ -314,30 +300,30 @@ export function GymSession({ taskIds, title, onClose }: GymSessionProps) {
             </section>
           );
         })}
-        {allDone && (
-          <button type="button" className="gym-primary gym-finish-all" onClick={() => setShowSummary(true)}>Ver el resumen</button>
-        )}
       </div>
 
-      {rest && (
-        <div className={`gym-rest${restLeft <= 0 ? ' is-over' : ''}`} role="timer" aria-live="polite"
-          aria-label={restLeft > 0 ? `Descanso: quedan ${fmtClock(restLeft)}` : 'Descanso terminado'}>
-          <div className="gym-rest-progress" style={{ transform: `scaleX(${Math.min(1, Math.max(0, 1 - restLeft / rest.total))})` }} aria-hidden="true" />
-          <div className="gym-rest-body">
+      <AnimatePresence>
+        {rest && (
+          <motion.div
+            key="descanso" className="gym-rest" data-over={restLeft <= 0 || undefined} role="timer" aria-live="polite"
+            aria-label={restLeft > 0 ? `Descanso: quedan ${formatClock(restLeft)}` : 'Descanso terminado'}
+            initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', damping: 32, stiffness: 360 }}
+          >
+            <div className="gym-rest-progress" style={{ transform: `scaleX(${Math.min(1, Math.max(0, 1 - restLeft / rest.total))})` }} aria-hidden="true" />
             <div className="gym-rest-text">
-              <strong>{restLeft > 0 ? fmtClock(restLeft) : 'A por ella'}</strong>
-              <span>Siguiente: {rest.next}</span>
+              <strong>{restLeft > 0 ? formatClock(restLeft) : 'Listo'}</strong>
+              <span>Ahora: {rest.next}</span>
             </div>
             {restLeft > 0 && (
               <>
-                <button type="button" className="gym-rest-btn" onClick={() => adjustRest(-15)} aria-label="Quitar 15 segundos"><Minus size={14} /> 15</button>
-                <button type="button" className="gym-rest-btn" onClick={() => adjustRest(15)} aria-label="Añadir 15 segundos"><Plus size={14} /> 15</button>
+                <button type="button" onClick={() => adjustRest(-15)} aria-label="Quitar 15 segundos">− 15</button>
+                <button type="button" onClick={() => adjustRest(15)} aria-label="Añadir 15 segundos">+ 15</button>
               </>
             )}
-            <button type="button" className="gym-rest-btn gym-rest-skip" onClick={() => setRest(null)}>{restLeft > 0 ? 'Saltar' : 'Cerrar'}</button>
-          </div>
-        </div>
-      )}
-    </div>
+            <button type="button" onClick={() => setRest(null)}>{restLeft > 0 ? 'Saltar' : 'Vale'}</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </FocusScreen>
   );
 }

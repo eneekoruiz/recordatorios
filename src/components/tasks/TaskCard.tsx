@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
-import { motion, useMotionValue, useTransform, useMotionValueEvent, animate } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useTransform, useMotionValueEvent, animate } from 'framer-motion';
 import { ArrowLeftRight, ChevronDown, Flag, GripVertical, Info, Lock, RotateCcw, X } from 'lucide-react';
 import type { TaskItem, ListSection } from '../../models/Task';
 import { useAppStore, isTaskCompleted } from '../../store/useAppStore';
@@ -35,7 +35,7 @@ interface TaskCardProps {
   task: TaskItem;
   onToggle: (id: string, forceReverse?: boolean, customTimestamp?: number | Date) => void;
   onDelete: (id: string) => void;
-  onOpenZenMode?: (id: string) => void;
+  onFocusTask?: (id: string) => void;
   onEdit: (id: string, initialFocus?: string) => void;
   index?: number;
   showListName?: boolean;
@@ -126,7 +126,7 @@ function priorityOf(value: unknown): PriorityLevel | null {
 }
 
 export const TaskCard = React.memo(function TaskCard({
-  task, onToggle, onDelete, onOpenZenMode, onEdit, index, showListName = true, hideDueDate = false, frequencyMode = 'glyph', isFirstInSection, isLastInSection, previousTaskId, hasChildren, childCount = 0, isExpanded, onToggleExpand, indent = 0, onNavigateView, onPersonClick, isGracePeriod,
+  task, onToggle, onDelete, onFocusTask, onEdit, index, showListName = true, hideDueDate = false, frequencyMode = 'glyph', isFirstInSection, isLastInSection, previousTaskId, hasChildren, childCount = 0, isExpanded, onToggleExpand, indent = 0, onNavigateView, onPersonClick, isGracePeriod,
   onMoveUp, onMoveDown, canMoveUp, canMoveDown, onReorderTasks, onStartTask,
   isSelected, onToggleSelect, isSelectionMode, referenceDate: propReferenceDate, contextPeriodicity, sessionDates
 }: TaskCardProps) {
@@ -387,7 +387,7 @@ export const TaskCard = React.memo(function TaskCard({
 
 
   const openContextMenu = useCallback(() => {
-    if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
+    if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
       return;
     }
     HapticService.impact('medium');
@@ -947,7 +947,7 @@ export const TaskCard = React.memo(function TaskCard({
       onDrop={handleDrop}
       style={{ ['--tint' as string]: listTint || 'var(--accent)', ['--on-tint' as string]: onTint(listTint), ['--indent' as string]: `${indent}px` }}
       onPointerDown={(e) => {
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
           return;
         }
         if (isEditingTitle || isEditingNote) return;
@@ -1028,7 +1028,7 @@ export const TaskCard = React.memo(function TaskCard({
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
           return;
         }
         if (longPressTimer.current) {
@@ -1404,11 +1404,9 @@ export const TaskCard = React.memo(function TaskCard({
         )}
       </motion.div>
 
-      <ExerciseSwapModal
-        task={task}
-        isOpen={isSwapModalOpen}
-        onClose={() => setIsSwapModalOpen(false)}
-      />
+      <AnimatePresence>
+        {isSwapModalOpen && <ExerciseSwapModal task={task} onClose={() => setIsSwapModalOpen(false)} />}
+      </AnimatePresence>
 
       <TaskContextMenu
         task={task}
@@ -1419,7 +1417,7 @@ export const TaskCard = React.memo(function TaskCard({
         nestTask={nestTask}
         previousTaskId={previousTaskId}
         onDelete={() => setIsDeleteConfirmOpen(true)}
-        onOpenZenMode={onOpenZenMode}
+        onFocusTask={onFocusTask}
         onToggle={handleCheck}
         isCompleted={isEffectivelyDone}
         onMoveUp={onMoveUp && canMoveUp ? () => onMoveUp(task.id) : undefined}

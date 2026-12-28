@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import { MoreHorizontal, ChevronDown, Check, Plus, Play } from 'lucide-react';
-import { DurationInfoCard } from '../../ui/DurationInfoCard';
+import { AnimatePresence } from 'framer-motion';
+import { DurationSheet } from '../../ui/DurationSheet';
 import { HapticService } from '../../../services/HapticService';
 import type { SectionMenuState } from './SectionContextMenu';
 import { formatSummaryDuration, type TasksDurationSummary } from '../../../utils/taskDuration';
@@ -270,7 +271,7 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
   );
 
   const openSectionMenu = useCallback(() => {
-    if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
+    if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
       return;
     }
     HapticService.selection();
@@ -520,13 +521,13 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
           return;
         }
         openSectionMenu();
       }}
       onPointerDown={(e) => {
-        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .duration-info-card-overlay, .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"], .spotlight-overlay, .drawer-overlay, .prompt-overlay, .premium-overlay')) {
           return;
         }
         if ((e.target as HTMLElement).closest('button, input')) return;
@@ -743,20 +744,16 @@ export const MainSectionHeader: React.FC<MainSectionHeaderProps> = ({
         <span className="section-drop-note">Mover aquí</span>
       )}
 
-      {canShowDurationBreakdown && durSummary && durSummary.activeMinutes > 0 && (
-        <DurationInfoCard
-          isOpen={isSectionDurationOpen}
-          onClose={() => setIsSectionDurationOpen(false)}
-          title={data.title}
-          color={data.color}
-          totalSummary={durSummary}
-          completedSummary={completedDurationSummary}
-          routineParts={hasAccumulatedBreakdown ? data.routineParts : null}
-          mixParts={hasMixBreakdown ? mixParts : null}
-          onStartSequence={_onStartSectionSequence}
-          pendingCount={data.pendingCount ?? pendingTaskCount ?? data.sectionTaskIds?.length}
-        />
-      )}
+      <AnimatePresence>
+        {isSectionDurationOpen && canShowDurationBreakdown && durSummary && durSummary.activeMinutes > 0 && (
+          <DurationSheet
+            title={data.title} color={data.color} pending={durSummary} done={completedDurationSummary}
+            parts={hasAccumulatedBreakdown ? data.routineParts : hasMixBreakdown ? mixParts : null}
+            pendingCount={data.pendingCount ?? pendingTaskCount ?? data.sectionTaskIds?.length}
+            onStart={_onStartSectionSequence} onClose={() => setIsSectionDurationOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

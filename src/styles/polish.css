@@ -648,7 +648,6 @@ button[aria-label="Opciones de sección"]::before {
 
 /* ── Cabecera de pantallas de servicio (Estadísticas, Importar…) ─────── */
 
-
 /* Acceso en móvil: la cabecera se compacta (icono + nombre) para que el formulario quede a la vista sin desplazarse */
 @media (max-width: 860px) {
   .auth-hero-panel { flex-direction: row !important; align-items: center; padding: 14px 16px !important; gap: 12px !important; border-radius: 18px !important; }
@@ -677,7 +676,6 @@ button[aria-label="Opciones de sección"]::before {
 
 /* Conteo numérico vertical compacto en cabeceras de sección */
 
-
 .widget-check { min-width: 44px !important; width: 44px !important; height: 44px !important; background: transparent; }
 .integration-instructions { margin-bottom: 8px; }
 :where([role="dialog"], [role="alertdialog"]) :where(button) { min-height: 44px; min-width: 44px; }
@@ -690,7 +688,6 @@ button[aria-label="Opciones de sección"]::before {
 @media (max-width: 340px) {
   .cal { padding-left: 6px; padding-right: 6px; }
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════════
    Cabecera de sección (MainSectionHeader) — dos líneas como mucho.
@@ -798,17 +795,3 @@ button[aria-label="Opciones de sección"]::before {
 .board-add:focus-within { color: var(--accent); }
 .board-new { flex: 0 0 46px; display: grid; place-items: center; height: 46px; padding: 0; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--ink) 5%, transparent); font: inherit; font-weight: 550; color: var(--accent); cursor: pointer; }
 
-/* Presupuesto de la compra y objetivo del gimnasio */
-.list-progress { margin: 4px 16px 12px; padding: 13px 16px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline); }
-.list-progress p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.3em; font-size: 0.93rem; color: var(--ink-2); }
-.list-progress strong { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
-.list-progress p > span { margin-left: auto; }
-.list-progress-bar { margin-top: 9px; height: 7px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.list-progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--green); transform-origin: left; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.list-progress[data-over] .list-progress-bar span { background: var(--red); }
-.list-progress[data-over] p > span { color: var(--red); }
-.gym-week ol { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); margin: 11px 0 0; padding: 0; }
-.gym-week li { display: grid; place-items: center; }
-.gym-week li > span:first-child { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.gym-week li[data-today] > span:first-child { box-shadow: inset 0 0 0 1.8px #E63946; }
-.gym-week li[data-done] > span:first-child { color: #fff; background: #D62F3C; }

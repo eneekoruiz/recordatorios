@@ -1,72 +1,29 @@
 import { NotificationService } from '../services/NotificationService';
 import { SoundService } from '../services/SoundService';
+import { formatClock } from './clock';
 
-const ORIGINAL_TITLE = 'Recordatorios';
-let titleResetTimeout: number | null = null;
+const APP = 'Recordatorios';
+let reset: number | null = null;
 
-function formatMMSS(seconds: number): string {
-  const m = Math.floor(Math.max(0, seconds) / 60);
-  const s = Math.max(0, seconds) % 60;
-  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-}
+const setTitle = (text: string) => {
+  if (reset !== null) window.clearTimeout(reset);
+  reset = null;
+  document.title = text;
+};
 
-/**
- * Actualiza el título de la pestaña con la cuenta atrás si la pestaña está en segundo plano.
- */
-export function setRestCountdownTitle(secondsLeft: number, isBetweenExercises: boolean = false): void {
-  if (typeof document === 'undefined') return;
-  
-  if (titleResetTimeout) {
-    window.clearTimeout(titleResetTimeout);
-    titleResetTimeout = null;
-  }
+/** El descanso, en la pestaña: «0:45 · Descanso». */
+export const setRestCountdownTitle = (secondsLeft: number) => setTitle(`${formatClock(secondsLeft)} · Descanso`);
 
-  const prefix = isBetweenExercises ? 'Descanso ej.' : 'Descanso';
-  document.title = `⏳ ${formatMMSS(secondsLeft)} · ${prefix} | ${ORIGINAL_TITLE}`;
-}
-
-/**
- * Notifica que el descanso ha concluido mediante sonido, destello en el título y notificación push local.
- */
-export function notifyRestFinished(nextExerciseTitle?: string): void {
-  if (typeof document === 'undefined') return;
-
+/** Acabó: suena, lo dice la pestaña y, si la app no está a la vista, un aviso. */
+export function notifyRestFinished(next?: string): void {
   SoundService.playRestEnd();
-
-  const titleAlert = nextExerciseTitle
-    ? `🔔 ¡A entrenar! ${nextExerciseTitle}`
-    : '🔔 ¡Descanso terminado!';
-
-  document.title = `${titleAlert} | ${ORIGINAL_TITLE}`;
-
-  // Si la pestaña no está visible, enviar aviso mediante NotificationService
+  setTitle(next ? `Ahora: ${next}` : 'Descanso terminado');
   if (document.hidden) {
     try {
-      NotificationService.getInstance().show('Descanso completado', {
-        body: nextExerciseTitle ? `Siguiente: ${nextExerciseTitle}` : 'Es hora de comenzar la siguiente serie.',
-        icon: '/favicon.ico',
-        tag: 'rest-timer-finished'
-      });
-    } catch {
-      // Ignorar si el usuario bloqueó notificaciones
-    }
+      NotificationService.getInstance().show('Descanso terminado', { body: next ? `Ahora: ${next}` : undefined, icon: '/icons/icon-192.png', tag: 'rest-timer-finished' });
+    } catch { /* sin permiso para avisar */ }
   }
-
-  // Restaurar el título original después de 8 segundos o cuando la pestaña se active
-  if (titleResetTimeout) window.clearTimeout(titleResetTimeout);
-  titleResetTimeout = window.setTimeout(() => {
-    restoreDocumentTitle();
-  }, 8000);
+  reset = window.setTimeout(restoreDocumentTitle, 8000);
 }
 
-/**
- * Restaura el título estándar de la aplicación.
- */
-export function restoreDocumentTitle(): void {
-  if (typeof document === 'undefined') return;
-  if (titleResetTimeout) {
-    window.clearTimeout(titleResetTimeout);
-    titleResetTimeout = null;
-  }
-  document.title = ORIGINAL_TITLE;
-}
+export const restoreDocumentTitle = () => setTitle(APP);

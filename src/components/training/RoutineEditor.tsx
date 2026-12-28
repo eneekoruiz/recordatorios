@@ -86,7 +86,7 @@ export function RoutineEditor({ routine, onSave, onClose }: { routine: Routine; 
                   <LinkRow title={e.name} sub={summary(e)} open={openId === e.id} onClick={() => setOpenId(openId === e.id ? null : e.id)} />
                   {openId === e.id && (
                     <div className="routine-exercise">
-                      {about(e) && <p className="tr-muted">{about(e)}</p>}
+                      {about(e) && <p className="routine-about">{about(e)}</p>}
                       <StepperRow title="Series" value={e.sets} min={1} max={12} onChange={(sets) => patchExercise(e.id, { sets })} />
                       <StepperRow title="Repeticiones, de" value={e.repMin} min={1} max={50} onChange={(repMin) => patchExercise(e.id, { repMin, repMax: Math.max(e.repMax, repMin) })} />
                       <StepperRow title="Repeticiones, a" value={e.repMax} min={e.repMin} max={50} onChange={(repMax) => patchExercise(e.id, { repMax })} />

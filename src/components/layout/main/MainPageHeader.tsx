@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Folder, House, Inbox, Layers, Plus, ShieldAlert, Sparkles, Star, Trash2, X } from 'lucide-react';
-import { DurationInfoCard } from '../../ui/DurationInfoCard';
+import { AnimatePresence } from 'framer-motion';
+import { DurationSheet } from '../../ui/DurationSheet';
 import { AppleSegmentedControl } from '../../ui/AppleSegmentedControl';
 import { confirmDialog } from '../../ui/confirmDialog';
 import { HapticService } from '../../../services/HapticService';
@@ -408,20 +409,14 @@ export function MainPageHeader({
         )}
       </header>
 
-      {canOpenDuration && totalDuration && minutes > 0 && (
-        <DurationInfoCard
-          isOpen={isDurationCardOpen}
-          onClose={() => setIsDurationCardOpen(false)}
-          title={title}
-          color={viewColor}
-          totalSummary={totalDuration}
-          completedSummary={completedDuration}
-          routineParts={mixParts}
-          mixParts={mixParts}
-          onStartSequence={onStartSequence}
-          pendingCount={activeVisibleCount}
-        />
-      )}
+      <AnimatePresence>
+        {isDurationCardOpen && canOpenDuration && totalDuration && minutes > 0 && (
+          <DurationSheet
+            title={title} color={viewColor} pending={totalDuration} done={completedDuration} parts={mixParts} pendingCount={activeVisibleCount}
+            onStart={onStartSequence} onClose={() => setIsDurationCardOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }

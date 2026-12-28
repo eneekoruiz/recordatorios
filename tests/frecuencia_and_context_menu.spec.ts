@@ -407,36 +407,18 @@ test.describe('Frecuencia Smart Lists, Spacing, and Section Routine Toggles', ()
 
     await page.waitForTimeout(500);
 
-    // ListSequenceMode overlay should be open
-    const sequenceOverlay = page.locator('text=Poner la lavadora');
-    await expect(sequenceOverlay.first()).toBeVisible({ timeout: 5000 });
+    // Tarea en paralelo: dice cuánto te ocupa, cuánto va sola, y la acción es dejarla en marcha.
+    await expect(page.getByTestId('sequence-title')).toHaveText('Poner la lavadora');
+    await expect(page.getByText(/luego va sola/)).toBeVisible();
+    const leaveRunning = page.getByRole('button', { name: 'En marcha, sigo con otra cosa' });
+    await leaveRunning.click();
 
-    // Parallel task badge should be visible
-    const parallelBadge = page.locator('text=Tarea en paralelo');
-    await expect(parallelBadge.first()).toBeVisible({ timeout: 5000 });
+    // Pasa a la siguiente y la lavadora sigue contando aparte.
+    await expect(page.getByTestId('sequence-title')).toHaveText('Barrer la cocina');
+    await expect(page.getByRole('region', { name: 'En segundo plano' })).toContainText('Poner la lavadora');
 
-    // "Poner en marcha y seguir" action button should be visible
-    const parallelActionBtn = page.locator('button:has-text("Poner en marcha y seguir")');
-    await expect(parallelActionBtn).toBeVisible({ timeout: 5000 });
-
-    // Click "Poner en marcha y seguir" -> should advance to next task "Barrer la cocina" and show running parallel pill in top bar
-    await parallelActionBtn.click();
-    await page.waitForTimeout(500);
-
-    // Next task should now be displayed
-    const nextTask = page.locator('text=Barrer la cocina');
-    await expect(nextTask.first()).toBeVisible({ timeout: 5000 });
-
-    // Top bar should show background parallel task chip
-    const parallelChip = page.locator('text=Poner la lavadora');
-    await expect(parallelChip.first()).toBeVisible({ timeout: 5000 });
-
-    // Press Escape to exit sequence mode
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-
-    // Sequence overlay should be closed
-    await expect(page.locator('button:has-text("Poner en marcha y seguir")')).not.toBeVisible();
+    await expect(page.getByTestId('sequence-title')).toHaveCount(0);
   });
 
   test('5. Creación de ciclo temporal con presets y eliminación segura sin vista fantasma «Ciclos»', async ({ page }) => {

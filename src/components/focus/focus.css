@@ -1,0 +1,89 @@
+/* Una sola cosa a pantalla completa: la cuenta atrás de una lista, concentrarse en algo, un entrenamiento. */
+.focus-screen {
+  position: fixed; inset: 0; z-index: 99998; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: max(env(safe-area-inset-top), 8px) var(--gutter) max(env(safe-area-inset-bottom), 16px);
+  background: var(--canvas); color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.focus-screen > :not(.focus-screen) { width: 100%; max-width: 480px; margin-inline: auto; }
+
+/* Arriba: salir, dónde vas y lo demás. */
+.focus-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; min-height: 48px; }
+.focus-bar.has-action { grid-template-columns: minmax(44px, auto) minmax(0, 1fr) auto; }
+.focus-bar > .focus-icon:first-child { margin-left: -10px; }
+.focus-bar > .focus-icon:last-child { margin-right: -10px; }
+.focus-bar-title { display: flex; flex-direction: column; min-width: 0; text-align: center; line-height: 1.25; }
+.focus-bar-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-bar-title strong { font-size: var(--type-body); font-weight: 600; letter-spacing: -0.012em; }
+.focus-bar-title span { font-size: var(--type-footnote); color: var(--ink-2); }
+.focus-icon { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+.focus-progress { flex: none; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+.focus-progress > div { height: 100%; border-radius: inherit; background: var(--tint, var(--accent)); transition: width 0.4s var(--ease); }
+
+/* En medio: lo que toca. */
+.focus-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; }
+.focus-body::-webkit-scrollbar { display: none; }
+.focus-center { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; margin: auto; padding: 16px 0; box-sizing: border-box; text-align: center; }
+.focus-eyebrow { margin: 0; color: var(--ink-2); font-size: var(--type-subhead); }
+.focus-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.7rem, 4.4dvh, 2.2rem); font-weight: 700; line-height: 1.14; letter-spacing: -0.022em; text-wrap: balance; overflow-wrap: anywhere; }
+.focus-note { margin: 0; max-width: 34ch; color: var(--ink-2); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+.focus-hint { margin: 0; max-width: 38ch; color: var(--ink-2); font-size: var(--type-subhead); line-height: 1.4; text-wrap: pretty; }
+.focus-dots { display: flex; gap: 6px; margin: 2px 0; }
+.focus-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-strong); }
+.focus-dots .is-done { background: var(--tint, var(--accent)); }
+.focus-dots .is-now { background: transparent; box-shadow: inset 0 0 0 2px var(--tint, var(--accent)); }
+
+/* El reloj: se vacía según pasa el tiempo; tocarlo lo para. */
+.focus-ring { position: relative; flex: none; width: min(256px, 34dvh, 72vw); aspect-ratio: 1; margin: 12px 0 8px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; }
+button.focus-ring { cursor: pointer; transition: transform var(--press) ease; }
+button.focus-ring:active { transform: scale(0.98); }
+.focus-ring.is-small { width: min(208px, 27dvh, 60vw); }
+.focus-ring > svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.focus-ring circle { fill: none; stroke-width: 9; }
+.focus-ring-track { stroke: var(--fill); }
+.focus-ring-fill { stroke: var(--ring-color, var(--tint, var(--accent))); stroke-linecap: round; transition: stroke-dashoffset 0.3s linear, opacity var(--state); }
+.focus-ring[data-paused] .focus-ring-fill { opacity: 0.4; }
+.focus-ring-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.focus-ring-time { font-family: var(--font-display); font-size: clamp(2.6rem, 7.4dvh, 3.75rem); font-weight: 500; line-height: 1; letter-spacing: -0.035em; }
+.focus-ring.is-small .focus-ring-time { font-size: clamp(2.2rem, 6dvh, 3.1rem); }
+.focus-ring-time.is-long { font-size: clamp(2rem, 5.4dvh, 2.75rem); }
+.focus-ring-state { position: absolute; bottom: 18%; display: flex; color: var(--ink-3); }
+.focus-ring[data-over] .focus-ring-time { color: var(--orange); }
+
+.focus-adjust { display: flex; justify-content: center; gap: 8px; }
+.focus-adjust button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--fill); color: var(--ink); font: inherit; font-size: var(--type-subhead); font-weight: 550; cursor: pointer; }
+.focus-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 12px; }
+.focus-stack { display: grid; gap: 10px; width: 100%; margin-top: 16px; }
+.focus-rir { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; }
+.focus-rir > span { margin-right: 4px; color: var(--ink-2); font-size: var(--type-subhead); }
+.focus-rir button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--fill); color: var(--ink); font: inherit; font-size: var(--type-body); cursor: pointer; }
+.focus-rir button[aria-checked='true'] { background: var(--accent-fill); color: var(--on-accent); }
+
+/* Abajo: una acción grande; las demás, en texto. */
+.focus-dock { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.focus-next { margin: 0 0 10px; color: var(--ink-2); font-size: var(--type-subhead); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-next b { font-weight: 600; color: var(--ink); }
+.focus-dock-row { display: flex; justify-content: center; gap: 4px; }
+.focus-dock > .btn-quiet { align-self: center; }
+
+/* Al acabar. */
+.focus-done { flex: none; width: 76px; height: 76px; margin-bottom: 8px; border-radius: 50%; display: grid; place-items: center; background: var(--tint, var(--green)); color: var(--on-tint, #fff); }
+.focus-rows { width: 100%; margin: 20px 0 0; padding: 0 16px; box-sizing: border-box; border-radius: var(--radius-lg); background: var(--surface); }
+.focus-rows > * { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 0; list-style: none; font-size: var(--type-body); text-align: left; }
+.focus-rows > * + *::before { content: ''; position: absolute; inset: 0 -16px auto 0; height: 0.5px; background: var(--hairline); }
+.focus-rows dt, .focus-rows span:last-child { color: var(--ink-2); }
+.focus-rows dt { color: var(--ink); }
+.focus-rows dd { margin: 0; color: var(--ink-2); }
+.focus-rows li svg { flex: none; color: var(--orange); }
+.focus-rows li.is-record { justify-content: flex-start; padding: 10px 0; box-sizing: border-box; line-height: 1.35; }
+.focus-screen .insight-card { width: 100%; margin-top: 12px; box-sizing: border-box; text-align: left; }
+.focus-notes { width: 100%; margin-top: 12px; min-height: 84px; padding: 13px 16px; box-sizing: border-box; border: 0; border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--type-body); line-height: 1.4; text-align: left; resize: none; outline: none; }
+.focus-notes::placeholder { color: var(--ink-3); }
+
+@media (max-height: 620px) {
+  .focus-center { gap: 6px; padding: 8px 0; }
+  .focus-ring { margin: 6px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-ring-fill, .focus-progress > div { transition: none; }
+}
