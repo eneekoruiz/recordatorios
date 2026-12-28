@@ -7,7 +7,8 @@ import { ListMark } from '../layout/sidebar/ListRow';
 import { TaskCheck } from '../tasks/card/TaskCheck';
 import { FormGroup, SelectRow } from '../ui/FormRows';
 import { getAutoListIcon } from '../../constants/icons';
-import { getWeeklyScheduleForDate } from '../../utils/weeklyPlan';
+import { getGymDayForDate } from '../../utils/weeklyPlan';
+import { getTrainingDayPlan } from '../../utils/trainingDays';
 import { useAppStore } from '../../store/useAppStore';
 import { useCalendarStore } from '../../store/useCalendarStore';
 import { buildCalendar, dayKey, monthWeeks, parseDayKey } from '../../utils/calendar';
@@ -109,8 +110,12 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
 
   const gymList = lists.find((l) => isGymList(l.id, l));
   const gymSections = listSections.filter((s) => s.listId === gymList?.id);
+  const gymToday = useMemo(() => {
+    const plan = getTrainingDayPlan(gymList?.id, listSections, Object.values(tasks), undefined, undefined, gymList?.activeRoutineSplit || undefined);
+    return plan && { sectionId: plan.currentId, doneToday: plan.status[plan.currentId] === 'done_today' };
+  }, [gymList?.id, gymList?.activeRoutineSplit, listSections, tasks, today]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Qué toca en el gimnasio ese día, si hay lista de gimnasio. */
-  const gymPlan = (date: Date) => (gymList ? getWeeklyScheduleForDate(date, gymList.activeRoutineSplit || 'torso_pierna_4d', gymSections, Object.values(tasks)) : null);
+  const gymPlan = (date: Date) => (gymList ? getGymDayForDate(date, gymList.activeRoutineSplit || 'torso_pierna_4d', gymSections, Object.values(tasks), gymToday) : null);
 
   const select = (date: Date) => {
     if (date.getFullYear() !== visible.year || date.getMonth() !== visible.month) {
@@ -212,7 +217,7 @@ export function CalendarView({ onSelectView, onEditTask }: CalendarViewProps) {
       );
     }
     const plan = date ? gymPlan(date) : null;
-    if (plan && !plan.isRest) all.push({ key: `gym-${dayKey(date!)}`, label: plan.title, color: gymList!.color || DEFAULT_COLOR });
+    if (plan && !plan.isRest) all.push({ key: `gym-${dayKey(date!)}`, label: plan.title.replace(/^Tren (?=\S)/, ''), color: gymList!.color || DEFAULT_COLOR });
     return { shown: all.slice(0, MAX_CHIPS), more: Math.max(0, all.length - MAX_CHIPS) };
   };
   const renderRound = (round: CalendarRound) => (

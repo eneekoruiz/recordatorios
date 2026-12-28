@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getWeeklySplitSchedule, getWeeklyScheduleForDate } from '../../src/utils/weeklyPlan';
+import { getWeeklySplitSchedule, getWeeklyScheduleForDate, getGymDayForDate } from '../../src/utils/weeklyPlan';
 import type { ListSection } from '../../src/models/Task';
 
 describe('weeklyPlan', () => {
@@ -83,5 +83,23 @@ describe('weeklyPlan', () => {
     expect(thursPlan?.isRest).toBe(false);
     expect(thursPlan?.shortLabel).toBe('Día 3');
     expect(thursPlan?.title).toBe('Tren Superior B');
+  });
+
+  it('sigue la rotación desde lo que la lista da por actual', () => {
+    const tuesday = new Date(2026, 9, 27, 10); // la plantilla diría «Día 2»
+    const at = (day: number) => getGymDayForDate(new Date(2026, 9, day), 'torso_pierna_4d', dummySections, [], { sectionId: dummySections[0].id, doneToday: false }, tuesday);
+    expect(at(27)?.dayNumber).toBe(1);
+    expect(at(28)?.isRest).toBe(true);
+    expect(at(29)?.dayNumber).toBe(2);
+    expect(at(30)?.dayNumber).toBe(3);
+    expect(getGymDayForDate(new Date(2026, 10, 2), 'torso_pierna_4d', dummySections, [], { sectionId: dummySections[0].id, doneToday: false }, tuesday)?.dayNumber).toBe(4);
+    // El lunes ya pasó: se queda con la plantilla.
+    expect(at(26)?.dayNumber).toBe(1);
+  });
+
+  it('si se entrena en un día de descanso, el siguiente ya no repite', () => {
+    const wednesday = new Date(2026, 9, 28, 10);
+    const next = getGymDayForDate(new Date(2026, 9, 29), 'torso_pierna_4d', dummySections, [], { sectionId: dummySections[1].id, doneToday: true }, wednesday);
+    expect(next?.dayNumber).toBe(3);
   });
 });

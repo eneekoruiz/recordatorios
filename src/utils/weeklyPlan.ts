@@ -127,3 +127,30 @@ export function getWeeklyScheduleForDate(
   const jsDay = date.getDay();
   return schedule.find(d => d.jsDay === jsDay) || null;
 }
+
+/**
+ * Lo que toca un día contando desde lo que la lista del gimnasio da por actual: hoy sale lo mismo en los dos sitios
+ * y los siguientes días de entreno continúan la rotación desde ahí. Los días pasados siguen la plantilla de la semana.
+ */
+export function getGymDayForDate(
+  date: Date,
+  split: GymRoutineSplit | string,
+  daySections: ListSection[],
+  tasks: TaskItem[],
+  current: { sectionId: string; doneToday: boolean } | null,
+  now: Date = new Date()
+): WeeklyScheduleDay | null {
+  const week = getWeeklySplitSchedule(split, daySections, date, tasks);
+  const planned = week.find(d => d.jsDay === date.getDay()) || null;
+  const training = week.filter(d => !d.isRest);
+  const from = training.findIndex(d => d.sectionId && d.sectionId === current?.sectionId);
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  if (!planned || planned.isRest || from < 0 || target < cursor) return planned;
+
+  const trains = (day: Date) => training.some(d => d.jsDay === day.getDay());
+  let steps = current!.doneToday && !trains(cursor) ? 1 : 0;
+  for (; cursor < target; cursor.setDate(cursor.getDate() + 1)) if (trains(cursor)) steps++;
+  const { sectionId, dayNumber, shortLabel, title, meta } = training[(from + steps) % training.length];
+  return { ...planned, sectionId, dayNumber, shortLabel, title, meta };
+}
