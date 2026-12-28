@@ -307,7 +307,7 @@ function App() {
 
   useGlobalShortcuts(setIsShortcutsOpen, setIsDrawerOpen, setEditingTaskId, setDefaultSectionId, handleSelectView);
 
-  // Atajo del icono de la PWA: /?action=new abre directamente un recordatorio nuevo.
+  // Enlaces a la aplicación: /?action=new abre uno nuevo (icono de la PWA) y /?task=… el suyo (tabla de Notion).
   useEffect(() => {
     if (!token || !hasHydrated) return;
     const params = new URLSearchParams(window.location.search);
@@ -316,6 +316,14 @@ function App() {
       setEditingTaskId(null);
       setDefaultSectionId(undefined);
       setIsDrawerOpen(true);
+    }
+    const linked = params.get('task');
+    if (linked) {
+      clearUrlParam('task');
+      if (tasks[linked] && !tasks[linked].deleted_at) {
+        setEditingTaskId(linked);
+        setIsDrawerOpen(true);
+      }
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [token, hasHydrated]);
@@ -393,6 +401,8 @@ function App() {
     );
   }
 
+  // Integraciones se lleva solo la lista abierta; desde Hoy y las demás vistas, todo.
+  const openList = lists?.find(l => l.id === currentView);
   const urlParams = new URLSearchParams(window.location.search);
   const isWidgetMode = urlParams.get('widget') === 'true';
 
@@ -498,8 +508,8 @@ function App() {
           <IntegrationsModal
             isOpen={isIntegrationsOpen}
             onClose={() => setIsIntegrationsOpen(false)}
-            tasks={Object.values(tasks || {}).filter(t => !t.deleted_at)}
-            listName={lists?.find(l => l.id === currentView)?.name || 'Recordatorios'}
+            tasks={Object.values(tasks || {}).filter(t => !t.deleted_at && (!openList || t.categoryId === openList.id))}
+            listName={openList?.name}
           />
         </Suspense>
       )}

@@ -204,7 +204,7 @@ test('GitHub verification is allowed by the deployed CSP', async ({ page }) => {
   await expect(dialog.getByText('@audit-user', { exact: true })).toBeVisible();
   // Con cuenta y repositorio, la lista se manda como incidencia sin salir de aquí.
   const issue = page.waitForRequest('https://api.github.com/repos/audit-user/casa/issues');
-  await dialog.getByRole('button', { name: 'Crear una incidencia en audit-user/casa' }).click();
+  await dialog.getByRole('button', { name: 'Crear una incidencia con todos tus recordatorios' }).click();
   expect((await issue).postDataJSON()).toEqual({ title: expect.any(String), body: expect.any(String) });
   await expect(page.getByText('Incidencia #7 creada en audit-user/casa')).toBeVisible();
   violations.push(...await page.evaluate(() => (window as any).auditCspViolations));

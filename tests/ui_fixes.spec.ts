@@ -18,11 +18,11 @@ test('Integrations modal traps focus and restores it', async ({ page }) => {
   await expect(modal).toBeVisible();
   await expect.poll(() => modal.evaluate(element => element.contains(document.activeElement))).toBe(true);
   await expect(modal).toHaveAttribute('aria-modal', 'true');
-  // Guardar la clave no es estar conectado, y se dice.
+  // Tener una clave escrita no es estar conectado; y sin cuenta no hay por dónde enviar.
   await modal.getByRole('button', { name: /^Notion/ }).click();
-  await expect(modal.getByRole('button', { name: /^Clave de Notion/ })).toContainText('Guardada');
-  await modal.getByRole('button', { name: /^Clave de Notion/ }).click();
-  await expect(modal.getByText(/la tabla se lleva a mano/)).toBeVisible();
+  await expect(modal.getByRole('button', { name: /^Cuenta de Notion/ })).toContainText('Sin conectar');
+  await modal.getByRole('button', { name: /^Cuenta de Notion/ }).click();
+  await expect(modal.getByText('Entra en tu cuenta para conectarla.')).toBeVisible();
 
   const first = modal.locator('button').first();
   const last = modal.locator('button').last();
@@ -49,7 +49,7 @@ test('integration credentials follow account switches and remain available when 
     const modal = page.getByTestId('integrations-modal');
     await expect(modal).toBeVisible();
     await modal.getByRole('button', { name: /^Notion/ }).click();
-    await modal.getByRole('button', { name: /^Clave de Notion/ }).click();
+    await modal.getByRole('button', { name: /^Cuenta de Notion/ }).click();
     return modal;
   };
 
@@ -76,18 +76,20 @@ test('Notion settings keep the draft and show an error when account storage reje
       return originalSetItem.call(this, key, value);
     };
   });
+  await page.route('**/api/notion/connect', (route) => route.fulfill({ json: { source: '1'.repeat(32), name: 'Recordatorios', url: '' } }));
   await unlockApp(page);
+  await page.evaluate(() => (window as any).useAppStore.setState({ userId: 'account-a' }));
   await page.evaluate(() => window.dispatchEvent(new Event('open-integrations-modal')));
   const modal = page.getByTestId('integrations-modal');
   await expect(modal).toBeVisible();
   await modal.getByRole('button', { name: /^Notion/ }).click();
-  await modal.getByRole('button', { name: /^Clave de Notion/ }).click();
+  await modal.getByRole('button', { name: /^Cuenta de Notion/ }).click();
   const tokenInput = modal.getByLabel('Clave', { exact: true });
   await tokenInput.fill('retryable-draft');
-  await modal.getByLabel('Base de datos').fill('draft-database');
-  await modal.getByRole('button', { name: 'Guardar la clave' }).click();
+  await modal.getByLabel('Página').fill('draft-page');
+  await modal.getByRole('button', { name: 'Comprobar y guardar' }).click();
   await expect(modal.getByRole('alert')).toContainText('No se pudieron guardar');
-  await expect(modal.getByRole('button', { name: /^Clave de Notion/ })).toContainText('Sin poner');
+  await expect(modal.getByRole('button', { name: /^Cuenta de Notion/ })).toContainText('Sin conectar');
   await expect(tokenInput).toHaveValue('retryable-draft');
 });
 

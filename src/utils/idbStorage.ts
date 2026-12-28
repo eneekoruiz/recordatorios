@@ -24,6 +24,7 @@ const WRITE_NOTICE_MS = 3500;
 // se ha emitido ninguna escritura, así que es seguro) y el reintento abre de nuevo.
 const WRITE_OPEN_TIMEOUT_MS = 10000;
 let dbPromiseCache: ReturnType<typeof openDB> | null = null;
+let dbOpen = false;
 let failure: PersistenceFailure | null = null;
 let recovery: PersistenceRecovery | null = null;
 const listeners = new Set<() => void>();
@@ -92,6 +93,7 @@ const getDb = () => {
       dbPromiseCache = null;
       throw error;
     });
+    dbPromiseCache.then(() => { dbOpen = true; }, () => {});
   }
   return dbPromiseCache;
 };
@@ -145,7 +147,8 @@ const flushPendingWrites = (): Promise<void> => {
   if (!hasEligibleWrites) return Promise.resolve();
   drainPromise = (async () => {
     try {
-      const db = await withWriteNotice(withWriteOpenTimeout(getDb()));
+      // Ya abierta no puede quedarse colgada al abrirse, y el plazo solo retrasaría cada guardado.
+      const db = await withWriteNotice(dbOpen ? getDb() : withWriteOpenTimeout(getDb()));
       while (pendingWrites.size > 0) {
         const eligibleWrite = Array.from(pendingWrites.entries()).find(([name]) => !primaryHydrationPending || name !== PRIMARY_STORAGE_KEY);
         if (!eligibleWrite) break;

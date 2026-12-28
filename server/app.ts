@@ -9,6 +9,7 @@ import { createMcpRouter } from './routes/mcp.js';
 import { createHelenRouter } from './routes/helen.js';
 import { createAutomationsRouter } from './routes/automations.js';
 import { createExercisesRouter } from './routes/exercises.js';
+import { createNotionRouter } from './routes/notion.js';
 import { createBackupsRouter } from './routes/backups.js';
 import { createJournalRouter } from './routes/journal.js';
 
@@ -405,6 +406,7 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
   app.use('/api', createAutomationsRouter(context));
   app.use('/', createAutomationsRouter(context));
 
+  app.use('/api', createNotionRouter(context));
   app.use('/api', createExercisesRouter(context));
   app.use('/', createExercisesRouter(context));
 

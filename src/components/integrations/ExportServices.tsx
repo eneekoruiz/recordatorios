@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Calendar, FileText, GitBranch, Mail, Terminal } from 'lucide-react';
-import type { TaskItem } from '../../models/Task';
+import { Calendar, GitBranch, Mail, Terminal } from 'lucide-react';
 import { HapticService } from '../../services/HapticService';
 import { IntegrationService } from '../../services/IntegrationService';
 import { useAppStore } from '../../store/useAppStore';
@@ -8,12 +7,8 @@ import { apiUrl } from '../../sync/syncManager';
 import { getAccountSettings, saveAccountSettings } from '../../utils/accountSettings';
 import { downloadIcsFile } from '../../utils/icsExporter';
 import { LinkRow, TextRow } from '../ui/FormRows';
+import { fileName, NOT_SAVED, type Exported } from './exported';
 import { Action, copy, openTab, Service, toast } from './Service';
-
-export interface Exported { tasks: TaskItem[]; listName: string }
-
-const fileName = (listName: string) => listName.toLowerCase().replace(/\s+/g, '_');
-const NOT_SAVED = 'No se pudieron guardar. Revisa el espacio del dispositivo e inténtalo de nuevo.';
 
 export function CalendarService({ tasks, listName }: Exported) {
   return (
@@ -33,46 +28,11 @@ export function GmailService() {
   );
 }
 
-const NOTION_KEYS = { apiKey: 'notion_api_key', databaseId: 'notion_db_id' };
-
-export function NotionService({ tasks, listName }: Exported) {
-  const userId = useAppStore((s) => s.userId);
-  const [saved, setSaved] = useState(() => ({ apiKey: '', databaseId: '', ...getAccountSettings<{ apiKey?: string; databaseId?: string }>(userId, 'notion', {}, NOTION_KEYS) }));
-  const [draft, setDraft] = useState(saved);
-  const [editing, setEditing] = useState(false);
-  const [error, setError] = useState('');
-  const change = (next: Partial<typeof draft>) => { setError(''); setDraft({ ...draft, ...next }); };
-  const save = () => {
-    HapticService.selection();
-    const next = { apiKey: draft.apiKey.trim(), databaseId: draft.databaseId.trim() };
-    if (!saveAccountSettings(userId, 'notion', next, NOTION_KEYS)) return setError(NOT_SAVED);
-    setSaved(next);
-    setDraft(next);
-    toast('Clave de Notion guardada');
-  };
-  return (
-    <Service icon={<FileText />} color="var(--ink-2)" title="Notion" sub="Como tabla o en CSV">
-      <Action onClick={() => copy(IntegrationService.exportToNotionMarkdown(tasks, listName), 'Tabla copiada: pégala en tu página de Notion.')}>Copiar como tabla</Action>
-      <Action onClick={() => { HapticService.selection(); IntegrationService.downloadNotionCsv(tasks, `${fileName(listName)}_notion.csv`); }}>Descargar en CSV</Action>
-      <LinkRow title="Clave de Notion" value={saved.apiKey && saved.databaseId ? 'Guardada' : 'Sin poner'} open={editing} onClick={() => setEditing(!editing)} />
-      {editing && (
-        <>
-          <TextRow type="password" title="Clave" placeholder="secret_…" value={draft.apiKey} onChange={(apiKey) => change({ apiKey })} />
-          <TextRow title="Base de datos" placeholder="Su ID" value={draft.databaseId} onChange={(databaseId) => change({ databaseId })} />
-          <Action onClick={save}>Guardar la clave</Action>
-          <p className="service-note">Se guarda solo en este dispositivo. De momento la tabla se lleva a mano.</p>
-          {error && <p className="service-note is-error" role="alert">{error}</p>}
-        </>
-      )}
-    </Service>
-  );
-}
-
 const GITHUB_KEYS = { token: 'github_token', repo: 'github_repo', username: 'github_user' };
 const GITHUB_API = 'https://api.github.com';
 const githubHeaders = (token: string) => ({ Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' });
 
-export function GitHubService({ tasks, listName }: Exported) {
+export function GitHubService({ tasks, listName, scope }: Exported) {
   const userId = useAppStore((s) => s.userId);
   const [saved, setSaved] = useState(() => ({ token: '', repo: '', username: '', ...getAccountSettings<{ token?: string; repo?: string; username?: string }>(userId, 'github', {}, GITHUB_KEYS) }));
   const [draft, setDraft] = useState(saved);
@@ -124,7 +84,7 @@ export function GitHubService({ tasks, listName }: Exported) {
   return (
     <Service icon={<GitBranch />} color="var(--purple)" title="GitHub" sub="Como lista de tareas" value={saved.username ? `@${saved.username}` : undefined}>
       <Action onClick={() => copy(IntegrationService.exportToGitHubMarkdown(tasks, listName), 'Lista copiada: pégala en una incidencia.')}>Copiar como lista de tareas</Action>
-      {saved.username && saved.repo && <Action disabled={busy} onClick={() => { void createIssue(); }}>Crear una incidencia en {saved.repo}</Action>}
+      {saved.username && saved.repo && <Action disabled={busy} onClick={() => { void createIssue(); }}>Crear una incidencia con {scope}</Action>}
       <Action onClick={() => openTab(saved.repo ? `https://github.com/${saved.repo}/issues` : 'https://github.com')}>Abrir {saved.repo || 'GitHub'}</Action>
       <LinkRow title="Cuenta de GitHub" value={saved.username ? 'Conectada' : 'Sin conectar'} open={editing} onClick={() => setEditing(!editing)} />
       {editing && (
