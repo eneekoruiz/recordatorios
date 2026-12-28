@@ -14,10 +14,9 @@ import { ConfettiService } from '../../services/ConfettiService';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { confirmDialog } from '../ui/confirmDialog';
 import { DeleteParentModal } from './DeleteParentModal';
-import { isCaducidadesList, isQueHeHechoList, isLifeLibraryList, isGymList, isGoalsList } from '../../utils/specialLists';
+import { isCaducidadesList, isQueHeHechoList, isGymList, isGoalsList } from '../../utils/specialLists';
 import { GoalStatusRow } from '../goals/GoalReview';
 import { ExerciseSwapModal } from '../gym/ExerciseSwapModal';
-import { MediaTrackerFields } from '../library/MediaTrackerFields';
 import { TaskContextMenu } from './card/TaskContextMenu';
 import { TaskSwipeBackground } from './card/TaskSwipeBackground';
 import { TaskCheck } from './card/TaskCheck';
@@ -1302,13 +1301,6 @@ export const TaskCard = React.memo(function TaskCard({
                 onOpenFrequencyPicker={handleFrequencyBadgeClick}
                 streak={habitStreak && habitStreak.count >= 2 ? habitStreak : null}
               />
-
-              {/* Biblioteca: estado, plataforma y nota de la serie, el libro o la película */}
-              {(isLifeLibraryList(task.categoryId, taskList) || task.mediaType || task.mediaStatus || task.mediaPlatform || (task.mediaRating && task.mediaRating > 0) || task.mediaNotes || task.mediaRecommendedBy) && (
-                <div className="task-media" onClick={(e) => { e.stopPropagation(); onEdit(task.id); }} title="Tocar para editar la ficha">
-                  <MediaTrackerFields task={task} onUpdate={(updates) => updateTask(task.id, updates)} isCompact />
-                </div>
-              )}
 
               {task.activeSubstitution && (
                 <div className="task-hint" data-testid="gym-substituted-badge" onClick={(e) => e.stopPropagation()}>

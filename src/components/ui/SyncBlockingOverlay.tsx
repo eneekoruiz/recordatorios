@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AlertTriangle, RefreshCw, Download } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { syncManager, isOfflineToken } from '../../sync/syncManager';
 
@@ -64,81 +63,20 @@ export function SyncBlockingOverlay() {
     }
   };
 
-  const title = 'Ha habido un problema al cargar tus recordatorios';
-  const description =
-    syncFatalError.message ||
-    'No se pudieron recuperar todas tus listas y recordatorios desde el servidor. Recarga para volver a intentarlo sin perder información.';
-
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="sync-blocking-title"
-      aria-describedby="sync-blocking-desc"
-      data-testid="sync-blocking-overlay"
-      className="sync-blocking-overlay"
-    >
-      <div className="sync-blocking-card">
-        <div className="apple-sheet-badge-icon apple-sheet-badge-icon--danger apple-sheet-badge-icon--lg" aria-hidden="true">
-          <AlertTriangle size={24} />
-        </div>
-
-        <h2 id="sync-blocking-title" className="apple-sheet-title" style={{ fontSize: '1.2rem' }}>
-          {title}
-        </h2>
-
-        <p id="sync-blocking-desc" style={{ margin: 0, fontSize: '0.94rem', lineHeight: 1.5, color: 'var(--ink-2)' }}>
-          {description}
-        </p>
-
-        {syncFatalError.detail && (
-          <p className="sync-blocking-detail">
-            {syncFatalError.detail}
-          </p>
+    <div role="alertdialog" aria-modal="true" aria-labelledby="sync-blocking-title" aria-describedby="sync-blocking-desc" data-testid="sync-blocking-overlay" className="status-screen">
+      <h2 id="sync-blocking-title">Ha habido un problema al cargar tus recordatorios</h2>
+      <p id="sync-blocking-desc">{syncFatalError.message || 'No se han podido recuperar todas tus listas. Recarga para intentarlo otra vez: no se pierde nada.'}</p>
+      {syncFatalError.detail && <p className="status-screen-detail">{syncFatalError.detail}</p>}
+      <div className="status-screen-actions">
+        <button type="button" className="btn-primary" data-testid="sync-reload-btn" disabled={busy} onClick={() => void handleRetrySync()}>{busy ? 'Recargando…' : 'Recargar mis datos'}</button>
+        {isSuddenDrop && (
+          <>
+            <button type="button" className="btn-quiet" data-testid="sync-download-local-btn" onClick={handleDownloadLocalSnapshot}>Descargar lo que hay en este dispositivo</button>
+            <button type="button" className="btn-quiet is-danger" data-testid="sync-accept-server-btn" disabled={busy} onClick={() => void handleAcceptServerSnapshot()}>Quedarme con lo del servidor</button>
+          </>
         )}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
-          <button
-            type="button"
-            data-testid="sync-reload-btn"
-            onClick={() => void handleRetrySync()}
-            disabled={busy}
-            className="apple-btn apple-btn--primary apple-btn--full"
-          >
-            <RefreshCw size={17} />
-            {busy ? 'Recargando datos…' : 'Recargar datos ahora'}
-          </button>
-          {isSuddenDrop && (
-            <>
-              <button
-                type="button"
-                data-testid="sync-download-local-btn"
-                onClick={handleDownloadLocalSnapshot}
-                className="apple-btn apple-btn--secondary apple-btn--full"
-              >
-                <Download size={16} />
-                Descargar copia local (JSON)
-              </button>
-              <button
-                type="button"
-                data-testid="sync-accept-server-btn"
-                onClick={() => void handleAcceptServerSnapshot()}
-                disabled={busy}
-                className="apple-btn apple-btn--danger-outline apple-btn--full"
-              >
-                Aceptar versión del servidor
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            data-testid="sync-hard-reload-btn"
-            onClick={() => window.location.reload()}
-            className="apple-btn apple-btn--secondary apple-btn--full"
-          >
-            Reiniciar aplicación
-          </button>
-        </div>
+        <button type="button" className="btn-quiet" data-testid="sync-hard-reload-btn" onClick={() => window.location.reload()}>Reiniciar la aplicación</button>
       </div>
     </div>
   );

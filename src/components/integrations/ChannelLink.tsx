@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from '../../sync/syncManager';
 import { useAppStore } from '../../store/useAppStore';
+import { Action, copy } from './Service';
 
 export function ChannelLink({ channel }: { channel: 'telegram' | 'whatsapp' }) {
   const userId = useAppStore(state => state.userId);
@@ -62,19 +63,23 @@ export function ChannelLink({ channel }: { channel: 'telegram' | 'whatsapp' }) {
     } finally { window.clearTimeout(timer); if (controller.current === request) setBusy(false); }
   }
 
-  return <div className="channel-link" role="group" aria-label={`Vínculo de ${name}`}>
-    <div className="channel-link-actions">
-      <button type="button" disabled={busy} onClick={() => { void act('status'); }}>Comprobar vínculo de {name}</button>
-      {state?.configured && channel === 'telegram' && <button type="button" disabled={busy} onClick={() => { void act('create'); }}>{challenge ? 'Generar otro código' : 'Crear código de vinculación'}</button>}
-      {(state?.linked || challenge) && <button type="button" disabled={busy} onClick={() => { void act('revoke'); }}>Revocar vínculo de {name}</button>}
+  const command = challenge && `/recordatorios vincular ${challenge.code}`;
+  return (
+    <div className="channel-link" role="group" aria-label={`Vínculo de ${name}`}>
+      <Action disabled={busy} onClick={() => { void act('status'); }}>Comprobar vínculo de {name}</Action>
+      {state?.configured && channel === 'telegram' && <Action disabled={busy} onClick={() => { void act('create'); }}>{challenge ? 'Generar otro código' : 'Crear código de vinculación'}</Action>}
+      {command && (
+        <>
+          <label className="service-code">
+            <span>Comando para el chat privado de Helen en {name}</span>
+            <textarea readOnly rows={3} value={command} onFocus={(event) => event.currentTarget.select()} />
+          </label>
+          <Action onClick={() => copy(command, 'Comando copiado')}>Copiar el comando</Action>
+          <p className="service-note">Vale hasta las {new Date(challenge.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Envíalo solo a tu bot privado y después comprueba el vínculo.</p>
+        </>
+      )}
+      {(state?.linked || challenge) && <Action danger disabled={busy} onClick={() => { void act('revoke'); }}>Revocar vínculo de {name}</Action>}
+      <p aria-live="polite" className="service-note">{message}</p>
     </div>
-    <p aria-live="polite" className="assistant-integration-status">{message}</p>
-    {channel === 'whatsapp' && <p>La recepción de WhatsApp sigue pendiente. Aquí puedes consultar o revocar un vínculo guardado.</p>}
-    {challenge && <div className="channel-link-code">
-      <label>Comando para el chat privado de Helen en {name}
-        <textarea readOnly rows={5} value={`/recordatorios vincular ${challenge.code}`} onFocus={event => event.currentTarget.select()} />
-      </label>
-      <p>Válido hasta las {new Date(challenge.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Copia el comando y envíalo solo a tu bot privado. No lo compartas. Después, comprueba el vínculo.</p>
-    </div>}
-  </div>;
+  );
 }

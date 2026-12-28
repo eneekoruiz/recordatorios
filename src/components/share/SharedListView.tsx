@@ -3,6 +3,7 @@ import { Circle, CheckCircle2, Link2Off, ListChecks } from 'lucide-react';
 import { apiUrl } from '../../sync/syncManager';
 import { getListIcon } from '../../constants/icons';
 import './SharedListView.css';
+import { errorText } from '../../utils/format';
 
 interface SharedPayload {
   list: { id: string; name: string; color?: string; icon?: string };
@@ -23,7 +24,7 @@ export function SharedListView({ token, onExit }: { token: string; onExit: () =>
         if (!res.ok) throw new Error(body.error || 'No se pudo cargar la lista');
         if (!cancelled) setData(body);
       })
-      .catch((err) => !cancelled && setError(err.message));
+      .catch((err) => !cancelled && setError(errorText(err)));
     return () => {
       cancelled = true;
     };

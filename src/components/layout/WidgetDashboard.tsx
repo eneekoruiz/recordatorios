@@ -1,60 +1,30 @@
 import { useMemo } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { smartSortTasks } from '../../utils/smartSort';
-import { motion, AnimatePresence } from 'framer-motion';
-import './Layout.css';
+import { TaskCheck } from '../tasks/card/TaskCheck';
 
-/**
- * Componente modular para modo Widget.
- * Pensado para ser renderizado en un iframe, WebView de Capacitor o Chrome OS widget.
- */
+/** Lo siguiente, en pequeño: para un iframe o el widget del sistema (?widget=true). */
 export function WidgetDashboard() {
-  const tasks = useAppStore(state => state.tasks);
-  const cycles = useAppStore(state => state.cycles);
-  const smartTasks = useMemo(() => smartSortTasks(tasks, cycles), [tasks, cycles]);
-  const toggleTask = useAppStore(state => state.toggleTask);
-
-  // Filtramos tareas para el widget
-  const topTasks = smartTasks.slice(0, 3);
-
+  const tasks = useAppStore((s) => s.tasks);
+  const cycles = useAppStore((s) => s.cycles);
+  const toggleTask = useAppStore((s) => s.toggleTask);
+  const next = useMemo(() => smartSortTasks(tasks, cycles).slice(0, 3), [tasks, cycles]);
   return (
-    <div style={{ padding: '16px', background: 'transparent', width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: '#0a84ff' }}>A continuación</h3>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <AnimatePresence>
-          {topTasks.map(task => (
-            <motion.div
-              key={task.id}
-              layout
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.9, height: 0 }}
-              style={{ background: 'var(--surface)', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid var(--hairline)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-            >
-              <button
-                onClick={() => {
-                  if (navigator.vibrate) navigator.vibrate([30]);
-                  toggleTask(task.id);
-                }}
-                style={{ width: '20px', height: '20px', minWidth: '20px', cursor: 'pointer' }} type="button" aria-label={`Completar ${task.title}`} className="checkbox widget-check"
-              />
-              <div style={{ flex: 1, overflow: 'hidden' }}>
-                <div style={{ fontSize: '0.9rem', fontWeight: 500, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{task.title}</div>
-                {(task.alerts?.length || 0) > 0 && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-2)' }}>{task.alerts?.join(', ')}</div>
-                )}
-              </div>
-            </motion.div>
+    <main className="widget">
+      <h1 className="form-group-label">A continuación</h1>
+      {next.length ? (
+        <div className="form-group">
+          {next.map((task) => (
+            <div key={task.id} className="form-row">
+              <TaskCheck state="todo" label={`Completar ${task.title}`} onPress={() => toggleTask(task.id)} />
+              <span className="form-row-text">
+                <span className="form-row-title">{task.title}</span>
+                {task.alerts?.length ? <span className="form-row-sub">{task.alerts.join(', ')}</span> : null}
+              </span>
+            </div>
           ))}
-        </AnimatePresence>
-
-        {topTasks.length === 0 && (
-          <div style={{ textAlign: 'center', color: 'var(--ink-2)', fontSize: '0.85rem', marginTop: '20px' }}>
-            Estás al día.
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      ) : <p>No te queda nada pendiente.</p>}
+    </main>
   );
 }

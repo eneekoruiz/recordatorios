@@ -324,9 +324,11 @@ function App() {
   const selectViewFromEvent = useEffectEvent((view: string) => handleSelectView(view));
   useEffect(() => {
     const handleOpenShortcuts = () => setIsShortcutsOpen(true);
-    const handleOpenNewTask = () => {
+    const handleOpenNewTask = (e: Event) => {
       setEditingTaskId(null);
       setDefaultSectionId(undefined);
+      setDrawerInitialFocus(undefined);
+      setDrawerInitialTitle((e as CustomEvent<string | undefined>).detail || undefined);
       setIsDrawerOpen(true);
     };
     const handleSelectViewCustom = (e: any) => {
@@ -395,11 +397,7 @@ function App() {
   const isWidgetMode = urlParams.get('widget') === 'true';
 
   if (isWidgetMode) {
-    return (
-      <div style={{ background: 'transparent', height: '100vh', width: '100%' }}>
-        <WidgetDashboard />
-      </div>
-    );
+    return <WidgetDashboard />;
   }
 
   if (canSeedDefaults && isHygieneDone && isBrandNew) {
@@ -418,11 +416,9 @@ function App() {
 
       <div className="main-container">
         <NavigationFrame
-          isMobile={isMobile}
           canGoBack={navView !== 'HOME' || (isMobile && mobileView === 'content')}
           onBack={handleBack}
           viewKey={navView}
-          backLabel={navStack.length > 1 ? 'Volver' : 'Listas'}
         >
           {navView === 'HOME' && (
             <MainContent
@@ -439,11 +435,7 @@ function App() {
           {navView === 'UNIVERSAL_IMPORTER' && <Suspense fallback={null}><UniversalImporter onBack={handleBack} /></Suspense>}
           {navView === 'TRAINING' && <Suspense fallback={null}><TrainingView onBack={handleBack} initialView={trainingTab} /></Suspense>}
           {navView === 'ANALYTICS' && (
-            <Suspense fallback={
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
-                <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid rgba(120,120,128,0.25)', borderTopColor: 'var(--purple)', animation: 'spin 0.8s linear infinite' }} />
-              </div>
-            }>
+            <Suspense fallback={null}>
               <AnalyticsView onBack={handleBack} onOpenTask={(taskId: string) => { setEditingTaskId(taskId); setDrawerInitialFocus(undefined); setIsDrawerOpen(true); }} />
             </Suspense>
           )}
@@ -502,11 +494,7 @@ function App() {
       </AnimatePresence>
       <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
       {isIntegrationsOpen && (
-        <Suspense fallback={
-          <div style={{ position: 'fixed', inset: 0, zIndex: 99999, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid rgba(255,255,255,0.25)', borderTopColor: '#ffffff', animation: 'spin 0.8s linear infinite' }} />
-          </div>
-        }>
+        <Suspense fallback={null}>
           <IntegrationsModal
             isOpen={isIntegrationsOpen}
             onClose={() => setIsIntegrationsOpen(false)}

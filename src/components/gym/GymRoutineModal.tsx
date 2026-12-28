@@ -107,8 +107,8 @@ export function GymRoutineModal({ isOpen, onClose, listId }: GymRoutineModalProp
                       <span className="form-row-title">{getGymSplitTitle(split)}</span>
                       <span className="form-row-sub">{getGymSplitDaysLabel(split)} · {getGymSplitTagline(split)}</span>
                     </span>
-                    {isCurrent && <span className="form-row-sub" style={{ marginTop: 0 }}>En uso</span>}
-                    <ChevronRight size={17} strokeWidth={2.4} style={{ color: 'var(--ink-3)', flexShrink: 0 }} aria-hidden="true" />
+                    {isCurrent && <span className="form-row-value is-short">En uso</span>}
+                    <ChevronRight size={17} strokeWidth={2.4} className="form-row-chevron" aria-hidden="true" />
                   </button>
                 );
               })}

@@ -216,8 +216,10 @@ export function MainPageHeader({
       parts.push(<span key="count"><span className="apple-large-counter">{activeVisibleCount}</span> {countWord(currentView, currentList, activeVisibleCount)}</span>);
     } else if (completedVisibleCount > 0) parts.push(<span key="count">Todo hecho</span>);
     parts.push(durationNode && <span key="duration">{durationNode}</span>);
-    if (totalCost > 0 || completedCost > 0) {
-      parts.push(<span key="price" title={completedCost > 0 ? `Ya pagado: ${formatEuro(completedCost)}` : undefined}>{formatEuro(totalCost)}{completedCost > 0 && ` de ${formatEuro(totalCost + completedCost)}`}</span>);
+    if (totalCost > 0) {
+      // Con presupuesto, lo ya gastado se ve en su tarjeta.
+      const paid = completedCost > 0 && !currentList?.monthlyBudget;
+      parts.push(<span key="price" title={paid ? `Ya pagado: ${formatEuro(completedCost)}` : undefined}>{formatEuro(totalCost)}{paid && ` de ${formatEuro(totalCost + completedCost)}`}</span>);
     }
     if (isGym && onOpenGymRoutineModal) {
       parts.push(

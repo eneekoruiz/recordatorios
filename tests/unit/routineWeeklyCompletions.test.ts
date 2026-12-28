@@ -58,7 +58,7 @@ describe('calculateWeeklyActivityDays', () => {
     expect(summary.daysActiveThisWeek).toBe(3);
     // Total completados esta semana: monday, wednesday1, wednesday2, thursday = 4
     expect(summary.totalCompletionsThisWeek).toBe(4);
-    expect(summary.badgeLabel).toBe('3/7d');
+    expect(summary.badgeLabel).toBe('');
   });
 
   it('ignora tareas eliminadas (deleted_at)', () => {
@@ -81,7 +81,7 @@ describe('calculateWeeklyActivityDays', () => {
     expect(summary.badgeLabel).toBe('');
   });
 
-  it('calcula estado de limpieza ("Limpio hoy", "Limpio ayer", "Limpio hace X d") cuando se indica kind: "cleaning"', () => {
+  it('calcula estado de limpieza ("Limpio hoy", "Limpio ayer", "Limpio hace X días") cuando se indica kind: "cleaning"', () => {
     // Jueves 15 de Octubre 2026 a las 12:00
     const today = new Date(2026, 9, 15, 12);
     const todayMorning = new Date(2026, 9, 15, 8).getTime();
@@ -103,7 +103,7 @@ describe('calculateWeeklyActivityDays', () => {
     expect(summaryToday.daysActiveThisWeek).toBe(1);
     expect(summaryToday.daysSinceLastCompletion).toBe(0);
     expect(summaryToday.cleanlinessLabel).toBe('Limpio hoy');
-    expect(summaryToday.badgeLabel).toBe('1/7d · Limpio hoy');
+    expect(summaryToday.badgeLabel).toBe('Limpio hoy');
 
     const tasksYesterday: TaskItem[] = [
       {
@@ -120,7 +120,7 @@ describe('calculateWeeklyActivityDays', () => {
     expect(summaryYesterday.daysActiveThisWeek).toBe(1);
     expect(summaryYesterday.daysSinceLastCompletion).toBe(1);
     expect(summaryYesterday.cleanlinessLabel).toBe('Limpio ayer');
-    expect(summaryYesterday.badgeLabel).toBe('1/7d · Limpio ayer');
+    expect(summaryYesterday.badgeLabel).toBe('Limpio ayer');
 
     // Tarea hecha hace 3 días en una semana donde aún no se ha hecho nada
     const tasksThreeDays: TaskItem[] = [
@@ -138,14 +138,14 @@ describe('calculateWeeklyActivityDays', () => {
     const sunday = new Date(2026, 9, 18, 12);
     const summaryThreeDays = calculateWeeklyActivityDays(tasksThreeDays, { referenceDate: sunday, kind: 'cleaning' });
     expect(summaryThreeDays.daysSinceLastCompletion).toBe(6);
-    expect(summaryThreeDays.cleanlinessLabel).toBe('Limpio hace 6 d');
-    expect(summaryThreeDays.badgeLabel).toBe('1/7d · Limpio hace 6 d');
+    expect(summaryThreeDays.cleanlinessLabel).toBe('Limpio hace 6 días');
+    expect(summaryThreeDays.badgeLabel).toBe('Limpio hace 6 días');
   });
 
-  it('no dice «Limpio hace N d» si lo último apuntado es de antes de «no lo apunté»', () => {
+  it('no dice «Limpio hace N días» si lo último apuntado es de antes de «no lo apunté»', () => {
     const ref = new Date(2026, 11, 21, 12);
     const task = { id: 'x', title: 'Fregar', status: 'pending', created_at: '2026-01-01', completionHistory: [new Date(2026, 9, 1).getTime()] } as any;
-    expect(calculateWeeklyActivityDays(task, { referenceDate: ref, kind: 'cleaning' }).cleanlinessLabel).toMatch(/hace \d+ d/);
+    expect(calculateWeeklyActivityDays(task, { referenceDate: ref, kind: 'cleaning' }).cleanlinessLabel).toMatch(/hace \d+ días/);
     const skipped = calculateWeeklyActivityDays(task, { referenceDate: ref, kind: 'cleaning', untrackedUntil: new Date(2026, 11, 20).getTime() });
     expect(skipped.cleanlinessLabel).toBeUndefined();
     expect(skipped.badgeLabel).toBe('');

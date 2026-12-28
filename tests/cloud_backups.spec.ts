@@ -87,7 +87,7 @@ test.describe('Cloud Automatic Backups & 1-Click Restore E2E', () => {
     await expect(blockDialog).toContainText('bajaría de 6 a 1 recordatorios');
 
     // Accept server version (simulating fresh device with the post-delete server state: only 1 task left)
-    await blockDialog.getByRole('button', { name: 'Aceptar versión del servidor' }).click();
+    await blockDialog.getByRole('button', { name: 'Quedarme con lo del servidor' }).click();
     await expect(blockDialog).toBeHidden({ timeout: 10_000 });
     await expect
       .poll(async () =>

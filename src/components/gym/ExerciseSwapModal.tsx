@@ -9,6 +9,7 @@ import {
 import { useAppStore } from '../../store/useAppStore';
 import { syncManager, isOfflineToken } from '../../sync/syncManager';
 import { HapticService } from '../../services/HapticService';
+import { RowLabel } from '../ui/FormRows';
 import { FormSheet } from '../ui/FormSheet';
 import { AppleSegmentedControl } from '../ui/AppleSegmentedControl';
 import { focusOnMount } from '../../utils/focusOnMount';
@@ -177,7 +178,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, onCl
       <div>
         <p className="form-group-label">Ahora</p>
         <div className="form-group">
-          <div className="form-row" style={{ cursor: 'default' }}>
+          <div className="form-row">
             <span className="form-row-icon" style={{ color: 'var(--red)' }} aria-hidden="true">
               <Dumbbell size={16} />
             </span>
@@ -208,27 +209,16 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, onCl
         </p>
       </div>
 
-      <div>
-        <div className="form-group form-search">
-          <Search size={16} aria-hidden="true" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Buscar en ${groupLabel}`}
-            aria-label={`Buscar alternativa de ${groupLabel}`}
-            className="form-input"
-          />
-        </div>
-      </div>
+      <label className="menu-search">
+        <Search size={18} aria-hidden="true" />
+        <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={`Buscar en ${groupLabel}`} aria-label={`Buscar alternativa de ${groupLabel}`} />
+      </label>
 
       <div>
         <p className="form-group-label">Alternativas</p>
         <div className="form-group">
           {sameGroupOptions.length === 0 && (
-            <div className="form-row" style={{ cursor: 'default', color: 'var(--ink-2)' }}>
-              Nada coincide en {groupLabel}.
-            </div>
+            <div className="form-row"><RowLabel title={`No hay otro de ${groupLabel.toLowerCase()} con ese nombre`} /></div>
           )}
           {sameGroupOptions.map((opt) => (
             <button
@@ -242,7 +232,7 @@ export const ExerciseSwapModal: React.FC<ExerciseSwapModalProps> = ({ task, onCl
               <span className="form-row-text">
                 <span className="form-row-title">{opt.name}</span>
                 {(opt.equipment || opt.note) && (
-                  <span className="form-row-sub">{[opt.equipment, opt.note].filter(Boolean).join(' · ')}</span>
+                  <span className="form-row-sub">{[opt.equipment, opt.note].filter(Boolean).join('. ')}</span>
                 )}
               </span>
               {opt.isCustom && <span className="form-tag" style={{ ['--tag-color' as string]: 'var(--indigo)' }}>Tuyo</span>}

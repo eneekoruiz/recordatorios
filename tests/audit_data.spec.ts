@@ -192,13 +192,21 @@ test('GitHub verification is allowed by the deployed CSP', async ({ page }) => {
     document.addEventListener('securitypolicyviolation', event => (window as any).auditCspViolations.push(event.blockedURI));
   });
   await page.route('https://api.github.com/user', route => route.fulfill({ json: { login: 'audit-user' } }));
+  await page.route('https://api.github.com/repos/**', route => route.fulfill({ json: { number: 7 } }));
   await bootApp(page);
   await page.evaluate(() => window.dispatchEvent(new Event('open-integrations-modal')));
   const dialog = page.getByTestId('integrations-modal');
-  await dialog.getByRole('button', { name: 'Vincular Token' }).click();
-  await dialog.getByPlaceholder('GitHub PAT (ghp_... o token clásico/fine-grained)').fill('test-only-token');
-  await dialog.getByRole('button', { name: 'Probar conexión' }).click();
-  await expect(dialog.getByText('✓ @audit-user', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: /^GitHub/ }).click();
+  await dialog.getByRole('button', { name: /^Cuenta de GitHub/ }).click();
+  await dialog.getByLabel('Token').fill('test-only-token');
+  await dialog.getByLabel('Repositorio').fill('audit-user/casa');
+  await dialog.getByRole('button', { name: 'Comprobar y guardar' }).click();
+  await expect(dialog.getByText('@audit-user', { exact: true })).toBeVisible();
+  // Con cuenta y repositorio, la lista se manda como incidencia sin salir de aquí.
+  const issue = page.waitForRequest('https://api.github.com/repos/audit-user/casa/issues');
+  await dialog.getByRole('button', { name: 'Crear una incidencia en audit-user/casa' }).click();
+  expect((await issue).postDataJSON()).toEqual({ title: expect.any(String), body: expect.any(String) });
+  await expect(page.getByText('Incidencia #7 creada en audit-user/casa')).toBeVisible();
   violations.push(...await page.evaluate(() => (window as any).auditCspViolations));
   expect(violations).not.toContain('https://api.github.com/user');
 });

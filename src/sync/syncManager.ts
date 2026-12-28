@@ -9,6 +9,7 @@ import {
   serverWins,
   chunk,
 } from './merge';
+import { errorText } from '../utils/format';
 import { isValidWeekday, writeStoredWeeklyDay } from '../utils/routineDay';
 import { DEFAULT_SMART_LIST_VISIBILITY } from '../constants/smartLists';
 import { writeStoredDisplayName, writeStoredActiveMode } from '../utils/userIdentity';
@@ -413,7 +414,7 @@ class SyncManager {
         useAppStore.getState().setSyncFatalError({
           kind: error instanceof IncompletePayloadError ? 'incomplete_payload' : 'initial_pull_failed',
           message: 'No se pudo aceptar la copia del servidor.',
-          detail: error instanceof Error ? error.message : undefined,
+          detail: errorText(error, '') || undefined,
         });
       }
     } finally {
@@ -502,7 +503,7 @@ class SyncManager {
             message: error instanceof IncompletePayloadError || error instanceof SuddenDataDropError
               ? 'El servidor devolvió datos incompletos y hemos bloqueado la carga para evitar que desaparezcan tus listas.'
               : 'Ha habido un problema al recuperar tus recordatorios desde el servidor.',
-            detail: error instanceof Error ? error.message : undefined,
+            detail: errorText(error, '') || undefined,
           });
         }
       }

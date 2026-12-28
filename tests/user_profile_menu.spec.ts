@@ -36,16 +36,14 @@ test.describe('Menú del Perfil & Modal de Integraciones (Auditoría)', () => {
     const modal = page.locator('[data-testid="integrations-modal"]');
     await expect(modal).toBeVisible({ timeout: 4000 });
 
-    // Debe contener los 4 servicios integrados (headings exactos)
-    await expect(modal.locator('text=Ecosistema & Vinculaciones')).toBeVisible();
-    await expect(modal.getByRole('heading', { name: 'Google Calendar' })).toBeVisible();
-    await expect(modal.getByRole('heading', { name: 'Gmail' })).toBeVisible();
-    await expect(modal.getByRole('heading', { name: 'Notion' })).toBeVisible();
-    await expect(modal.getByRole('heading', { name: /GitHub/i })).toBeVisible();
+    // Cada conexión es una fila que se abre donde está.
+    for (const name of ['Calendario', 'Notion', 'GitHub', 'Gmail', 'Claude y Cursor', 'Helen y Alexa', 'Telegram', 'WhatsApp']) {
+      await expect(modal.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-expanded', 'false');
+    }
+    await modal.getByRole('button', { name: /^Calendario/ }).click();
+    await expect(modal.getByRole('button', { name: 'Descargar el archivo .ics' })).toBeVisible();
 
-    // Cerrar el modal con el botón X
-    const closeBtn = modal.locator('button[aria-label="Cerrar"]');
-    await closeBtn.click();
+    await modal.getByRole('button', { name: 'Cerrar' }).click();
     await expect(modal).not.toBeVisible();
   });
 
@@ -112,10 +110,9 @@ test.describe('Menú del Perfil & Modal de Integraciones (Auditoría)', () => {
     // Debe abrirse sin verse afectado por el layout móvil
     const modal = page.locator('[data-testid="integrations-modal"]');
     await expect(modal).toBeVisible({ timeout: 4000 });
-    await expect(modal.getByRole('heading', { name: 'Google Calendar' })).toBeVisible();
+    await expect(modal.getByRole('button', { name: /^Calendario/ })).toBeVisible();
 
-    const closeBtn = modal.locator('button[aria-label="Cerrar"]');
-    await closeBtn.click();
+    await modal.getByRole('button', { name: 'Cerrar' }).click();
     await expect(modal).not.toBeVisible();
   });
 });

@@ -16,9 +16,9 @@ export interface WeeklyActivitySummary {
   totalCompletionsThisWeek: number;
   /** Días transcurridos desde el último completado (0 = hoy, 1 = ayer, etc.) */
   daysSinceLastCompletion?: number;
-  /** Etiqueta descriptiva del último completado ("Limpio hoy", "Limpio hace 3 d", etc.) */
+  /** Cuándo se hizo por última vez: «Limpio hoy», «Limpio hace 3 días»… */
   cleanlinessLabel?: string;
-  /** Etiqueta formateada corta, ej: "3/7d · Limpio hoy" o "3/7d" */
+  /** Lo que se enseña junto al título: lo mismo, o nada si no se sabe. */
   badgeLabel: string;
 }
 
@@ -104,23 +104,12 @@ export function calculateWeeklyActivityDays(
     if (options.kind === 'cleaning') {
       if (daysSinceLastCompletion === 0) cleanlinessLabel = 'Limpio hoy';
       else if (daysSinceLastCompletion === 1) cleanlinessLabel = 'Limpio ayer';
-      else cleanlinessLabel = `Limpio hace ${daysSinceLastCompletion} d`;
+      else cleanlinessLabel = `Limpio hace ${daysSinceLastCompletion} días`;
     } else if (options.kind === 'generic') {
       if (daysSinceLastCompletion === 0) cleanlinessLabel = 'Hecho hoy';
       else if (daysSinceLastCompletion === 1) cleanlinessLabel = 'Hecho ayer';
-      else cleanlinessLabel = `Hecho hace ${daysSinceLastCompletion} d`;
+      else cleanlinessLabel = `Hecho hace ${daysSinceLastCompletion} días`;
     }
-  }
-
-  let badgeLabel = '';
-  if (options.kind && cleanlinessLabel) {
-    if (daysActive > 0) {
-      badgeLabel = `${daysActive}/7d · ${cleanlinessLabel}`;
-    } else {
-      badgeLabel = cleanlinessLabel;
-    }
-  } else {
-    badgeLabel = daysActive > 0 ? `${daysActive}/7d` : '';
   }
 
   return {
@@ -128,6 +117,6 @@ export function calculateWeeklyActivityDays(
     totalCompletionsThisWeek: totalCompletions,
     daysSinceLastCompletion,
     cleanlinessLabel,
-    badgeLabel
+    badgeLabel: cleanlinessLabel ?? '',
   };
 }

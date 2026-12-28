@@ -67,3 +67,9 @@ export function formatRelativeDay(date: Date, now = new Date()): string {
 export function formatTime(date: Date): string {
   return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
+
+/** Qué enseñar cuando algo falla: sin red, el navegador solo dice «Failed to fetch», en inglés. */
+export function errorText(error: unknown, fallback = 'No se ha podido. Inténtalo otra vez.'): string {
+  if (error instanceof TypeError) return /fetch|network|load failed|connection/i.test(error.message) ? 'No hay conexión con el servidor. Inténtalo otra vez en un momento.' : fallback;
+  return (error instanceof Error && error.message) || fallback;
+}

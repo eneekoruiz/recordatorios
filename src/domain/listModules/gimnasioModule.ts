@@ -1,5 +1,7 @@
 import type { CustomExercise, GymMuscleGroup, TaskItem } from '../../models/Task';
 import { GYM_EXERCISE_CATALOG, getExerciseAlternatives } from '../../utils/gymExercises';
+import { plural } from '../../utils/format';
+import { formatRestSeconds } from '../../utils/seriesTasks';
 import { isGymList } from '../../utils/specialLists';
 import type { ListDomainContext, ListDomainModule, SpecialSectionGroup, SpecialSectionSpec } from './types';
 
@@ -231,7 +233,7 @@ export function getExercisesForMuscleGroup(
       name: item.name,
       muscleGroup,
       equipment: item.categoryLabel,
-      note: `${item.defaultSets} series · ${item.defaultRestSeconds}s descanso`,
+      note: [plural(item.defaultSets, 'serie'), item.defaultRestSeconds > 0 && `${formatRestSeconds(item.defaultRestSeconds)} de descanso`].filter(Boolean).join(' · '),
       isCustom: false,
       defaultSets: item.defaultSets,
       defaultRestSec: item.defaultRestSeconds,

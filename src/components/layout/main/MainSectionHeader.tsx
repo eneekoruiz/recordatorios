@@ -41,7 +41,7 @@ interface SectionData {
   trainingDay?: TrainingDayStatus;
   /** Estado de omisión de la sección en el período actual */
   isSkipped?: boolean;
-  /** Contador semanal de actividad completada (ej. "3/7d") */
+  /** Cuándo se hizo por última vez («Limpio ayer») o cómo va el año, en los propósitos. */
   weeklyActivityBadge?: string;
 }
 

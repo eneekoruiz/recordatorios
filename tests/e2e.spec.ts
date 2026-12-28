@@ -325,7 +325,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await page.keyboard.press('Control+k');
     await page.waitForTimeout(300);
 
-    const searchInput = page.getByPlaceholder('Buscar recordatorios, listas o acciones...');
+    const searchInput = page.getByRole('dialog', { name: 'Buscar', exact: true }).getByRole('textbox', { name: 'Buscar', exact: true });
     const isVisible = await searchInput.isVisible().catch(() => false);
     if (!isVisible) {
       // In headless Chrome, Control+k can be trapped by Chrome address bar shortcut; trigger via UI button
@@ -346,8 +346,7 @@ test.describe('Recordatorios Élite - Full E2E & Quality Verification', () => {
     await searchInput.fill('Hoy');
     await page.waitForTimeout(200);
 
-    // Expect 'Ir a Hoy' action visible
-    const actionHoy = page.locator('.spotlight-title', { hasText: 'Ir a Hoy' });
+    const actionHoy = page.locator('.spotlight-title').getByText('Hoy', { exact: true });
     await expect(actionHoy).toBeVisible();
 
     // Close via ESC

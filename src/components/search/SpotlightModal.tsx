@@ -1,17 +1,18 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Search, Sun, Moon, Sparkles, Calendar, CalendarDays, CalendarClock, Inbox, Check,
-  Plus, List, X, BarChart2, FileText, Play, Repeat, CornerDownLeft, Dumbbell
-} from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChartNoAxesColumn, Check, Dumbbell, FileText, Moon, Play, Plus, Repeat, Search, Sparkles, Sun, X } from 'lucide-react';
+import { getAutoListIcon } from '../../constants/icons';
+import { SMART_LISTS } from '../../constants/smartLists';
+import { useModalFocus } from '../../hooks/useModalFocus';
+import type { TaskItem } from '../../models/Task';
+import { isTaskActuallyCompletedInCurrentPeriod } from '../../services/TaskService';
 import { useAppStore } from '../../store/useAppStore';
 import { useTemporalNavigationStore } from '../../store/useTemporalNavigationStore';
-import { isTaskActuallyCompletedInCurrentPeriod } from '../../services/TaskService';
-import type { TaskItem } from '../../models/Task';
+import { sendToAssistant } from '../../utils/aiAssistantInbox';
 import { formatEuro } from '../../utils/format';
 import { modShortcut } from '../../utils/platform';
-import { useModalFocus } from "../../hooks/useModalFocus";
+import { ListMark } from '../layout/sidebar/ListRow';
 
 interface SpotlightModalProps {
   isOpen?: boolean;
@@ -21,16 +22,14 @@ interface SpotlightModalProps {
   onFocusTask?: (id: string) => void;
 }
 
-type Group = 'task' | 'list' | 'cycle' | 'action';
+type Group = 'task' | 'list' | 'cycle' | 'place' | 'action';
 
 interface CommandItem {
   id: string;
   group: Group;
   title: string;
   subtitle?: string;
-  icon: React.ReactNode;
-  /** Fondo del icono (estilo Ajustes). Sin él, el icono va sin baldosa. */
-  tint?: string;
+  mark: ReactNode;
   shortcut?: string;
   keywords?: string;
   action: () => void;
@@ -39,12 +38,9 @@ interface CommandItem {
   score: number;
 }
 
-const GROUP_LABEL: Record<Group, string> = {
-  task: 'Recordatorios',
-  list: 'Listas',
-  cycle: 'Frecuencias',
-  action: 'Acciones',
-};
+const GROUP_LABEL: Record<Group, string> = { task: 'Recordatorios', list: 'Listas', cycle: 'Frecuencias', place: 'Ir a', action: 'Hacer' };
+const PLACES = ['smart_today', 'smart_scheduled', 'smart_all', 'smart_flagged', 'smart_calendar'];
+const HIDDEN_LISTS = ['user_preferences_smart_lists', 'user_preferences_cycle_visibility'];
 
 /** Minúsculas y sin tildes: «telefono» encuentra «Teléfono». */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -121,58 +117,46 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onFo
     const q = fold(query.trim());
     const go = (view: string) => () => { onSelectView(view); handleClose(); };
 
-    const actions: Omit<CommandItem, 'score' | 'group'>[] = [
-      { id: 'action_today', title: 'Ir a Hoy', subtitle: 'Lo que toca hoy', icon: <Calendar size={15} />, tint: '#007aff', action: go('smart_today') },
-      { id: 'action_all', title: 'Ir a Todos', subtitle: 'Todos los recordatorios pendientes', icon: <Inbox size={15} />, tint: '#8e8e93', action: go('smart_all') },
-      { id: 'action_scheduled', title: 'Ir a Programados', subtitle: 'Los que tienen fecha', icon: <CalendarClock size={15} />, tint: '#ff3b30', action: go('smart_scheduled') },
-      { id: 'action_calendar', title: 'Ir a Calendario', subtitle: 'Qué toca cada día', icon: <CalendarDays size={15} />, tint: '#5856d6', action: go('smart_calendar') },
+    const close = (then: () => void) => () => { handleClose(); then(); };
+    const glyph = (icon: ReactNode, color: string) => <span className="spotlight-glyph" style={{ color }}>{icon}</span>;
+
+    const commands: Omit<CommandItem, 'score'>[] = [
+      ...SMART_LISTS.filter((l) => PLACES.includes(l.id)).map((l): Omit<CommandItem, 'score'> => ({
+        id: l.id, group: 'place', title: l.name, keywords: 'ir a', mark: <ListMark icon={l.icon} color={l.color} small />, action: go(l.id),
+      })),
+      { id: 'TRAINING', group: 'place', title: 'Entrenamiento', keywords: 'ir a gimnasio fuerza rutina series pesas gym', mark: <ListMark icon={Dumbbell} color="#ff6b35" small />, action: go('TRAINING') },
+      { id: 'ANALYTICS', group: 'place', title: 'Estadísticas', keywords: 'ir a métricas progreso racha', mark: <ListMark icon={ChartNoAxesColumn} color="#34a853" small />, action: go('ANALYTICS') },
+      { id: 'action_new_task', group: 'action', title: 'Nuevo recordatorio', shortcut: 'N', keywords: 'crear añadir tarea', mark: glyph(<Plus />, 'var(--accent)'), action: close(() => window.dispatchEvent(new CustomEvent('open-new-task-drawer'))) },
+      { id: 'action_ai', group: 'action', title: 'Preguntar al asistente', shortcut: modShortcut('J'), keywords: 'ia inteligencia artificial chat', mark: glyph(<Sparkles />, 'var(--accent)'), action: close(() => window.dispatchEvent(new CustomEvent('open-ai-assistant'))) },
+      { id: 'action_importer', group: 'action', title: 'Importar notas o una lista', keywords: 'pegar volcado datos copia exportar', mark: glyph(<FileText />, 'var(--accent)'), action: go('DATA') },
       {
-        id: 'action_new_task', title: 'Nuevo recordatorio', icon: <Plus size={15} />, tint: '#34c759', shortcut: 'N', keywords: 'crear añadir tarea',
-        action: () => { handleClose(); window.dispatchEvent(new Event('open-new-task-drawer')); },
-      },
-      {
-        id: 'action_ai', title: 'Asistente', subtitle: 'Crear o desglosar tareas escribiendo con naturalidad', icon: <Sparkles size={15} />, tint: '#af52de',
-        shortcut: modShortcut('J'), keywords: 'ia inteligencia artificial',
-        action: () => { handleClose(); window.dispatchEvent(new CustomEvent('open-ai-assistant')); },
-      },
-      { id: 'action_importer', title: 'Importar', subtitle: 'Pegar listas o notas y convertirlas en recordatorios', icon: <FileText size={15} />, tint: '#30b0c7', keywords: 'pegar notas volcado', action: go('DATA') },
-      { id: 'action_training', title: 'Entrenamiento', subtitle: 'Rutinas, series y descansos', icon: <Dumbbell size={15} />, tint: '#ff6b35', keywords: 'gimnasio fuerza rutina series pesas gym', action: go('TRAINING') },
-      { id: 'action_analytics', title: 'Estadísticas', subtitle: 'Progreso y productividad', icon: <BarChart2 size={15} />, tint: '#ff9500', keywords: 'metricas progreso', action: go('ANALYTICS') },
-      {
-        id: 'action_theme', title: theme === 'dark' ? 'Usar aspecto claro' : 'Usar aspecto oscuro', icon: theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />,
-        tint: '#636366', keywords: 'modo tema claro oscuro',
-        action: () => {
+        id: 'action_theme', group: 'action', title: theme === 'dark' ? 'Usar aspecto claro' : 'Usar aspecto oscuro', keywords: 'modo tema claro oscuro',
+        mark: glyph(theme === 'dark' ? <Sun /> : <Moon />, 'var(--accent)'),
+        action: close(() => {
           const next = theme === 'dark' ? 'light' : 'dark';
           setTheme(next);
           localStorage.setItem('user_explicit_theme', next);
-          handleClose();
-        },
+        }),
       },
     ];
-
-    const result: CommandItem[] = [];
+    const found: CommandItem[] = commands.map((c) => ({ ...c, score: matchScore(q, c.title, c.keywords) })).filter((c) => c.score >= 0);
 
     if (q) {
       (Object.values(tasks || {}) as TaskItem[])
-        .filter(t => !t.deleted_at && t.title)
-        .map(task => ({ task, score: matchScore(q, task.title, task.description || '') }))
-        .filter(m => m.score >= 0)
-        .map(m => ({ ...m, completed: isTaskActuallyCompletedInCurrentPeriod(m.task, cycles, sections, lists, new Date(today)) }))
+        .filter((t) => !t.deleted_at && t.title)
+        .map((task) => ({ task, score: matchScore(q, task.title, task.description || '') }))
+        .filter((m) => m.score >= 0)
+        .map((m) => ({ ...m, completed: isTaskActuallyCompletedInCurrentPeriod(m.task, cycles, sections, lists, new Date(today)) }))
         .sort((a, b) => a.score - b.score || Number(a.completed) - Number(b.completed))
         .slice(0, 12)
         .forEach(({ task, score, completed }) => {
-          const taskList = lists?.find(l => l.id === task.categoryId);
-          const listColor = taskList?.color || '#007aff';
+          const list = lists?.find((l) => l.id === task.categoryId);
+          const color = list?.color || 'var(--accent)';
           const price = Number(task.price);
-          result.push({
-            id: `task_${task.id}`,
-            group: 'task',
-            title: task.title,
-            subtitle: [completed ? 'Completada' : '', taskList?.name || 'Bandeja', price > 0 ? formatEuro(price) : ''].filter(Boolean).join(' · '),
-            icon: completed
-              ? <span className="spotlight-check is-done" style={{ background: listColor, borderColor: listColor }}><Check size={10} strokeWidth={3.5} /></span>
-              : <span className="spotlight-check" style={{ borderColor: listColor }} />,
-            score,
+          found.push({
+            id: `task_${task.id}`, group: 'task', title: task.title, score,
+            subtitle: [completed ? 'Completada' : '', list?.name || 'Bandeja de entrada', price > 0 ? formatEuro(price) : ''].filter(Boolean).join(' · '),
+            mark: <span className={`spotlight-check${completed ? ' is-done' : ''}`} style={{ borderColor: color, background: completed ? color : undefined }}>{completed && <Check size={11} strokeWidth={3.5} />}</span>,
             action: () => {
               if (task.categoryId) onSelectView(`list_${task.categoryId}`);
               onEditTask?.(task.id);
@@ -181,39 +165,21 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onFo
             focus: !completed && onFocusTask ? () => { onFocusTask(task.id); handleClose(); } : undefined,
           });
         });
+      for (const list of lists || []) {
+        if (list.deleted_at || HIDDEN_LISTS.includes(list.id)) continue;
+        const score = matchScore(q, list.name || '');
+        if (score >= 0) found.push({ id: `list_${list.id}`, group: 'list', title: list.name, score, mark: <ListMark icon={getAutoListIcon(list.icon, list.name)} color={list.color || '#0068d6'} small />, action: go(`list_${list.id}`) });
+      }
+      for (const cycle of cycles || []) {
+        if (cycle.deleted_at) continue;
+        const score = matchScore(q, cycle.name || '');
+        if (score >= 0) found.push({ id: `cycle_${cycle.id}`, group: 'cycle', title: cycle.name, score, mark: <ListMark icon={Repeat} color={cycle.color || '#ff9500'} small />, action: go(cycle.id) });
+      }
     }
 
-    (lists || []).forEach(list => {
-      if (list.deleted_at) return;
-      if (list.id === 'user_preferences_smart_lists' || list.id === 'user_preferences_cycle_visibility') return;
-      const score = matchScore(q, list.name || '');
-      if (score < 0) return;
-      result.push({
-        id: `list_${list.id}`, group: 'list', title: list.name, score,
-        icon: <List size={15} />, tint: list.color || '#007aff',
-        action: go(`list_${list.id}`),
-      });
-    });
-
-    (cycles || []).forEach(cycle => {
-      if (cycle.deleted_at) return;
-      const score = matchScore(q, cycle.name || '');
-      if (score < 0) return;
-      result.push({
-        id: `cycle_${cycle.id}`, group: 'cycle', title: cycle.name, score,
-        icon: <Repeat size={15} />, tint: cycle.color || '#ff9500',
-        action: go(cycle.id),
-      });
-    });
-
-    actions.forEach(a => {
-      const score = matchScore(q, a.title, `${a.subtitle || ''} ${a.keywords || ''}`);
-      if (score >= 0) result.push({ ...a, group: 'action', score });
-    });
-
-    // Sin búsqueda: primero las acciones. Con búsqueda: primero los recordatorios y, dentro de cada grupo, lo más parecido.
-    const order: Group[] = q ? ['task', 'list', 'cycle', 'action'] : ['action', 'list', 'cycle', 'task'];
-    return order.flatMap(g => result.filter(r => r.group === g).sort((a, b) => a.score - b.score));
+    // Dentro de cada grupo, primero lo más parecido.
+    const order: Group[] = ['task', 'list', 'cycle', 'place', 'action'];
+    return order.flatMap((g) => found.filter((r) => r.group === g).sort((a, b) => a.score - b.score));
   }, [query, tasks, lists, cycles, sections, today, theme, onSelectView, onEditTask, onFocusTask, setTheme, handleClose]);
 
   const activeIndex = Math.max(0, Math.min(selectedIndex, items.length - 1));
@@ -251,99 +217,71 @@ export function SpotlightModal({ isOpen, onClose, onSelectView, onEditTask, onFo
 
   if (!isModalOpen) return null;
 
-  let lastGroup: Group | null = null;
+  const text = query.trim();
+  const groups = [...new Set(items.map((item) => item.group))];
 
   return createPortal(
     <AnimatePresence>
       <div className="spotlight-overlay" onClick={handleClose}>
         <motion.div
-          initial={{ opacity: 0, scale: 0.97, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.97, y: -8 }}
-          transition={{ type: 'spring', damping: 30, stiffness: 480 }}
-          className="spotlight-panel"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Buscar"
-          onClick={e => e.stopPropagation()} ref={focusSheetRef}
+          className="spotlight-panel" role="dialog" aria-modal="true" aria-label="Buscar" ref={focusSheetRef} onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0, scale: 0.98, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', damping: 32, stiffness: 480 }}
         >
           <div className="spotlight-field">
-            <Search size={18} className="spotlight-field-icon" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={e => { setQuery(e.target.value); setSelectedIndex(0); }}
-              placeholder="Buscar recordatorios, listas o acciones..."
-              aria-label="Buscar"
-              aria-describedby="spotlight-selection"
-              enterKeyHint="go"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            {query && (
-              <button type="button" className="spotlight-clear" aria-label="Borrar búsqueda" onClick={() => { setQuery(''); inputRef.current?.focus(); }}>
-                <X size={11} strokeWidth={3} />
-              </button>
-            )}
+            <label className="menu-search">
+              <Search size={18} aria-hidden="true" />
+              <input
+                ref={inputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setSelectedIndex(0); }}
+                placeholder="Buscar" aria-label="Buscar" aria-describedby="spotlight-selection" enterKeyHint="go" autoComplete="off" spellCheck={false}
+              />
+              {query && (
+                <button type="button" className="spotlight-clear" aria-label="Borrar búsqueda" onClick={() => { setQuery(''); inputRef.current?.focus(); }}>
+                  <X size={12} strokeWidth={3} aria-hidden="true" />
+                </button>
+              )}
+            </label>
             <button type="button" className="spotlight-cancel" onClick={handleClose}>Cancelar</button>
           </div>
 
           <div id="spotlight-selection" className="sr-only" role="status" aria-atomic="true">
-            {query.trim() && (selected ? `${items.length} resultados. ${activeIndex + 1}: ${selected.title}${selected.subtitle ? `. ${selected.subtitle}` : ''}` : 'Sin resultados')}
+            {text && (selected ? `${items.length} resultados. ${activeIndex + 1}: ${selected.title}${selected.subtitle ? `. ${selected.subtitle}` : ''}` : 'Sin resultados')}
           </div>
-          <div ref={listContainerRef} className="spotlight-results" role="list" aria-label="Resultados" tabIndex={0}>
-            {items.length === 0 ? (
-              <div className="spotlight-empty" role="listitem">Sin resultados para «{query.trim()}»</div>
-            ) : items.map((item, idx) => {
-              const header = item.group !== lastGroup ? GROUP_LABEL[item.group] : null;
-              lastGroup = item.group;
-              const isSelected = idx === activeIndex;
-              return (
-                <div key={item.id} role="listitem">
-                  {header && <div className="spotlight-section">{header}</div>}
-                  <div
-                    data-idx={idx}
-                    className={`spotlight-row${isSelected ? ' is-selected' : ''}`}
-                    onMouseMove={() => { if (!isSelected) setSelectedIndex(idx); }}
-                  >
-                    <button type="button" className="spotlight-result-main" onClick={() => item.action()}>
-                      <span className={item.tint ? 'spotlight-icon' : 'spotlight-icon is-plain'} style={item.tint ? { background: item.tint } : undefined}>
-                        {item.icon}
-                      </span>
-                      <span className="spotlight-text">
-                        <span className="spotlight-title">{item.title}</span>
-                        {item.subtitle && <span className="spotlight-subtitle">{item.subtitle}</span>}
-                      </span>
-                    </button>
-                    {item.focus && (
-                      <button
-                        type="button"
-                        className="spotlight-focus"
-                        title={`Enfocar (${modShortcut('↵')})`}
-                        aria-label={`Enfocar «${item.title}»`}
-                        onClick={e => { e.stopPropagation(); item.focus?.(); }}
-                      >
-                        <Play size={11} fill="currentColor" /> Enfocar
+          <div ref={listContainerRef} className="spotlight-results" role="group" aria-label="Resultados" tabIndex={0}>
+            {!items.length && <p className="spotlight-empty">Nada con «{text}»</p>}
+            {groups.map((group) => (
+              <section key={group}>
+                <h2 className="spotlight-section">{GROUP_LABEL[group]}</h2>
+                <ul className="spotlight-rows">
+                  {items.map((item, idx) => item.group === group && (
+                    <li key={item.id} data-idx={idx} className={`spotlight-row${idx === activeIndex ? ' is-selected' : ''}`} onMouseMove={() => { if (idx !== activeIndex) setSelectedIndex(idx); }}>
+                      <button type="button" className="spotlight-result-main" onClick={item.action}>
+                        {item.mark}
+                        <span className="spotlight-text">
+                          <span className="spotlight-title">{item.title}</span>
+                          {item.subtitle && <span className="spotlight-subtitle">{item.subtitle}</span>}
+                        </span>
+                        {item.shortcut && <kbd className="kbd">{item.shortcut}</kbd>}
                       </button>
-                    )}
-                    {item.shortcut && <kbd className="kbd spotlight-shortcut">{item.shortcut}</kbd>}
-                    {isSelected && <CornerDownLeft size={14} className="spotlight-enter" aria-hidden="true" />}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="spotlight-footer" aria-hidden="true">
-            <span><kbd className="kbd">↑</kbd><kbd className="kbd">↓</kbd> moverse</span>
-            <span><kbd className="kbd">↵</kbd> abrir</span>
-            {selected?.focus && <span><kbd className="kbd">{modShortcut('↵')}</kbd> enfocar</span>}
-            <span className="spotlight-footer-end"><kbd className="kbd">esc</kbd> cerrar</span>
+                      {item.focus && (
+                        <button type="button" className="spotlight-focus" title={`Enfocar (${modShortcut('↵')})`} aria-label={`Enfocar «${item.title}»`} onClick={item.focus}>
+                          <Play size={15} fill="currentColor" aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {text && !items.some((item) => item.group === 'task') && (
+              <ul className="spotlight-rows is-new">
+                <li className="spotlight-row"><button type="button" className="spotlight-result-main" onClick={() => { handleClose(); window.dispatchEvent(new CustomEvent('open-new-task-drawer', { detail: text })); }}><span className="spotlight-glyph"><Plus /></span><span className="spotlight-title">Añadir «{text}»</span></button></li>
+                <li className="spotlight-row"><button type="button" className="spotlight-result-main" onClick={() => { handleClose(); sendToAssistant({ text }); }}><span className="spotlight-glyph"><Sparkles /></span><span className="spotlight-title">Preguntárselo al asistente</span></button></li>
+              </ul>
+            )}
           </div>
         </motion.div>
       </div>
     </AnimatePresence>,
-    document.body
+    document.body,
   );
 }

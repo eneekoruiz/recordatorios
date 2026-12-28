@@ -69,7 +69,7 @@ test.describe('Pulido final', () => {
     await seedCasa(page);
     await page.evaluate(() => (window as any).useAppStore.getState().addTask({ id: 'ce_4', title: 'Café molido', status: 'pending', categoryId: 'casa_e2e', price: 1.5 }));
     await page.evaluate(() => window.dispatchEvent(new Event('open-command-palette')));
-    const input = page.getByPlaceholder('Buscar recordatorios, listas o acciones...');
+    const input = page.getByRole('dialog', { name: 'Buscar', exact: true }).getByRole('textbox', { name: 'Buscar', exact: true });
     await input.fill('medico');
     await expect(page.locator('.spotlight-section').first()).toHaveText('Recordatorios');
     await expect(page.locator('.spotlight-row').first()).toContainText('Llamar al médico');

@@ -1,5 +1,4 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
-import { RefreshCw, AlertTriangle } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -36,83 +35,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100dvh',
-          boxSizing: 'border-box',
-          background: 'var(--canvas)',
-          color: 'var(--ink)',
-          fontFamily: 'inherit',
-          gap: 24,
-          padding: 32,
-          textAlign: 'center'
-        }}>
-          <AlertTriangle size={48} color="#ff453a" />
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0, letterSpacing: '-0.025em', textWrap: 'balance' }}>
-            Algo salió mal
-          </h1>
-          <p style={{ color: 'var(--ink-2)', maxWidth: 400, lineHeight: 1.6 }}>
-            La aplicación encontró un error inesperado. Si aparece un aviso de guardado pendiente, mantén esta pestaña abierta hasta resolverlo.
-          </p>
+        <div className="status-screen" role="alert">
+          <h1>Algo ha salido mal</h1>
+          <p>Tus recordatorios están a salvo. Si ves un aviso de guardado pendiente, no cierres esta pestaña hasta que desaparezca.</p>
           {this.state.error && (
-            <details style={{ width: '100%', maxWidth: 500, minWidth: 0 }}>
-              <summary style={{ minHeight: 44, cursor: 'pointer', lineHeight: '44px', color: 'var(--ink-2)' }}>Detalles del error</summary>
-            <pre style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--hairline)',
-              borderRadius: 12,
-              padding: 16,
-              fontSize: '0.8rem',
-              color: '#ff453a',
-              maxWidth: '100%',
-              boxSizing: 'border-box',
-              overflow: 'auto',
-              textAlign: 'left'
-            }}>
-              {this.state.error.message}
-            </pre>
+            <details>
+              <summary>Qué ha pasado</summary>
+              <p className="status-screen-detail">{this.state.error.message}</p>
             </details>
           )}
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-            <button
-              onClick={this.handleRecover}
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--hairline)',
-                color: 'var(--ink)',
-                minHeight: 44,
-                padding: '10px 20px',
-                borderRadius: 8,
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-                fontWeight: 500
-              }}
-            >
-              Intentar recuperar
-            </button>
-            <button
-              onClick={this.handleReload}
-              style={{
-                background: 'var(--accent)',
-                minHeight: 44,
-                border: 'none',
-                color: 'white',
-                padding: '10px 20px',
-                borderRadius: 8,
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-                fontWeight: 500,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8
-              }}
-            >
-              <RefreshCw size={16} />
-              Recargar App
-            </button>
+          <div className="status-screen-actions">
+            <button type="button" className="btn-primary" onClick={this.handleReload}>Recargar</button>
+            <button type="button" className="btn-quiet" onClick={this.handleRecover}>Seguir sin recargar</button>
           </div>
         </div>
       );

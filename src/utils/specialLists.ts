@@ -731,3 +731,12 @@ export function getListBadgeInfo(list?: CustomList | null, listIdOrView?: string
   return { label: 'Anotar', color: 'var(--ink-3)', generic: true };
 }
 
+/** Qué se añade en cada lista: un producto, un ejercicio, un propósito… */
+export function newItemLabel(view?: string | null, list?: CustomList | null): string {
+  if (isShoppingList(view, list)) return 'Nuevo producto';
+  if (isGymList(view, list)) return 'Nuevo ejercicio';
+  if (list && isGoalsList(list.id, list)) return 'Nuevo propósito';
+  if (isLifeLibraryList(view, list)) return 'Nuevo título';
+  if (isQueHeHechoList(view, list)) return 'Nuevo momento';
+  return 'Nuevo recordatorio';
+}

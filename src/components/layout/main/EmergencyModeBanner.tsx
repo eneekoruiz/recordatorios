@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
-import { Check, PartyPopper, ShieldAlert, SlidersHorizontal, X } from 'lucide-react';
+import { useState } from 'react';
+import { HapticService } from '../../../services/HapticService';
 import type { EmergencyEvaluation } from '../../../utils/emergencyPlan';
+import { plural } from '../../../utils/format';
+import { Chips } from '../../ui/FormRows';
+import { Meter } from '../../ui/Meter';
 
 interface EmergencyModeBannerProps {
   evaluation: EmergencyEvaluation;
@@ -8,123 +11,31 @@ interface EmergencyModeBannerProps {
   onExitEmergency: () => void;
 }
 
-export const EmergencyModeBanner: React.FC<EmergencyModeBannerProps> = ({
-  evaluation,
-  onToggleEssential,
-  onExitEmergency,
-}) => {
-  const [configuring, setConfiguring] = useState(false);
-
+/** Plan de emergencia en marcha: cuántas imprescindibles van y cómo volver a la lista entera. */
+export function EmergencyModeBanner({ evaluation, onToggleEssential, onExitEmergency }: EmergencyModeBannerProps) {
+  const [choosing, setChoosing] = useState(false);
   const total = evaluation.essentialTasks.length;
   const done = evaluation.completedEssentials.length;
-  const isMonthSaved = evaluation.stage === 5 || (total > 0 && done >= total);
-  const progressPct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-
+  const others = evaluation.monthlyTasks.length - total;
+  const saved = evaluation.stage === 5 || (total > 0 && done >= total);
   return (
-    <div
-      data-testid="emergency-mode-banner"
-      data-month-saved={isMonthSaved ? 'true' : 'false'}
-      className={`apple-inline-banner ${isMonthSaved ? 'apple-inline-banner--success' : 'apple-inline-banner--amber'}`}
-    >
-      <div className="apple-inline-banner-row">
-        <div className="apple-inline-banner-info">
-          <div
-            className={`apple-sheet-badge-icon ${isMonthSaved ? '' : 'apple-sheet-badge-icon--amber'}`}
-            style={isMonthSaved ? { background: 'color-mix(in oklab, var(--green) 14%, transparent)', color: 'var(--green)' } : undefined}
-            aria-hidden="true"
-          >
-            {isMonthSaved ? <PartyPopper size={17} /> : <ShieldAlert size={17} />}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--ink)', lineHeight: 1.25 }}>
-              {isMonthSaved
-                ? '¡Mes salvado! Has cumplido tus imprescindibles'
-                : `Plan de Emergencia activo (${done}/${total} imprescindibles)`}
-            </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--ink-2)', marginTop: 2, lineHeight: 1.35 }}>
-              {isMonthSaved
-                ? 'Puedes descansar o volver a la lista completa cuando quieras.'
-                : `Mostrando solo ${total} tareas imprescindibles (las otras ${Math.max(0, evaluation.monthlyTasks.length - total)} siguen guardadas).`}
-            </div>
-          </div>
-        </div>
-
-        <div className="apple-inline-banner-actions">
-          <button
-            type="button"
-            data-testid="configure-essentials-btn"
-            onClick={() => setConfiguring((prev) => !prev)}
-            className="apple-chip-btn"
-          >
-            <SlidersHorizontal size={13} />
-            <span>{configuring ? 'Cerrar selección' : 'Elegir imprescindibles'}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="exit-emergency-plan-btn"
-            onClick={onExitEmergency}
-            className="apple-chip-btn"
-          >
-            <X size={13} />
-            <span>Ver todas</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Barra de progreso */}
-      <div
-        role="progressbar"
-        aria-label="Progreso del Plan de Emergencia"
-        aria-valuenow={progressPct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        style={{
-          height: 6,
-          width: '100%',
-          borderRadius: 999,
-          background: 'color-mix(in oklab, var(--ink-2) 18%, transparent)',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            height: '100%',
-            width: `${progressPct}%`,
-            borderRadius: 999,
-            background: isMonthSaved ? 'var(--green)' : 'var(--amber-bg)',
-            transition: 'width 0.25s ease',
-          }}
+    <section className="list-progress" data-testid="emergency-mode-banner" data-month-saved={saved} aria-label="Plan de emergencia">
+      {saved
+        ? <p><strong>Mes salvado</strong> Lo imprescindible ya está hecho.</p>
+        : <p><strong>{done} de {total}</strong> imprescindibles{others > 0 && <span>{others === 1 ? 'La otra espera' : `Las otras ${others} esperan`}</span>}</p>}
+      <Meter share={total ? done / total : 0} color={saved ? 'var(--green)' : undefined} />
+      {choosing && (
+        <Chips
+          label="Tareas imprescindibles"
+          options={evaluation.monthlyTasks.map((t) => ({ value: t.id, label: t.title }))}
+          selected={evaluation.essentialTasks.map((t) => t.id)}
+          onToggle={(id) => onToggleEssential(id)}
         />
-      </div>
-
-      {configuring && (
-        <div
-          style={{
-            borderTop: '1px solid var(--hairline)',
-            paddingTop: 10,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 6,
-          }}
-        >
-          {evaluation.monthlyTasks.map((t) => {
-            const isSelected = evaluation.essentialTasks.some((e) => e.id === t.id);
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => onToggleEssential(t.id)}
-                className={`apple-emergency-pill ${isSelected ? 'is-active' : ''}`}
-                style={{ minHeight: 30, fontSize: '0.78rem', fontWeight: isSelected ? 650 : 500 }}
-              >
-                {isSelected && <Check size={12} />}
-                <span>{t.title}</span>
-              </button>
-            );
-          })}
-        </div>
       )}
-    </div>
+      <div className="list-progress-actions">
+        <button type="button" data-testid="configure-essentials-btn" aria-expanded={choosing} onClick={() => { HapticService.selection(); setChoosing(!choosing); }}>{choosing ? 'Listo' : 'Elegir cuáles'}</button>
+        <button type="button" data-testid="exit-emergency-plan-btn" onClick={onExitEmergency}>Ver {others > 0 ? plural(evaluation.monthlyTasks.length, 'tarea') : 'todas'}</button>
+      </div>
+    </section>
   );
-};
+}

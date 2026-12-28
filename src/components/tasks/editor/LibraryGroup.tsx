@@ -1,20 +1,18 @@
 import { Star } from 'lucide-react';
 import { HapticService } from '../../../services/HapticService';
+import { mediaStatusLabel, mediaWords } from '../../../utils/media';
 import type { TaskForm } from '../../../utils/taskForm';
 import { Chips, ChipsRow, FormGroup, TextRow } from '../../ui/FormRows';
 
 const KINDS = [{ value: 'movie', label: 'Película' }, { value: 'series', label: 'Serie' }, { value: 'music', label: 'Música' }, { value: 'book', label: 'Libro' }, { value: 'podcast', label: 'Podcast' }, { value: 'other', label: 'Otra cosa' }] as const;
-const VIDEO = { words: ['Por ver', 'Viéndola', 'Vista'], where: ['Netflix', 'HBO Max', 'Prime Video', 'Disney+'] };
-const AUDIO = { words: ['Por escuchar', 'Escuchando', 'Escuchado'], where: ['Spotify', 'Apple Music', 'YouTube'] };
-const BOOK = { words: ['Por leer', 'Leyendo', 'Leído'], where: ['Kindle', 'Papel', 'Audible'] };
+
+const STATES = ['want_to_watch', 'in_progress', 'completed', 'favorite', 'dropped'] as const;
 
 /** Una película, una serie, un libro…: por dónde vas y qué te ha parecido. */
 export function LibraryGroup({ form, set }: { form: TaskForm; set: (patch: Partial<TaskForm>) => void }) {
   const { mediaType, mediaRating = 0 } = form;
-  const { words, where } = mediaType === 'book' ? BOOK : mediaType === 'music' || mediaType === 'podcast' ? AUDIO : VIDEO;
-  const states = [
-    { value: 'want_to_watch', label: words[0] }, { value: 'in_progress', label: words[1] }, { value: 'completed', label: words[2] }, { value: 'favorite', label: 'Favorito' }, { value: 'dropped', label: 'Lo dejé' },
-  ] as const;
+  const { where } = mediaWords(mediaType);
+  const states = STATES.map((value) => ({ value, label: mediaStatusLabel(mediaType, value)! }));
   return (
     <FormGroup title="Biblioteca">
       <ChipsRow id="campo-library" title="Qué es" options={KINDS} value={mediaType} onChange={(v) => set({ mediaType: v })} />

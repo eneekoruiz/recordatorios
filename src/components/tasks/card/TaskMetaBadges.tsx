@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode, type MouseEvent } from 'react';
-import { Link2, FolderOpen, TrendingUp, TrendingDown } from 'lucide-react';
+import { FolderOpen, Link2, Star, TrendingDown, TrendingUp } from 'lucide-react';
 import type { TaskItem, CustomList } from '../../../models/Task';
 import type { ExpirationStatus } from '../../../services/TaskService';
+import { mediaStatusLabel } from '../../../utils/media';
 import { useAppStore } from '../../../store/useAppStore';
 import { HapticService } from '../../../services/HapticService';
 import { getTaskDuration, formatDuration, formatSeriesDuration, formatSummaryDuration } from '../../../utils/taskDuration';
@@ -214,6 +215,14 @@ export function TaskMetaBadges({
     add('price', 'price', <><span className="sr-only">Precio: </span>{task.quantity && task.quantity > 1 && subtasksPrice === 0 ? `${task.quantity} × ${formatEuro(task.price || 0)}` : formatEuro(totalPrice)}</>, 'task-meta-num', { title: `Precio: ${priceDescription}` });
   }
   if (task.isRest) add('rest-badge', null, 'Descanso', 'is-warm');
+
+  // Biblioteca: cómo va, por dónde, dónde se ve y la nota.
+  const mediaStatus = mediaStatusLabel(task.mediaType, task.mediaStatus);
+  if (mediaStatus) add('media-status', 'library', mediaStatus);
+  if (task.mediaSeasonEpisode) add('media-progress', 'library', task.mediaSeasonEpisode, 'task-meta-num');
+  if (task.mediaPlatform) add('media-where', 'library', task.mediaPlatform);
+  if (task.mediaRating) add('media-rating', 'library', <><Star size={13} fill="currentColor" aria-hidden="true" /><span className="sr-only">Nota: </span>{task.mediaRating}</>, 'task-meta-num task-meta-stars', { title: `${task.mediaRating} de 5 estrellas` });
+  if (task.mediaRecommendedBy) add('media-from', 'library', `de ${task.mediaRecommendedBy}`, '', { title: `Recomendado por ${task.mediaRecommendedBy}` });
 
   // Con racha ya se ve que se repite: la frecuencia sobra (salvo donde la lista mezcla frecuencias).
   const hasStreak = Boolean(streak && streak.count >= 2);

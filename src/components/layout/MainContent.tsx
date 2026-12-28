@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useCallback, useEffect, Suspense, type ReactNode } from 'react';
 import { safeGetJSON, safeSetJSON } from '../../utils/safeStorage';
 import { useTaskGrouping } from '../../hooks/useTaskGrouping';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { Hash, Plus, User, Users, PartyPopper, UtensilsCrossed, ShowerHead, BedDouble, DoorOpen, Flower2, House, Wind, Sparkles } from 'lucide-react';
 import { useAppStore, isTaskCompleted } from '../../store/useAppStore';
@@ -19,7 +19,7 @@ import { SoundService } from '../../services/SoundService';
 import { extractPeopleFromText, calculateExpirationStatus, calculateSubscriptionCosts, findFlashbackMemories, isCompletedInCurrentPeriod, isSkippedInCurrentPeriod, isTaskActuallyCompletedInCurrentPeriod, getRoutineSessionDates, matchesPeriod, getStartOfWeek } from '../../services/TaskService';
 import { calculateWeeklyActivityDays } from '../../utils/routineWeeklyCompletions';
 import { AIService } from '../../services/AIService';
-import { isCaducidadesList, isQueHeHechoList, isGoalsList, ensureCaducidadesSections, isLimpiezaList, isRoutineList, isShoppingList, isLifeLibraryList, getRoomForCleaningTask, getListType, doesListSupportSequenceMode, isGymList as checkIsGymList, isGymTask } from '../../utils/specialLists';
+import { isCaducidadesList, isQueHeHechoList, isGoalsList, ensureCaducidadesSections, isLimpiezaList, isRoutineList, isShoppingList, isLifeLibraryList, getRoomForCleaningTask, getListType, doesListSupportSequenceMode, isGymList as checkIsGymList, isGymTask, newItemLabel } from '../../utils/specialLists';
 import { isVitalHabitsList, isVitalHabitTask } from '../../utils/vitalHabits';
 import { 
   getSectionPeriodicity, 
@@ -210,6 +210,7 @@ export function MainContent({ currentView, onOpenNewTask, onFocusTask, onEditTas
   const [isEditingCycle, setIsEditingCycle] = useState(false);
   const [cycleEditName, setCycleEditName] = useState('');
   const [showCelebration, setShowCelebration] = useState(false);
+  const pendingHere = useRef<string[]>([]);
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editingSectionName, setEditingSectionName] = useState('');
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
@@ -887,8 +888,8 @@ const CORE_CYCLES = [
           }
         );
 
-        const remainingActive = Object.values(tasks).filter((t: any) => !t.deleted_at && !isTaskCompleted(t)).length;
-        if (remainingActive === 1) {
+        // La última de Hoy: se celebra.
+        if (currentView === 'smart_today' && pendingHere.current.every((id) => idsToGrace.includes(id))) {
           setShowCelebration(true);
           SoundService.playComplete();
           HapticService.notification('success');
@@ -910,7 +911,7 @@ const CORE_CYCLES = [
       ? (typeof customTimestamp === 'number' ? customTimestamp : customTimestamp.getTime())
       : (temporalDate ? new Date(temporalDate).getTime() : undefined);
     toggleTask(taskId, forceReverse, refTimestamp);
-  }, [tasks, cycles, lists, listSections, toggleTask, temporalDate]);
+  }, [tasks, cycles, lists, listSections, toggleTask, temporalDate, currentView]);
 
   const handleToggleTask = useCallback((taskId: string, forceReverse?: boolean, customTimestamp?: number | Date) => {
     const task = tasks[taskId];
@@ -1804,7 +1805,7 @@ const CORE_CYCLES = [
           if (groupKey.startsWith('persona_')) {
             const pName = groupKey.replace('persona_', '');
             if (groupKey === 'persona_solo') {
-              headerTitle = 'Individual / Sin personas';
+              headerTitle = 'Por tu cuenta';
               headerIcon = <User size={15} />;
             } else {
               headerTitle = pName;
@@ -2850,6 +2851,7 @@ const CORE_CYCLES = [
     }
     return Object.values(groupedTasks).flat();
   }, [flattenedData, isolatedSectionKey, groupedTasks]);
+  useEffect(() => { pendingHere.current = Object.values(groupedTasks).flat().filter((t) => !isTaskCompleted(t)).map((t) => t.id); }, [groupedTasks]);
 
   // Todas las tareas de la vista, estén desplegadas o no. Los totales de la cabecera (número,
   // duración, precio), la secuencia y las exportaciones se calculan sobre esto: antes usaban solo
@@ -3868,13 +3870,11 @@ const CORE_CYCLES = [
                           } : undefined}
                         />
                         {isEmergencyActive && emergencyEval && currentList && (
-                          <div style={{ padding: '0 var(--gutter)' }}>
-                            <EmergencyModeBanner
-                              evaluation={emergencyEval}
-                              onToggleEssential={(taskId) => toggleTaskEssential(taskId)}
-                              onExitEmergency={() => setListEmergencyMode(currentList.id, false)}
-                            />
-                          </div>
+                          <EmergencyModeBanner
+                            evaluation={emergencyEval}
+                            onToggleEssential={(taskId) => toggleTaskEssential(taskId)}
+                            onExitEmergency={() => setListEmergencyMode(currentList.id, false)}
+                          />
                         )}
                         {isListView && currentList && isShoppingList(currentView, currentList) && Boolean(currentList.monthlyBudget) && (
                           <ShoppingBudget tasks={allTasksArray.filter(t => t.categoryId === currentList.id)} budget={currentList.monthlyBudget!} />
@@ -3883,9 +3883,7 @@ const CORE_CYCLES = [
                           <GymWeek tasks={allTasksArray.filter(t => t.categoryId === currentList.id)} goal={currentList.weeklyGoalDays!} />
                         )}
                         {currentView === 'smart_today' && (
-                          <>
-                            <DailyBriefingBanner onOpenTask={onEditTask} onStartTask={onFocusTask} onSelectView={onSelectView} />
-                          </>
+                          <DailyBriefingBanner onOpenTask={onEditTask} onStartTask={onFocusTask} onSelectView={onSelectView} />
                         )}
                         {showMoodCheckIn && (
                           <DailyMoodCheckInCard referenceDate={periodReferenceDate} />
@@ -4032,10 +4030,9 @@ const CORE_CYCLES = [
                             HapticService.selection();
                             onOpenNewTask(data.sectionId);
                           }}
-                          title="Añadir un nuevo recordatorio a esta sección"
                         >
                           <Plus size={20} strokeWidth={2} aria-hidden="true" />
-                          <span>Nuevo recordatorio</span>
+                          <span>{newItemLabel(currentView, currentList)}</span>
                         </button>
                       </div>
                     );
@@ -4304,41 +4301,7 @@ const CORE_CYCLES = [
         );
       })()}
 
-      {showCelebration && createPortal(
-        <AnimatePresence>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            style={{
-              position: 'fixed',
-              top: '20%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(0,0,0,0.85)',
-              color: 'white',
-              padding: '16px 24px',
-              borderRadius: '24px',
-              backdropFilter: 'blur(20px)',
-              zIndex: 99999,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-              pointerEvents: 'none'
-            }}
-          >
-            <span style={{ display: 'flex', width: 32, height: 32, borderRadius: '50%', background: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <PartyPopper size={17} color="#ffd60a" strokeWidth={2.2} />
-            </span>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: '15px' }}>¡Todo completado!</div>
-              <div style={{ fontSize: '12px', opacity: 0.8 }}>Gran trabajo por hoy</div>
-            </div>
-          </motion.div>
-        </AnimatePresence>,
-        document.body
-      )}
+      {showCelebration && createPortal(<p className="celebration" role="status"><PartyPopper size={18} aria-hidden="true" /> Todo hecho por hoy</p>, document.body)}
 
       <AnimatePresence>
         {selectedPersonForProfile && (

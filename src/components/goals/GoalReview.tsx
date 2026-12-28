@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, MessageCircle, SkipForward, Sparkles, TrendingUp, XCircle, ArrowRight, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, MessageCircle, SkipForward, Trash2, TrendingUp, XCircle } from 'lucide-react';
 import type { GoalOutcome, TaskItem } from '../../models/Task';
 import { useAppStore } from '../../store/useAppStore';
 import { HapticService } from '../../services/HapticService';
+import { FormGroup, RowLabel } from '../ui/FormRows';
 import { FormSheet } from '../ui/FormSheet';
 import { goalOutcomeOf, goalYearOf, ensureGoalYearSection } from '../../utils/goals';
 import './goals.css';
 
 /**
- * Propósitos anuales: cada propósito se valora (cumplido, avancé, no lo hice, omitido) y lleva su
- * propio diario de comentarios con fecha, en lugar de reescribir el título con «lo hice», «he avanzado»…
+ * Propósitos anuales: cada uno se valora (cumplido, avancé, no lo hice, omitido) y lleva sus comentarios con fecha.
  */
 
 export const GOAL_OUTCOMES: { value: GoalOutcome; label: string; hint: string; color: string; Icon: typeof CheckCircle2 }[] = [
-  { value: 'done', label: 'Cumplido', hint: 'Lo conseguí', color: '#34c759', Icon: CheckCircle2 },
-  { value: 'progress', label: 'Avancé', hint: 'No del todo, pero di pasos', color: '#ff9500', Icon: TrendingUp },
-  { value: 'missed', label: 'No lo hice', hint: 'Este año no salió', color: '#ff3b30', Icon: XCircle },
-  { value: 'skipped', label: 'Omitido', hint: 'Dejó de tener sentido o lo aparqué a propósito', color: '#8e8e93', Icon: SkipForward },
+  { value: 'done', label: 'Cumplido', hint: 'Lo conseguí', color: 'var(--green)', Icon: CheckCircle2 },
+  { value: 'progress', label: 'Avancé', hint: 'No del todo, pero di pasos', color: 'var(--orange)', Icon: TrendingUp },
+  { value: 'missed', label: 'No lo hice', hint: 'Este año no salió', color: 'var(--red)', Icon: XCircle },
+  { value: 'skipped', label: 'Omitido', hint: 'Lo aparqué o dejó de tener sentido', color: 'var(--ink-2)', Icon: SkipForward },
 ];
 
 const outcomeMeta = (o?: GoalOutcome) => GOAL_OUTCOMES.find(x => x.value === o);
@@ -48,7 +48,6 @@ export function GoalStatusRow({ task }: { task: TaskItem }) {
           </span>
         ) : (
           <span className="goal-chip is-empty">
-            <Sparkles size={12} strokeWidth={2.4} aria-hidden="true" />
             Valorar
           </span>
         )}
@@ -120,66 +119,49 @@ export function GoalSheet({ task, onClose }: { task: TaskItem; onClose: () => vo
 
   return (
     <FormSheet title={year ? `Propósito ${year}` : 'Propósito'} onClose={onClose} cancelLabel="Cerrar" testId="goal-sheet">
-      <div className="form-group is-padded">
-        <h2 className="goal-sheet-title">{live.title}</h2>
-        {live.description && <p className="goal-sheet-desc">{live.description}</p>}
+      <div className="sheet-lead">
+        <h2>{live.title}</h2>
+        {live.description && <p>{live.description}</p>}
       </div>
 
-      <p className="form-group-label">¿Cómo fue?</p>
-      <div className="form-group" role="radiogroup" aria-label="Valoración">
-        {GOAL_OUTCOMES.map(o => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={outcome === o.value}
-            className="form-row is-action goal-outcome-row"
-            onClick={() => setOutcome(o.value)}
-          >
-            <span className="form-row-icon" aria-hidden="true" style={{ background: o.color, color: '#fff' }}><o.Icon size={16} /></span>
-            <span className="form-row-text">
-              <span className="form-row-title">{o.label}</span>
-              <span className="form-row-sub">{o.hint}</span>
-            </span>
-            {outcome === o.value && <CheckCircle2 size={18} color={o.color} aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-
-      <p className="form-group-label">Diario del propósito</p>
-      <div className="form-group is-padded goal-composer">
-        <textarea
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addNote(); } }}
-          placeholder="Qué has hecho, cómo vas, qué te ha frenado…"
-          rows={2}
-          aria-label="Nuevo comentario"
-        />
-        <button type="button" className="goal-add-btn" onClick={addNote} disabled={!draft.trim()}>Añadir</button>
-      </div>
-      {log.length > 0 && (
-        <ol className="goal-log" aria-label="Comentarios">
-          {log.map(n => (
-            <li key={n.id}>
-              <time dateTime={new Date(n.at).toISOString()}>{fmtDate(n.at)}</time>
-              <p>{n.text}</p>
-              <button type="button" className="goal-log-remove" onClick={() => removeNote(n.id)} aria-label="Borrar comentario"><Trash2 size={13} /></button>
-            </li>
+      <FormGroup title="¿Cómo fue?">
+        <div role="radiogroup" aria-label="Valoración">
+          {GOAL_OUTCOMES.map((o) => (
+            <button key={o.value} type="button" role="radio" aria-checked={outcome === o.value} className="form-row" onClick={() => setOutcome(o.value)}>
+              <RowLabel icon={<o.Icon />} iconColor={o.color} title={o.label} sub={o.hint} />
+              {outcome === o.value && <Check size={19} strokeWidth={2.4} color="var(--accent)" aria-hidden="true" />}
+            </button>
           ))}
-        </ol>
-      )}
+        </div>
+      </FormGroup>
+
+      <FormGroup title="Cómo va">
+        <div className="goal-composer">
+          <textarea
+            className="form-input" value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} aria-label="Nuevo comentario" placeholder="Qué has hecho, qué te ha frenado…"
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addNote(); } }}
+          />
+          {draft.trim() && <button type="button" className="btn-quiet is-accent" onClick={addNote}>Añadir</button>}
+        </div>
+        {log.length > 0 && (
+          <ol className="goal-log" aria-label="Comentarios">
+            {log.map((n) => (
+              <li key={n.id} className="form-row">
+                <span className="form-row-text">
+                  <time className="form-row-sub" dateTime={new Date(n.at).toISOString()}>{fmtDate(n.at)}</time>
+                  <span className="goal-note">{n.text}</span>
+                </span>
+                <button type="button" className="form-row-icon-btn" onClick={() => removeNote(n.id)} aria-label="Borrar comentario"><Trash2 size={17} aria-hidden="true" /></button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </FormGroup>
 
       {nextYear && outcome !== 'done' && (
-        <div className="form-group">
-          <button type="button" className="form-row is-action" onClick={carryOver} data-testid="goal-carry-over">
-            <span className="form-row-icon" aria-hidden="true"><ArrowRight size={16} /></span>
-            <span className="form-row-text">
-              <span className="form-row-title">Seguir con él en {nextYear}</span>
-              <span className="form-row-sub">Lo copia a {nextYear} y deja este año tal cual</span>
-            </span>
-          </button>
-        </div>
+        <FormGroup note={`Lo copia a ${nextYear} y deja este año tal cual.`}>
+          <button type="button" className="form-row is-action" onClick={carryOver} data-testid="goal-carry-over"><RowLabel title={`Seguir con él en ${nextYear}`} /></button>
+        </FormGroup>
       )}
     </FormSheet>
   );

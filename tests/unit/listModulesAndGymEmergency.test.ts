@@ -231,7 +231,7 @@ describe('Emergency Mode & Progressive Motivation Engine', () => {
     expect(evalRes.stage).toBe(3);
     expect(evalRes.shouldShowPopup).toBe(true);
     expect(evalRes.message).toMatch(/No te apetece/i);
-    expect(evalRes.message).toMatch(/queda un d[ií]a/i);
+    expect(evalRes.title).toMatch(/queda un d[ií]a/i);
     expect(evalRes.essentialTasks).toHaveLength(4);
     expect(evalRes.essentialTasks.some((t) => /lavadora/i.test(t.title))).toBe(true);
     expect(evalRes.essentialTasks.some((t) => /s[aá]banas/i.test(t.title))).toBe(true);

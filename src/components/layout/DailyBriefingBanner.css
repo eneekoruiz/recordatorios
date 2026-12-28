@@ -1,7 +1,7 @@
-/* «Hoy»: lo que conviene retomar, alineado con la lista (sin tarjeta, sin saludo repetido). */
+/* «Hoy»: lo que conviene retomar, alineado con la lista. */
 .daily-briefing-container {
   margin: 0;
-  padding: 4px 16px 4px;
+  padding: 4px var(--gutter);
   display: flex;
   flex-direction: column;
   gap: 2px;

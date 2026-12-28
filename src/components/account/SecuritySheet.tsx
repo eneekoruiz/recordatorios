@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useId, useState } from 'react';
-import { ShieldCheck, LogOut, KeyRound, Copy, Smartphone } from 'lucide-react';
+import { useCallback, useEffect, useId, useState, type ComponentProps } from 'react';
+import { KeyRound, ShieldCheck } from 'lucide-react';
+import { FormGroup, RowLabel } from '../ui/FormRows';
 import { FormSheet } from '../ui/FormSheet';
 import { confirmDialog, notify } from '../ui/confirmDialog';
 import { apiUrl } from '../../sync/syncManager';
 import { useAppStore } from '../../store/useAppStore';
 import { focusOnMount } from '../../utils/focusOnMount';
+import { errorText, plural } from '../../utils/format';
 
 type Status = { twoFactorEnabled: boolean; recoveryCodesLeft: number; emailAlerts: boolean };
 type Step = 'idle' | 'setup' | 'codes' | 'disable' | 'password';
@@ -40,13 +42,13 @@ export function SecuritySheet({ onClose }: { onClose: () => void }) {
     return data;
   }, [token]);
 
-  const refresh = useCallback(() => call('/api/auth/security').then(setStatus).catch((e) => setError(e.message)), [call]);
+  const refresh = useCallback(() => call('/api/auth/security').then(setStatus).catch((e) => setError(errorText(e))), [call]);
   useEffect(() => { void refresh(); }, [refresh]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError('');
-    try { await fn(); } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
 
   const startSetup = () => run(async () => {
@@ -104,107 +106,85 @@ export function SecuritySheet({ onClose }: { onClose: () => void }) {
     } catch { notify('No se pudieron copiar: anótalos a mano'); }
   };
 
+  const closed = step === 'idle' || step === 'password';
+  const back = () => { setStep('idle'); setSetup(null); setPassword(''); setNewPassword(''); setCode(''); setError(''); };
+  const codeInput = (props: ComponentProps<'input'>) => (
+    <input id={codeId} className="form-input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} {...props} />
+  );
+
   return (
     <FormSheet title="Seguridad" onClose={onClose} onConfirm={onClose} confirmLabel="Listo" cancelLabel={null}>
       {error && <div className="form-group is-padded security-error" role="alert">{error}</div>}
 
-      <div>
-        <p className="form-group-label">Verificación en dos pasos</p>
-        <div className="form-group">
-          {step === 'idle' && (
-            <button type="button" className="form-row" disabled={busy || !status} onClick={status?.twoFactorEnabled ? () => { setError(''); setCode(''); setPassword(''); setStep('disable'); } : startSetup}>
-              <span className="form-row-icon" style={{ color: status?.twoFactorEnabled ? '#34c759' : '#8e8e93' }}><ShieldCheck size={20} /></span>
-              <span className="form-row-text">
-                <span className="form-row-title">{status?.twoFactorEnabled ? 'Activada' : 'Activar'}</span>
-                <span className="form-row-sub">
-                  {status?.twoFactorEnabled
-                    ? `${status.recoveryCodesLeft} códigos de recuperación disponibles · Toca para desactivar`
-                    : 'Pide un código de tu app de autenticación al iniciar sesión'}
-                </span>
-              </span>
-            </button>
-          )}
-
-          {step === 'setup' && setup && (
-            <div className="security-setup">
-              <p className="security-help">1. Escanea el código con tu app de autenticación (Google Authenticator, 1Password, Authy…).</p>
-              <img className="security-qr" src={setup.qr} alt="Código QR para tu app de autenticación" width={168} height={168} />
-              <p className="security-help">¿No puedes escanearlo? Escribe esta clave: <code className="security-key">{groupKey(setup.secret)}</code></p>
-              <a className="security-link" href={setup.url}><Smartphone size={14} /> Abrir en la app de este dispositivo</a>
-              <label htmlFor={codeId} className="security-help">2. Escribe el código de 6 dígitos que muestra la app</label>
-              <input id={codeId} className="security-input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123 456" ref={focusOnMount} />
-              <div className="security-actions">
-                <button type="button" className="security-btn" onClick={() => { setStep('idle'); setSetup(null); }}>Cancelar</button>
-                <button type="button" className="security-btn is-primary" disabled={busy || code.replace(/\s/g, '').length !== 6} onClick={enable}>Activar</button>
-              </div>
-            </div>
-          )}
-
-          {step === 'codes' && (
-            <div className="security-setup">
-              <p className="security-help"><strong>Guarda estos códigos de recuperación.</strong> Cada uno sirve una vez si pierdes el móvil. No volverán a mostrarse.</p>
-              <ul className="security-codes" aria-label="Códigos de recuperación">
-                {recoveryCodes.map((c) => <li key={c}>{c}</li>)}
-              </ul>
-              <div className="security-actions">
-                <button type="button" className="security-btn" onClick={copyCodes}><Copy size={14} /> Copiar</button>
-                <button type="button" className="security-btn is-primary" onClick={() => { setRecoveryCodes([]); setStep('idle'); }}>Ya los he guardado</button>
-              </div>
-            </div>
-          )}
-
-          {step === 'disable' && (
-            <div className="security-setup">
-              <p className="security-help">Para desactivarla, confirma tu contraseña y un código de la app (o de recuperación).</p>
-              <label htmlFor={pwId} className="security-help">Contraseña</label>
-              <input id={pwId} className="security-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              <label htmlFor={codeId} className="security-help">Código</label>
-              <input id={codeId} className="security-input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
-              <div className="security-actions">
-                <button type="button" className="security-btn" onClick={() => setStep('idle')}>Cancelar</button>
-                <button type="button" className="security-btn is-danger" disabled={busy || !password || !code.trim()} onClick={disable}>Desactivar</button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div>
-        <p className="form-group-label">Sesiones y contraseña</p>
-        <div className="form-group">
-          <button type="button" className="form-row" disabled={busy} onClick={logoutAll}>
-            <span className="form-row-icon" style={{ color: '#ff3b30' }}><LogOut size={20} /></span>
-            <span className="form-row-text">
-              <span className="form-row-title">Cerrar sesión en todos los dispositivos</span>
-              <span className="form-row-sub">Útil si has perdido un dispositivo o usaste uno ajeno</span>
-            </span>
+      <FormGroup title="Verificación en dos pasos" note={closed && status?.twoFactorEnabled ? `Te quedan ${plural(status.recoveryCodesLeft, 'código')} de recuperación.` : undefined}>
+        {closed && (status?.twoFactorEnabled ? (
+          <>
+            <div className="form-row"><RowLabel icon={<ShieldCheck />} iconColor="var(--green)" title="Activada" sub="Al entrar te pide un código" /></div>
+            <button type="button" className="form-row is-danger" disabled={busy} onClick={() => { back(); setStep('disable'); }}><RowLabel title="Desactivar" /></button>
+          </>
+        ) : (
+          <button type="button" className="form-row" disabled={busy || !status} onClick={startSetup}>
+            <RowLabel icon={<ShieldCheck />} iconColor="var(--green)" title="Activar" sub="Además de la contraseña, un código de tu app de autenticación" />
           </button>
-          {step === 'password' ? (
-            <div className="security-setup">
-              <label htmlFor={pwId} className="security-help">Contraseña actual</label>
-              <input id={pwId} className="security-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} ref={focusOnMount} />
-              <label htmlFor={newPwId} className="security-help">Contraseña nueva (mínimo 8 caracteres)</label>
-              <input id={newPwId} className="security-input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-              <div className="security-actions">
-                <button type="button" className="security-btn" onClick={() => { setStep('idle'); setPassword(''); setNewPassword(''); }}>Cancelar</button>
-                <button type="button" className="security-btn is-primary" disabled={busy || !password || newPassword.length < 8} onClick={changePassword}>Cambiar</button>
-              </div>
+        ))}
+        {step === 'setup' && setup && (
+          <div className="security-step">
+            <p>Escanea el código con tu app de autenticación (Google Authenticator, 1Password, Authy…).</p>
+            <img src={setup.qr} alt="Código QR para tu app de autenticación" width={168} height={168} />
+            <p>O escribe esta clave: <code className="security-key">{groupKey(setup.secret)}</code></p>
+            <a href={setup.url}>Abrir la app en este dispositivo</a>
+            <label htmlFor={codeId}>Escribe el código de 6 dígitos que te da</label>
+            {codeInput({ maxLength: 7, placeholder: '123 456', ref: focusOnMount })}
+            <div className="sheet-actions">
+              <button type="button" className="btn-primary" disabled={busy || code.replace(/\s/g, '').length !== 6} onClick={enable}>Activar</button>
+              <button type="button" className="btn-quiet" onClick={back}>Cancelar</button>
             </div>
-          ) : (
-            <button type="button" className="form-row" disabled={busy} onClick={() => { setError(''); setStep('password'); }}>
-              <span className="form-row-icon" style={{ color: '#007aff' }}><KeyRound size={20} /></span>
-              <span className="form-row-text"><span className="form-row-title">Cambiar contraseña</span></span>
-            </button>
-          )}
-        </div>
-        {status && (
-          <p className="form-group-footer">
-            {status.emailAlerts
-              ? 'Te avisamos por correo si cambia la contraseña o entras desde un dispositivo nuevo.'
-              : 'Los avisos por correo no están activados en este servidor.'}
-          </p>
+          </div>
         )}
-      </div>
+        {step === 'codes' && (
+          <div className="security-step">
+            <p><strong>Guarda estos códigos.</strong> Cada uno sirve una vez, por si pierdes el móvil. No se vuelven a enseñar.</p>
+            <ul className="security-codes" aria-label="Códigos de recuperación">{recoveryCodes.map((c) => <li key={c}>{c}</li>)}</ul>
+            <div className="sheet-actions">
+              <button type="button" className="btn-primary" onClick={() => { setRecoveryCodes([]); setStep('idle'); }}>Ya los he guardado</button>
+              <button type="button" className="btn-quiet" onClick={copyCodes}>Copiar los códigos</button>
+            </div>
+          </div>
+        )}
+        {step === 'disable' && (
+          <div className="security-step">
+            <label htmlFor={pwId}>Tu contraseña</label>
+            <input id={pwId} className="form-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} ref={focusOnMount} />
+            <label htmlFor={codeId}>Un código de la app, o uno de recuperación</label>
+            {codeInput({ inputMode: 'text' })}
+            <div className="sheet-actions">
+              <button type="button" className="btn-primary is-danger" disabled={busy || !password || !code.trim()} onClick={disable}>Desactivar</button>
+              <button type="button" className="btn-quiet" onClick={back}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </FormGroup>
+
+      <FormGroup title="Contraseña" note={status ? (status.emailAlerts ? 'Te avisamos por correo si cambia o si alguien entra desde un dispositivo nuevo.' : undefined) : undefined}>
+        {step === 'password' ? (
+          <div className="security-step">
+            <label htmlFor={pwId}>La de ahora</label>
+            <input id={pwId} className="form-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} ref={focusOnMount} />
+            <label htmlFor={newPwId}>La nueva, de 8 caracteres o más</label>
+            <input id={newPwId} className="form-input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            <div className="sheet-actions">
+              <button type="button" className="btn-primary" disabled={busy || !password || newPassword.length < 8} onClick={changePassword}>Cambiar</button>
+              <button type="button" className="btn-quiet" onClick={back}>Cancelar</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="form-row" disabled={busy} onClick={() => { back(); setStep('password'); }}><RowLabel icon={<KeyRound />} iconColor="var(--accent)" title="Cambiar contraseña" /></button>
+        )}
+      </FormGroup>
+
+      <FormGroup note="Esta sesión se queda abierta.">
+        <button type="button" className="form-row is-danger" disabled={busy} onClick={logoutAll}><RowLabel title="Cerrar sesión en todos los dispositivos" /></button>
+      </FormGroup>
     </FormSheet>
   );
 }

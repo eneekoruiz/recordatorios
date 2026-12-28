@@ -63,9 +63,9 @@ test('greeting and daily banner suggest the same unresolved previous sections', 
     await expect(container.getByTestId('recovery-group')).toHaveCount(2);
     const weekly = recoveryGroup(container, 'recovery-kitchen');
     const monthly = recoveryGroup(container, 'recovery-bathroom');
-    await expect(weekly).toContainText('Cocina, sin marcar la semana pasada');
+    await expect(weekly).toContainText('Cocina, de la semana pasada');
     await expect(weekly).toHaveAttribute('data-frequency', 'week');
-    await expect(monthly).toContainText('Baño, sin marcar el mes pasado');
+    await expect(monthly).toContainText('Baño, del mes pasado');
     await expect(monthly).toHaveAttribute('data-frequency', 'month');
     await expect(container.getByTestId('routine-recovery')).not.toContainText('Ya hecho esta semana');
     await expect(container.getByTestId('routine-recovery')).not.toContainText('Ya omitido esta semana');
@@ -93,7 +93,7 @@ test('omitting the previous period stops that suggestion without touching curren
   const before = JSON.parse(await sourceSnapshot(page));
   const dialog = await openGreeting(page);
   await recoveryGroup(dialog, 'recovery-kitchen').getByRole('button', { name: 'Más opciones para Limpieza · Cocina', exact: true }).click();
-  await recoveryGroup(dialog, 'recovery-kitchen').getByRole('menuitem', { name: 'Omitir la semana pasada', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Limpieza · Cocina' }).getByRole('button', { name: 'Omitir la semana pasada', exact: true }).click();
   await expect(recoveryGroup(dialog, 'recovery-kitchen')).toHaveCount(0);
   await expect(recoveryGroup(page.locator('.daily-briefing-container'), 'recovery-kitchen')).toHaveCount(0);
   await expect(recoveryGroup(dialog, 'recovery-bathroom')).toBeVisible();
@@ -117,12 +117,12 @@ test('recovery navigation opens the current list and real statistics view', asyn
   const before = await sourceSnapshot(page);
   const dialog = await openGreeting(page);
   await recoveryGroup(dialog, 'recovery-kitchen').getByRole('button', { name: 'Más opciones para Limpieza · Cocina', exact: true }).click();
-  await recoveryGroup(dialog, 'recovery-kitchen').getByRole('menuitem', { name: 'Ir a la sección', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Limpieza · Cocina' }).getByRole('button', { name: 'Ir a la sección', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.content-header h1')).toContainText('Limpieza');
   const reopened = await openGreeting(page);
   await recoveryGroup(reopened, 'recovery-kitchen').getByRole('button', { name: 'Más opciones para Limpieza · Cocina', exact: true }).click();
-  await recoveryGroup(reopened, 'recovery-kitchen').getByRole('menuitem', { name: 'Ver historial', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Limpieza · Cocina' }).getByRole('button', { name: 'Ver historial', exact: true }).click();
   await expect(reopened).not.toBeVisible();
   await expect(page.getByTestId('routine-analytics')).toBeVisible();
   await expect(page.getByTestId('routine-frequency-week')).toHaveAttribute('aria-checked', 'true');

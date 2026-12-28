@@ -9,7 +9,7 @@ import { takeAssistantRequest, type AssistantRequest } from '../../utils/aiAssis
 import { useAppStore } from '../../store/useAppStore';
 import { SoundService } from '../../services/SoundService';
 import { HapticService } from '../../services/HapticService';
-import { joinNatural, plural } from '../../utils/format';
+import { errorText, joinNatural, plural } from '../../utils/format';
 import { showUndoToast } from '../../utils/undoToast';
 import { extractTextFromPdf } from '../../utils/pdfExtractor';
 import { alertsAfter, rephraseChange } from '../../services/aiChanges';
@@ -439,8 +439,8 @@ export function AIAssistantModal({ isOpen, onClose, onSelectView }: AIAssistantM
         setMessages(prev => [...prev, aiMsg]);
       }
       SoundService.playPop();
-    } catch (err: any) {
-      setMessages(prev => [...prev, message('assistant', `No he podido responder${err.message ? ` (${err.message})` : ''}. Inténtalo otra vez.`)]);
+    } catch (err) {
+      setMessages(prev => [...prev, message('assistant', errorText(err, 'No he podido responder. Inténtalo otra vez.'))]);
     } finally {
       setLoading(false);
     }

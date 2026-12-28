@@ -12,11 +12,10 @@
   max-height: calc(100dvh - max(14px, env(safe-area-inset-top, 0px)));
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--sheet);
-  box-shadow: var(--shadow-lg);
+  /* La primera sombra es la propia hoja, por debajo: al rebotar no se ve un hueco. */
+  box-shadow: 0 40px var(--sheet), var(--shadow-lg);
   color: var(--ink);
 }
-/* Al tirar de más, no se ve un hueco por debajo. */
-.form-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: inherit; }
 .sheet-head { flex: none; padding: 8px 12px 6px; touch-action: none; }
 .sheet-head > .sheet-grabber { margin-bottom: 4px; }
 .sheet-navbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 48px; }
@@ -100,8 +99,8 @@
   color: var(--ink);
 }
 button.form-row, label.form-row { cursor: pointer; }
-.form-row + .form-row::before, .form-row + .form-input::before { content: ''; position: absolute; top: 0; right: 0; left: 16px; height: 1px; background: var(--hairline); transform: scaleY(0.5); transform-origin: top; }
-.form-row:has(> .form-row-icon, > .form-row-line > .form-row-icon, > .list-mark) + .form-row::before { left: 48px; }
+.form-row + .form-row::before, .form-row + .form-input::before, .service + .form-row::before { content: ''; position: absolute; top: 0; right: 0; left: 16px; border-top: 1px solid var(--hairline); transform: scaleY(0.5); transform-origin: top; }
+.form-row:has(> .form-row-icon, > .form-row-line > .form-row-icon, > .list-mark) + .form-row::before, .service + .form-row::before { left: 48px; }
 .form-row + .form-row.is-detail::before { display: none; }
 .form-row-icon { flex: none; display: grid; place-items: center; width: 20px; color: var(--ink-2); }
 .form-row-icon > svg { width: 20px; height: 20px; }
@@ -110,6 +109,7 @@ button.form-row, label.form-row { cursor: pointer; }
 .form-row-title { line-height: 1.3; }
 .form-row-sub { font-size: var(--type-footnote); line-height: 1.35; letter-spacing: 0; color: var(--ink-2); }
 .form-row-value { flex: 0 1 auto; min-width: min-content; max-width: 70%; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; column-gap: 6px; text-align: right; color: var(--ink-2); overflow-wrap: break-word; }
+.form-row-value.is-short { flex: none; white-space: nowrap; }
 .form-row-value small { font-size: var(--type-footnote); color: var(--ink-3); }
 .form-row-value i, .form-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .form-row-chevron { flex: none; margin: 0 -3px 0 -5px; color: var(--ink-3); opacity: 0.75; transition: transform 240ms var(--ease); }
@@ -259,9 +259,9 @@ textarea.form-input { field-sizing: content; }
 }
 @media (min-width: 769px) {
   .sheet-scrim { align-items: center; padding: 24px; }
-  .form-sheet { width: min(100%, 540px); max-height: min(100%, 820px); border-radius: var(--radius-xl); }
+  .form-sheet { width: min(100%, 540px); max-height: min(100%, 820px); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
   .form-sheet.is-wide { width: min(100%, 720px); }
-  .form-sheet::after, .sheet-head > .sheet-grabber { display: none; }
+  .sheet-head > .sheet-grabber { display: none; }
   .sheet-head { padding: 12px 16px 8px; touch-action: auto; }
   .form-sheet-body { padding: 6px 20px 24px; border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
   .form-row { min-height: 48px; }
@@ -299,6 +299,30 @@ textarea.form-input { field-sizing: content; }
 .context-details > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 .context-details:not([open]) > :not(summary) { display: none !important; }
 
+/* Seguridad: lo que se escribe para activar, desactivar o cambiar la contraseña. */
+.security-step { display: grid; gap: 10px; padding: 16px; }
+.security-step :is(p, label) { margin: 0; font-size: var(--type-subhead); line-height: 1.4; color: var(--ink-2); }
+.security-step p strong { color: var(--ink); }
+.security-step label { margin-top: 4px; }
+.security-step .form-input { border-radius: var(--radius-md); background: var(--fill); }
+.security-step img { justify-self: center; padding: 8px; border-radius: var(--radius-md); background: #ffffff; }
+.security-step a { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); text-decoration: none; }
+.security-step .sheet-actions { margin-top: 6px; }
+.security-key { display: block; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
+.security-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; padding: 14px; list-style: none; border-radius: var(--radius-md); background: var(--fill); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
+.security-error { color: var(--red); }
+
+/* De qué va la hoja, cuando hay algo que explicar antes de elegir. */
+.sheet-lead { padding: 4px 16px 0; }
+.sheet-lead h2 { margin: 0; font-family: var(--font-display); font-size: var(--type-title2); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.sheet-lead p { margin: 8px 0 0; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+
+/* «Para retomar»: en «Hoy» y en el saludo del día. */
+.daily-briefing-container .recovery { --sheet-card: var(--surface); }
+.recovery-start { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; margin: -6px 0; padding: 6px 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: left; color: var(--ink); cursor: pointer; }
+.recovery-start .form-row-icon > svg { width: 17px; height: 17px; }
+.recovery .form-row-icon-btn { width: 44px; height: 44px; margin-right: -12px; color: var(--ink-3); }
+
 /* Gestionar listas */
 .manage-row { background: var(--sheet-card, var(--surface)); }
 .manage-row:active { cursor: default; }
@@ -311,6 +335,7 @@ textarea.form-input { field-sizing: content; }
 .manage-bulk button { min-height: 46px; padding: 0 8px; border: 0; border-radius: 14px; background: var(--fill); font: inherit; font-size: var(--type-subhead); font-weight: 600; color: var(--ink); cursor: pointer; }
 .manage-bulk button.is-danger { color: var(--red); }
 .manage-bulk button:disabled { opacity: 0.4; cursor: default; }
+.form-sheet-body > .menu-search { position: static; height: 48px; margin: 0; background: var(--sheet-card); }
 .menu-search.is-field { position: static; margin: 4px 16px 12px; background: var(--fill); }
 
 /* Progreso de una rutina */

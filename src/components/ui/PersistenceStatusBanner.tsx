@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { X, RotateCcw, Download } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   clearPersistenceRecovery,
   getPersistenceFailure,
@@ -89,129 +89,17 @@ export function PersistenceStatusBanner() {
       : `Los últimos cambios siguen pendientes en este dispositivo${failure && failure.pendingWrites > 1 ? ` (${failure.pendingWrites} cambios)` : ''}. Mantén esta pestaña abierta hasta que el aviso desaparezca.`;
 
   return (
-    <div
-      role="alert"
-      aria-live="assertive"
-      style={{
-        position: 'fixed',
-        zIndex: 1000000,
-        insetInline: 16,
-        top: 12,
-        marginInline: 'auto',
-        maxWidth: 680,
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        padding: '14px 18px',
-        borderRadius: 18,
-        color: 'var(--ink)',
-        background: 'var(--glass)',
-        backdropFilter: 'blur(30px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(30px) saturate(180%)',
-        border: '1px solid var(--hairline)',
-        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04)',
-        fontSize: '0.9rem',
-        fontWeight: 500
-      }}
-    >
-      <span style={{ flex: '1 1 240px', lineHeight: 1.4, textWrap: 'pretty', color: 'var(--red)', fontWeight: 600 }}>{message}</span>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, maxWidth: '100%' }}>
+    <div className="notice" role="alert" aria-live="assertive">
+      <p>{message}</p>
+      <div className="notice-actions">
         {recovery && (
           <>
-            <button
-              type="button"
-              onClick={() => void handleRestore()}
-              disabled={restoring}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                border: 0,
-                borderRadius: 14,
-                padding: '10px 14px',
-                minHeight: 44,
-                color: 'var(--ink)',
-                background: 'var(--fill)',
-                fontWeight: 650,
-                cursor: restoring ? 'wait' : 'pointer',
-                fontSize: '0.85rem',
-                transition: 'background-color 0.15s ease'
-              }}
-            >
-              <RotateCcw size={14} />
-              {restoring ? 'Restaurando…' : 'Restaurar'}
-            </button>
-            <button
-              type="button"
-              onClick={() => void downloadRecovery()}
-              aria-label="Descargar copia original"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                border: 0,
-                borderRadius: 14,
-                padding: '10px 14px',
-                minHeight: 44,
-                color: 'var(--accent)',
-                background: 'rgba(0, 122, 255, 0.12)',
-                fontWeight: 650,
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                transition: 'background-color 0.15s ease'
-              }}
-            >
-              <Download size={14} />
-              Descargar copia
-            </button>
+            <button type="button" disabled={restoring} onClick={() => void handleRestore()}>{restoring ? 'Restaurando…' : 'Restaurar'}</button>
+            <button type="button" aria-label="Descargar copia original" onClick={() => void downloadRecovery()}>Descargar copia</button>
           </>
         )}
-        {failure && (
-          <button
-            type="button"
-            onClick={retry}
-            disabled={retrying}
-            style={{
-              flexShrink: 0,
-              border: 0,
-              borderRadius: 14,
-              padding: '10px 14px',
-              minHeight: 44,
-              color: 'var(--accent)',
-              background: 'rgba(0, 122, 255, 0.12)',
-              fontWeight: 650,
-              cursor: retrying ? 'wait' : 'pointer',
-              fontSize: '0.85rem',
-              transition: 'background-color 0.15s ease'
-            }}
-          >
-            {retrying ? 'Reintentando…' : 'Reintentar'}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Cerrar aviso"
-          title="Cerrar aviso"
-          style={{
-            border: 0,
-            background: 'transparent',
-            color: 'var(--ink-3)',
-            cursor: 'pointer',
-            padding: 12,
-            minWidth: 44,
-            minHeight: 44,
-            borderRadius: 22,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'background-color 0.15s ease'
-          }}
-        >
-          <X size={18} strokeWidth={2.4} />
-        </button>
+        {failure && <button type="button" disabled={retrying} onClick={retry}>{retrying ? 'Reintentando…' : 'Reintentar'}</button>}
+        <button type="button" className="notice-close" aria-label="Cerrar aviso" onClick={dismiss}><X size={18} aria-hidden="true" /></button>
       </div>
     </div>
   );

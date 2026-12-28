@@ -21,7 +21,6 @@ export interface EmergencyEvaluation {
   daysSinceLastActivity: number | null;
   title: string;
   message: string;
-  ctaLabel: string;
   monthlyTasks: TaskItem[];
   pendingMonthly: TaskItem[];
   completedMonthly: TaskItem[];
@@ -203,7 +202,6 @@ export function evaluateEmergencyMotivation(params: {
         shouldShowPopup: false,
         title: `¡Mes salvado en ${listName}!`,
         message: 'Has completado tus imprescindibles del mes. Misión cumplida sin frustración.',
-        ctaLabel: 'Salir del Plan de Emergencia',
       };
     }
     return {
@@ -212,7 +210,6 @@ export function evaluateEmergencyMotivation(params: {
       shouldShowPopup: false,
       title: `Plan de Emergencia activo (${completedEssentials.length}/${essentialTasks.length})`,
       message: 'Hemos dejado solo tus mínimos imprescindibles para salvar el mes sin agobios.',
-      ctaLabel: 'Configurar imprescindibles',
     };
   }
 
@@ -224,27 +221,25 @@ export function evaluateEmergencyMotivation(params: {
       shouldShowPopup: false,
       title: '',
       message: '',
-      ctaLabel: '',
     };
   }
 
   let stage: EmergencyMotivationStage = 0;
   let title = '';
   let message = '';
-  let ctaLabel = 'Activar Plan de Emergencia';
 
   if (daysLeftInMonth <= 1 || (daysLeftInMonth <= 3 && promptState.dismissedStage >= 2)) {
     stage = 3;
-    title = 'Queda 1 día del mes… ¡podemos salvarlo!';
-    message = `No te apetece, ¿verdad? No lo estás haciendo, ¿verdad? Te queda ${daysLeftInMonth === 0 ? 'hoy' : 'un día'}, ¿no lo quieres hacer? Activa el Plan de Emergencia y haz solo estas ${essentialTasks.length} imprescindibles para salvar el mes.`;
+    title = daysLeftInMonth === 0 ? 'Hoy se acaba el mes' : daysLeftInMonth === 1 ? 'Queda un día de mes' : `Quedan ${daysLeftInMonth} días de mes`;
+    message = `No te apetece, y es normal. Haz solo ${essentialTasks.length === 1 ? 'lo imprescindible' : `estas ${essentialTasks.length}`} y el mes está salvado.`;
   } else if (daysLeftInMonth <= 4 || promptState.dismissedStage === 1) {
     stage = 2;
-    title = `Quedan ${daysLeftInMonth} días en ${listName}`;
-    message = `No te apetece, ¿verdad? No lo estás haciendo, ¿verdad? Aún estás a tiempo de quedarte con lo mínimo imprescindible y quitártelo de encima hoy.`;
+    title = `Quedan ${daysLeftInMonth} días de mes`;
+    message = 'No te apetece, y es normal. Quédate con lo mínimo y quítatelo de encima hoy.';
   } else if ((daysSinceLastActivity !== null && daysSinceLastActivity >= 7 && daysIntoMonth >= 10) || daysLeftInMonth <= 9) {
     stage = 1;
-    title = `Llevas ${daysSinceLastActivity} días sin mover ${listName}`;
-    message = `Tienes ${pendingMonthly.length} tareas mensuales pendientes. Si este mes no da la energía para todo, puedes pasar directamente al Plan de Emergencia.`;
+    title = `${listName} lleva ${daysSinceLastActivity} días parada`;
+    message = `Te ${pendingMonthly.length === 1 ? 'queda una tarea' : `quedan ${pendingMonthly.length} tareas`} de este mes. Si no te da la vida para todo, haz solo lo imprescindible.`;
   }
 
   const todayStr = now.toDateString();
@@ -260,6 +255,5 @@ export function evaluateEmergencyMotivation(params: {
     shouldShowPopup,
     title,
     message,
-    ctaLabel,
   };
 }
