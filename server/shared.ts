@@ -33,9 +33,6 @@ const vercel = () => (globalThis as any)[Symbol.for('@vercel/request-context')]?
 /** La misma que da `getCache` de @vercel/functions. En Vercel, si falta, cada función solo se ve a sí misma: null. */
 const memory = (): Shared | null => vercel()?.cache ?? (process.env.VERCEL ? null : oneProcess);
 
-/** ¿Se ven unas funciones a otras? Sin eso, cada una pregunta a la base de datos por su cuenta. */
-export const isShared = () => memory() !== null;
-
 // Lo recordado de una base de datos no vale para otra (al cambiar de proyecto en Neon, por ejemplo).
 const nameOf = (key: string) => `v1:${crypto.createHash('sha256').update(process.env.DATABASE_URL ?? '').digest('hex').slice(0, 8)}:${key}`;
 
@@ -65,6 +62,12 @@ export async function keep(key: string, value: unknown, seconds: number): Promis
   } catch {
     return false;
   }
+}
+
+/** ¿Guarda y devuelve lo que se le da? Sin ella, cada función pregunta a la base de datos por su cuenta. */
+export async function memoryWorks(): Promise<boolean> {
+  const probe = crypto.randomUUID();
+  return (await keep('prueba', probe, 60)) && (await recall('prueba')) === probe;
 }
 
 /** Trabajo que puede acabar después de contestar: Vercel congela la función en cuanto sale la respuesta. */

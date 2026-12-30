@@ -22,7 +22,7 @@ import { isMailConfigured } from './mail.js';
 import { getSecurity, withSecurity, publicPreferences } from './security.js';
 import { compressed } from './compressed.js';
 import { accounting, fail, isDatabaseDown, thrifty } from './db.js';
-import { isShared, startEmpty } from './shared.js';
+import { memoryWorks, startEmpty } from './shared.js';
 import { createUsage } from './usage.js';
 import webpush from 'web-push';
 
@@ -389,14 +389,14 @@ export function createApp({ prisma: database, pushSender = defaultPushSender(), 
   };
 
   // --- HEALTH ---
-  app.get(['/api/health', '/health'], (req: express.Request, res: express.Response) => {
+  app.get(['/api/health', '/health'], async (req: express.Request, res: express.Response) => {
     res.json({
       status: 'ok',
       serverTime: new Date().toISOString(),
       features: {
         passwordResetEmail: isMailConfigured(),
         realtime: !process.env.VERCEL,
-        sharedMemory: isShared(),
+        sharedMemory: await memoryWorks(),
       },
     });
   });

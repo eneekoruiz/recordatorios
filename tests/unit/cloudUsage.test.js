@@ -193,6 +193,12 @@ describe('bajarlo todo', () => {
     expect(asked).toEqual([]);
   });
 
+  it('/api/health dice si la memoria compartida guarda de verdad', async () => {
+    expect((await call('GET', '/api/health')).features.sharedMemory).toBe(true);
+    globalThis[VERCEL].get().cache.set = async () => { throw new Error('llena'); };
+    expect((await call('GET', '/api/health')).features.sharedMemory).toBe(false);
+  });
+
   it('si la memoria compartida se ha vaciado, lo vuelve a leer', async () => {
     await push({ tasks: many });
     const other = await start();
