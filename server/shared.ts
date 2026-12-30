@@ -84,8 +84,8 @@ const MARK_SECONDS = 3 * 3600;
 
 export async function renewMark(userId: string): Promise<string | null> {
   const mark = crypto.randomUUID();
-  const save = () => keep(`marca:${userId}`, mark, MARK_SECONDS);
-  return (await save()) || (await save()) ? mark : null;
+  for (let attempt = 0; attempt < 2; attempt += 1) if (await keep(`marca:${userId}`, mark, MARK_SECONDS)) return mark;
+  return null;
 }
 
 /** Hay que pedirla antes de leer: lo que se escriba mientras tanto deja una marca vieja a quien la lleva. */
@@ -102,7 +102,7 @@ export async function firstIn(name: string, seconds: number): Promise<boolean> {
 }
 
 // Lo que es de alguien se guarda comprimido y cifrado con el secreto del servidor.
-const keyFrom = (secret: string) => crypto.createHash('sha256').update(`shared-copy:${secret}`).digest();
+const keyFrom = (secret: string) => Buffer.from(crypto.hkdfSync('sha256', secret, '', 'shared-copy', 32));
 
 export function seal(value: unknown, secret: string): string {
   const iv = crypto.randomBytes(12);
