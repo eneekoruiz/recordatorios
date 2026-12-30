@@ -26,8 +26,10 @@ const getApiBase = () => {
 };
 export const apiUrl = (path: string) => `${getApiBase()}${path}`;
 
-// Serverless deployments cannot keep SSE sessions; visible tabs reconcile within five seconds.
-const SYNC_INTERVAL_MS = 5 * 1000;
+// Serverless deployments cannot keep SSE sessions; visible tabs reconcile every
+// minute. Local changes, focus/visibility and reconnect still sync immediately.
+// (5 s polling burned Neon's whole monthly egress: see 2026-12-30 incident.)
+export const SYNC_INTERVAL_MS = 60 * 1000;
 const PUSH_CHUNK_SIZE = 50;
 const SETTINGS_LIST_PREFIX = 'user_preferences_';
 const isSettings = (l: any) => typeof l?.id === 'string' && l.id.startsWith(SETTINGS_LIST_PREFIX);
@@ -293,7 +295,10 @@ class SyncManager {
     this.syncInterval = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') this.syncNow();
     }, SYNC_INTERVAL_MS);
-    this.syncNow(true); // reconciliación completa al abrir la app
+    // Sin forzar pull completo al abrir: con datos locales y token guardado basta
+    // el incremental; el completo solo ocurre en bootstrap vacío o sin token
+    // (lo decide pull()). Forzarlo en cada arranque quemaba egress de Neon.
+    this.syncNow();
   }
 
   stop() {
