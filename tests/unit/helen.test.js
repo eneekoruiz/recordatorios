@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../server/app.js';
+import { renewMark } from '../../server/shared.js';
 import { createMemoryPrisma } from '../support/memoryPrisma.js';
 
 let server, base, prisma, pushed, failWith;
@@ -19,7 +20,11 @@ beforeEach(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
 });
 afterEach(() => { server.closeAllConnections?.(); server.close(); });
-const task = (id, extra = {}, userId = 'alice') => prisma.task.create({ data: { id: `${userId}:${id}`, userId, payload: { id, title: 'Tarea', categoryId: 'inbox', status: 'pending', version: 1, created_at: new Date().toISOString(), ...extra } } });
+// Lo escrito por fuera del servidor no cambia la marca de la cuenta: aquí se cambia a mano, como haría él.
+const task = async (id, extra = {}, userId = 'alice') => {
+  await prisma.task.create({ data: { id: `${userId}:${id}`, userId, payload: { id, title: 'Tarea', categoryId: 'inbox', status: 'pending', version: 1, created_at: new Date().toISOString(), ...extra } } });
+  await renewMark(userId);
+};
 const subscribe = (id = 'phone', userId = 'alice') => prisma.pushSubscription.create({ data: { id, userId, endpoint: `https://fcm.googleapis.com/fcm/send/${id}`, keys: { p256dh: 'public', auth: 'private' } } });
 describe('HELEN authenticated integration', () => {
   it('reports API availability only for the authenticated account without claiming a bot connection', async () => {
@@ -121,6 +126,7 @@ describe('HELEN authenticated integration', () => {
     const user = await prisma.user.findUnique({ where: { id: 'alice' } });
     expect(user.preferences).toMatchObject({ theme: 'dark', _security: { sessionVersion: 0 } });
     await prisma.user.update({ where: { id: 'alice' }, data: { preferences: { ...user.preferences, activeMode: { mode: 'vacaciones', updatedAt: new Date().toISOString(), until: '2026-12-20' } } } });
+    await renewMark('alice');
     expect((await (await call('GET', '/api/helen/sync')).json()).mode.until).toBe('2026-12-20T00:00:00.000Z');
   });
   it('sends private push once per own subscription, skipping already sent events', async () => {

@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { resetLinkBase } from '../app.js';
 import type { AppContext } from '../context.js';
+import { fail } from '../db.js';
 import { isMailConfigured, sendPasswordResetEmail, sendSecurityEmail } from '../mail.js';
 import { checkSecondFactor, consumeSecondFactor, decryptSecret, deviceId, encryptSecret, generateRecoveryCodes, getSecurity, hashRecoveryCode, newTotpSecret, noteDevice, otpauthUrl, persistDevice, updatePreferencesIfCurrent, updateSecurity, verifyTotp } from '../security.js';
 const RESET_TTL = '30m';
@@ -43,7 +44,7 @@ export function createAuthRouter(context: AppContext) {
       res.json(sessionResponse(user, secret));
     } catch (error: any) {
       console.error('Register error:', error);
-      res.status(500).json({ error: 'Error al registrar la cuenta. Inténtalo de nuevo.' });
+      fail(res, error, 500, 'Error al registrar la cuenta. Inténtalo de nuevo.');
     }
   });
 
@@ -154,7 +155,7 @@ export function createAuthRouter(context: AppContext) {
       res.json(sessionResponse(user, secret));
     } catch (error: any) {
       console.error('Login error:', error);
-      res.status(500).json({ error: 'Error en el servidor de autenticación.' });
+      fail(res, error, 500, 'Error en el servidor de autenticación.');
     }
   });
 
@@ -202,7 +203,7 @@ export function createAuthRouter(context: AppContext) {
       return res.json({ message: genericMessage, devResetUrl: resetUrl });
     } catch (error: any) {
       console.error('Forgot password error:', error);
-      res.status(500).json({ error: 'No se pudo enviar el enlace. Inténtalo más tarde.' });
+      fail(res, error, 500, 'No se pudo enviar el enlace. Inténtalo más tarde.');
     }
   });
 
@@ -251,7 +252,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ ...sessionResponse(updated, secret), message: 'Contraseña actualizada. ¡Bienvenido de nuevo!' });
     } catch (error: any) {
       console.error('Reset password error:', error);
-      res.status(500).json({ error: 'Error al restablecer la contraseña.' });
+      fail(res, error, 500, 'Error al restablecer la contraseña.');
     }
   });
 
@@ -292,7 +293,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ ...sessionResponse(updated, secret), message: 'Contraseña actualizada.' });
     } catch (error: any) {
       console.error('Change password error:', error);
-      res.status(500).json({ error: 'No se pudo cambiar la contraseña.' });
+      fail(res, error, 500, 'No se pudo cambiar la contraseña.');
     }
   });
 
@@ -321,7 +322,7 @@ export function createAuthRouter(context: AppContext) {
       });
     } catch (error: any) {
       console.error('Security status error:', error);
-      res.status(500).json({ error: 'No se pudo consultar la seguridad de la cuenta.' });
+      fail(res, error, 500, 'No se pudo consultar la seguridad de la cuenta.');
     }
   });
 
@@ -339,7 +340,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ code: jwt.sign({ sub: user.id, sv, purpose: 'handoff' }, secret, { expiresIn: '60s', algorithm: 'HS256' }) });
     } catch (error: any) {
       console.error('Handoff error:', error);
-      res.status(500).json({ error: 'No se pudo preparar el pase.' });
+      fail(res, error, 500, 'No se pudo preparar el pase.');
     }
   });
 
@@ -361,7 +362,7 @@ export function createAuthRouter(context: AppContext) {
       res.json(sessionResponse(user, secret));
     } catch (error: any) {
       console.error('Handoff redeem error:', error);
-      res.status(500).json({ error: 'No se pudo entrar con el pase.' });
+      fail(res, error, 500, 'No se pudo entrar con el pase.');
     }
   });
 
@@ -383,7 +384,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ ...sessionResponse(updated, secret), message: 'Se cerró la sesión en el resto de dispositivos.' });
     } catch (error: any) {
       console.error('Logout all error:', error);
-      res.status(500).json({ error: 'No se pudo cerrar la sesión en los demás dispositivos.' });
+      fail(res, error, 500, 'No se pudo cerrar la sesión en los demás dispositivos.');
     }
   });
 
@@ -403,7 +404,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ secret: totpSecret, otpauthUrl: otpauthUrl(user.email, totpSecret) });
     } catch (error: any) {
       console.error('2FA setup error:', error);
-      res.status(500).json({ error: 'No se pudo preparar la verificación en dos pasos.' });
+      fail(res, error, 500, 'No se pudo preparar la verificación en dos pasos.');
     }
   });
 
@@ -439,7 +440,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ enabled: true, recoveryCodes });
     } catch (error: any) {
       console.error('2FA enable error:', error);
-      res.status(500).json({ error: 'No se pudo activar la verificación en dos pasos.' });
+      fail(res, error, 500, 'No se pudo activar la verificación en dos pasos.');
     }
   });
 
@@ -469,7 +470,7 @@ export function createAuthRouter(context: AppContext) {
       res.json({ enabled: false });
     } catch (error: any) {
       console.error('2FA disable error:', error);
-      res.status(500).json({ error: 'No se pudo desactivar la verificación en dos pasos.' });
+      fail(res, error, 500, 'No se pudo desactivar la verificación en dos pasos.');
     }
   });
 

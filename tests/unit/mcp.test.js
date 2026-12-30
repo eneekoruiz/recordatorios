@@ -361,8 +361,10 @@ describe('MCP — integridad de datos', () => {
     const hardRes = await call('delete_reminders', { ids: ['t-delete-2'], permanent: true });
     expect(hardRes.success).toBe(true);
     expect(hardRes.deletedCount).toBe(1);
+    // Solo queda que se borró, para que se enteren los demás dispositivos: nada de lo que decía.
     const hardRow = (await prisma.task.findMany({ where: { userId: U } })).find(r => r.id === `${U}:t-delete-2`);
-    expect(hardRow).toBeUndefined();
+    expect(hardRow.deletedAt).toBeTruthy();
+    expect(Object.keys(hardRow.payload).sort()).toEqual(['deleted_at', 'id', 'updated_at', 'version']);
   });
 
   it('track_agent_session crea la lista 🤖 Agentes & Proyectos, la tarea de sesión y subtareas de hitos en tiempo real', async () => {

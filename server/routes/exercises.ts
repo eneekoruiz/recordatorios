@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import type { AppContext } from '../context.js';
+import { fail } from '../db.js';
 import { clientIdOf, isMissingTableError, isValidClientId, parseDeletedAt, sanitizePayload, scopedId } from '../syncUtils.js';
 
 export const ALLOWED_MUSCLE_GROUPS = new Set([
@@ -60,7 +61,7 @@ export function createExercisesRouter(context: AppContext) {
         return res.json({ exercises: [] });
       }
       console.error('Error fetching custom exercises:', error);
-      res.status(500).json({ error: 'No se pudieron recuperar los ejercicios personalizados.' });
+      fail(res, error, 500, 'No se pudieron recuperar los ejercicios personalizados.');
     }
   });
 
@@ -141,7 +142,7 @@ export function createExercisesRouter(context: AppContext) {
         return res.status(503).json({ error: 'El catálogo de ejercicios personalizados aún se está inicializando en el servidor.' });
       }
       console.error('Error saving custom exercise:', error);
-      res.status(500).json({ error: 'No se pudo guardar el ejercicio personalizado.' });
+      fail(res, error, 500, 'No se pudo guardar el ejercicio personalizado.');
     }
   });
 
@@ -177,7 +178,7 @@ export function createExercisesRouter(context: AppContext) {
         return res.status(503).json({ error: 'El catálogo de ejercicios personalizados aún se está inicializando en el servidor.' });
       }
       console.error('Error deleting custom exercise:', error);
-      res.status(500).json({ error: 'No se pudo eliminar el ejercicio personalizado.' });
+      fail(res, error, 500, 'No se pudo eliminar el ejercicio personalizado.');
     }
   });
 

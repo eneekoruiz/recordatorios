@@ -20,13 +20,26 @@ Dispositivo (PWA)                                   Servidor (Express · Vercel)
 ## Sincronización
 
 1. **Push:** se envían los registros sucios (tareas en lotes de 400). Al terminar, solo se limpia el flag de los que no cambiaron mientras la petición estaba en vuelo, para no perder ediciones concurrentes.
-2. **Pull:** devuelve lo modificado desde el último `serverTime` (con 5 s de margen frente a relojes desincronizados) y la lista de IDs activos para reconciliar borrados.
+2. **Pull:** devuelve lo modificado desde el último `serverTime` (con un minuto de margen, por lo que se estuviera guardando en ese momento), borrados incluidos. La descarga completa (`lastToken=0`) trae solo lo que queda, con la lista de IDs activos para reconciliar.
 3. **Conflictos:** Last-Write-Wins por `version` y, a igualdad, por `updated_at`, tanto en el cliente como en el servidor. Si el servidor tiene una versión más nueva, rechaza la entrante y la devuelve en `stale` para que el cliente la adopte.
-4. **Disparadores:** cambios locales (debounce de 400 ms), cada 60 s con la pestaña visible, al recuperar la conexión o el foco, y eventos SSE cuando el servidor es persistente (en Vercel el canal responde 204 y el cliente se queda con el sondeo). Al abrir no se fuerza pull completo si hay datos locales y token: basta el incremental. El pull incremental no selecciona el payload de las tareas activas (solo ids; `listTaskCounts` solo en pull completo): sondear cada 5 s con payloads agotó el egress de Neon en diciembre de 2026.
+4. **Disparadores:** cambios locales (debounce de 400 ms), al abrir la app, al volver a ella o recuperar la conexión, y un sondeo con la pestaña visible: cada 60 s, o cada 20 s durante los cinco minutos siguientes a un cambio. Con la app oculta no se pregunta. Hay eventos SSE cuando el servidor es persistente (en Vercel el canal responde 204).
+5. **Hasta dónde se ha bajado** vive con los datos (`syncCursor`: hora, marca y última descarga completa), así que abrir la app solo pide lo nuevo. Una vez al día se baja todo por si algo se hubiera perdido.
+6. **Si la nube no responde** (`503` con `code: 'db_down'`), la app trabaja con lo del dispositivo, lo dice («Nube en pausa») y vuelve a probar cada cinco minutos; lo pendiente se sube solo.
+
+### Lo que gasta la base de datos
+
+El plan gratuito de Neon tiene dos topes al mes, y al llegar a cualquiera la para hasta el siguiente: 5 GB que salen de ella y 100 horas de cómputo (400 encendida con el tamaño mínimo; se duerme tras cinco minutos sin consultas). Vercel pone otros dos: 10 GB que salen de las funciones y un millón de lecturas y 200.000 escrituras de su memoria, en trozos de 8 KB. En diciembre de 2026 se agotó el primero, así que:
+
+- **Preguntar no cuesta nada.** Cada cuenta tiene una marca en la memoria compartida de Vercel (`server/shared.ts`) que cambia con cada escritura. Quien pregunta trae la suya (`mark`) y, si es la misma, recibe `unchanged` sin que se toque la base de datos. Caduca a las tres horas, por si algo se escribió sin pasar por este servidor. `fresh=1` (sincronizar a mano) siempre la mira.
+- **Se lee solo lo que cambia.** `server/db.ts` envuelve Prisma y recuerda cómo está cada cuenta: una copia entera más lo cambiado desde entonces, cifrado con `JWT_SECRET` y a la vista de todas las funciones. Si el recuento no cuadra, o una vez al día, se lee todo de nuevo.
+- **Una escritura deja todo listo.** Después de contestar, con la base de datos aún despierta, el servidor lee lo nuevo: los demás dispositivos y Helen lo reciben sin volver a despertarla.
+- **Lo borrado para siempre deja una marca** sin su contenido (`tombstone`), para que se enteren los demás dispositivos; la limpieza mensual la quita a los 90 días.
+- **Está medido.** `server/usage.ts` cuenta lo que sale y el tiempo despierta (`GET /api/usage`, «Datos» en la app) y al 70 % avisa una vez al mes. Es una cuenta propia y aproximada: la buena es la de Neon.
+- **Función y base de datos, juntas:** `regions` en `vercel.json` tiene que ser la región de la base de datos.
 
 ### Diario
 
-`JournalEntry` guarda lo que va con fecha y no es una tarea: peso y medidas (`body`), ánimo (`mood`) y lo hablado con Helen (`talk`). `GET` y `POST /api/journal` (`server/routes/journal.ts`): gana la entrada de `updatedAt` más reciente, `q` busca sin acentos y `since` reparte por `savedAt`, la hora en que llegó al servidor. En el dispositivo, peso y ánimo siguen en `localStorage` y `src/sync/journalSync.ts` los sube y baja al abrir, al volver y al apuntar algo.
+`JournalEntry` guarda lo que va con fecha y no es una tarea: peso y medidas (`body`), ánimo (`mood`) y lo hablado con Helen (`talk`). `GET` y `POST /api/journal` (`server/routes/journal.ts`): gana la entrada de `updatedAt` más reciente, `q` busca sin acentos y `since` reparte por `savedAt`, la hora en que llegó al servidor. En el dispositivo, peso y ánimo siguen en `localStorage` y `src/sync/journalSync.ts` los sube y baja al abrir, al apuntar algo y detrás de cada sincronización; si la marca de la cuenta no ha cambiado, no pregunta.
 
 ### Aislamiento entre cuentas
 
@@ -46,7 +59,7 @@ Los IDs los genera el cliente y algunos son fijos (`compras`, `caducidades`, `cy
 
 - `shared/periodicity.js` es la única definición de «qué frecuencia tiene un recordatorio» (prefijo del título, `cycle_id`, lista o sección y su sección padre) y de qué rondas tocan cada día: las semanales en el día elegido, la mensual el primero de esos días del mes y la anual, el de enero. La usan la app (TypeScript, tipos en `periodicity.d.ts`) y el servidor.
 - `server/notifications.js` decide qué avisos mandar a cada suscripción (función pura, probada en `tests/unit/notifications.test.js`): un resumen al día a la hora elegida y las alertas con hora, agrupadas. Lo ya hecho en su periodo no cuenta, con las fechas en la zona horaria del usuario.
-- `/api/cron/notify` (Vercel Cron a diario y GitHub Actions cada 10 min, protegido con `CRON_SECRET`) carga tareas, listas, secciones y el día semanal sincronizado en `User.preferences.weeklyTasksDay`.
+- `/api/cron/notify` (Vercel Cron a diario; la acción de GitHub se lanza a mano, protegido con `CRON_SECRET`) carga tareas, listas, secciones y el día semanal sincronizado en `User.preferences.weeklyTasksDay`.
 - Tareas en segundo plano (lavadora, horno…): el dispositivo registra su hora de fin en `POST /api/push/timers` (guardada en `PushSubscription.sentLog.timers`) y `/api/cron/notify` manda el aviso al terminar, con una precisión igual a la cadencia del cron (10 min con GitHub Actions). Sin avisos activados, el propio dispositivo avisa en cuanto la app vuelve a ejecutarse.
 - `src/utils/calendar.ts` calcula el calendario (recordatorios con fecha, renovaciones previstas y rondas pendientes) sin React; la vista es `src/components/views/CalendarView.tsx`.
 

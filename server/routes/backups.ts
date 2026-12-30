@@ -1,4 +1,5 @@
 import express from 'express';
+import { fail } from '../db.js';
 import {
   createUserBackupSnapshot,
   getUserBackupById,
@@ -16,7 +17,7 @@ export function createBackupsRouter(ctx: any) {
       res.json({ backups });
     } catch (error) {
       console.error('List backups error:', error);
-      res.status(500).json({ error: 'No se pudieron consultar las copias de seguridad' });
+      fail(res, error, 500, 'No se pudieron consultar las copias de seguridad');
     }
   });
 
@@ -33,7 +34,7 @@ export function createBackupsRouter(ctx: any) {
       res.status(201).json({ snapshot: result.snapshot });
     } catch (error) {
       console.error('Create backup error:', error);
-      res.status(500).json({ error: 'No se pudo crear la copia de seguridad' });
+      fail(res, error, 500, 'No se pudo crear la copia de seguridad');
     }
   });
 
@@ -44,7 +45,7 @@ export function createBackupsRouter(ctx: any) {
       res.json({ snapshot });
     } catch (error) {
       console.error('Get backup error:', error);
-      res.status(500).json({ error: 'No se pudo descargar la copia de seguridad' });
+      fail(res, error, 500, 'No se pudo descargar la copia de seguridad');
     }
   });
 
@@ -56,7 +57,7 @@ export function createBackupsRouter(ctx: any) {
     } catch (error: any) {
       if (error?.status === 404) return res.status(404).json({ error: error.message });
       console.error('Restore backup error:', error);
-      res.status(500).json({ error: 'No se pudo restaurar la copia de seguridad' });
+      fail(res, error, 500, 'No se pudo restaurar la copia de seguridad');
     }
   });
 

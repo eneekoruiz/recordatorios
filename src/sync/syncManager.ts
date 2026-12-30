@@ -26,10 +26,16 @@ const getApiBase = () => {
 };
 export const apiUrl = (path: string) => `${getApiBase()}${path}`;
 
-// Serverless deployments cannot keep SSE sessions; visible tabs reconcile every
-// minute. Local changes, focus/visibility and reconnect still sync immediately.
-// (5 s polling burned Neon's whole monthly egress: see 2026-12-30 incident.)
-export const SYNC_INTERVAL_MS = 60 * 1000;
+/**
+ * Cada cuántos segundos se pregunta si hay algo nuevo con la app a la vista. En Vercel no hay conexiones abiertas, y
+ * preguntar sale gratis: con la marca de la última descarga, el servidor contesta sin tocar la base de datos.
+ * (Bajarlo todo cada 5 s agotó el mes entero de Neon el 2026-12-30.)
+ */
+export const POLL_SECONDS = { active: 20, idle: 60, paused: 300 };
+/** Tras un cambio, aquí o en otro dispositivo, suele venir otro: se está más atento un rato. */
+const ACTIVE_FOR_MS = 5 * 60_000;
+/** Una descarga completa al día, por si alguna novedad se hubiera perdido por el camino. */
+const FULL_PULL_MS = 24 * 3600_000;
 const PUSH_CHUNK_SIZE = 50;
 const SETTINGS_LIST_PREFIX = 'user_preferences_';
 const isSettings = (l: any) => typeof l?.id === 'string' && l.id.startsWith(SETTINGS_LIST_PREFIX);
@@ -39,6 +45,8 @@ export const isOfflineToken = (token: string | null | undefined) =>
 
 class AuthExpiredError extends Error {}
 class StaleSyncError extends Error {}
+/** El servidor contesta, pero su base de datos está parada: insistir no la despierta. */
+class CloudPausedError extends Error {}
 export class IncompletePayloadError extends Error {}
 export class SuddenDataDropError extends Error {}
 
@@ -242,7 +250,11 @@ type Syncable = { id: string; updated_at?: string; version?: number; _is_dirty?:
 type SessionContext = { userId: string | null; generation: number };
 
 class SyncManager {
-  private syncInterval: ReturnType<typeof setInterval> | null = null;
+  private running = false;
+  private pollTimeout: ReturnType<typeof setTimeout> | null = null;
+  /** Segundos hasta la próxima pregunta, cuando no toca el ritmo normal. */
+  private wait: number | null = null;
+  private lastChange = 0;
   private isSyncing = false;
   private pendingResync = false;
   private isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
@@ -266,55 +278,60 @@ class SyncManager {
   private handleVisibilityChange = () => {
     if (document.visibilityState === 'hidden') {
       if (this.hasPendingChanges()) this.syncNow();
-    } else if (document.visibilityState === 'visible') {
-      this.syncNow();
+    } else {
+      this.handleReturn();
     }
+  };
+
+  /** Al volver a la app: lo que haya de nuevo, ya. El navegador no siempre avisa de que ha vuelto la conexión. */
+  private handleReturn = () => {
+    this.isOnline = navigator.onLine;
+    if (document.visibilityState === 'visible' && !this.isSyncing) this.syncNow();
   };
 
   private handlePageHide = () => {
     if (this.hasPendingChanges()) this.syncNow();
   };
 
-  constructor() {
-    if (typeof window === 'undefined') return;
-    window.addEventListener('online', this.handleOnline);
-    window.addEventListener('offline', this.handleOffline);
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', this.handleVisibilityChange);
-      window.addEventListener('pagehide', this.handlePageHide);
-    }
-  }
-
   triggerDebouncedSync() {
+    // Con la nube parada, lo apuntado espera a la siguiente prueba en vez de fallar a cada cambio.
+    if (useAppStore.getState().syncStatus === 'paused') return;
     if (this.debounceTimeout) clearTimeout(this.debounceTimeout);
     this.debounceTimeout = setTimeout(() => this.syncNow(), 400);
   }
 
   start() {
-    if (this.syncInterval) return;
-    this.syncInterval = setInterval(() => {
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') this.syncNow();
-    }, SYNC_INTERVAL_MS);
-    // Sin forzar pull completo al abrir: con datos locales y token guardado basta
-    // el incremental; el completo solo ocurre en bootstrap vacío o sin token
-    // (lo decide pull()). Forzarlo en cada arranque quemaba egress de Neon.
+    if (this.running) return;
+    this.running = true;
+    this.isOnline = navigator.onLine;
+    window.addEventListener('online', this.handleOnline);
+    window.addEventListener('offline', this.handleOffline);
+    window.addEventListener('focus', this.handleReturn);
+    window.addEventListener('pagehide', this.handlePageHide);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.syncNow();
   }
 
   stop() {
-    if (this.syncInterval) clearInterval(this.syncInterval);
-    this.syncInterval = null;
+    this.running = false;
+    if (this.pollTimeout) clearTimeout(this.pollTimeout);
     this.eventSource?.close();
     this.eventSource = null;
     this.eventSourceGeneration = null;
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('online', this.handleOnline);
-      window.removeEventListener('offline', this.handleOffline);
-      window.removeEventListener('pagehide', this.handlePageHide);
-    }
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-    }
+    if (typeof window === 'undefined') return;
+    window.removeEventListener('online', this.handleOnline);
+    window.removeEventListener('offline', this.handleOffline);
+    window.removeEventListener('focus', this.handleReturn);
+    window.removeEventListener('pagehide', this.handlePageHide);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+  }
+
+  private scheduleNext() {
+    if (this.pollTimeout) clearTimeout(this.pollTimeout);
+    if (!this.running) return;
+    const seconds = this.wait ?? (Date.now() - this.lastChange < ACTIVE_FOR_MS ? POLL_SECONDS.active : POLL_SECONDS.idle);
+    // Con la app oculta no se pregunta: al volver se sincroniza y se empieza a contar otra vez.
+    this.pollTimeout = setTimeout(() => { if (document.visibilityState === 'visible') void this.syncNow(); }, seconds * 1000);
   }
 
   /** Gestiona la respuesta común: renovación de token y sesión caducada. */
@@ -341,6 +358,11 @@ class SyncManager {
     }
   }
 
+  private async failure(response: Response, what: string) {
+    const data = await response.json().catch(() => null);
+    return data?.code === 'db_down' ? new CloudPausedError(data.error) : new Error(`${what} failed (${response.status})`);
+  }
+
   private async setupRealtime(token: string, context: SessionContext) {
     if (this.realtimeUnsupported || isOfflineToken(token) || typeof EventSource === 'undefined' || this.connectingRealtime) return;
     this.eventSource?.close();
@@ -351,7 +373,9 @@ class SyncManager {
     try {
       const res = await fetch(apiUrl('/api/sync/live-ticket'), { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
       this.handleAuth(res, context, token);
-      if (res.ok) ticket = (await res.json())?.ticket || '';
+      // Un 204 es que este servidor no tiene tiempo real.
+      if (res.status === 204) this.realtimeUnsupported = true;
+      else if (res.ok) ticket = (await res.json())?.ticket || '';
     } catch {
       /* sin red o sesión caducada: se reintenta más abajo */
     } finally {
@@ -427,7 +451,13 @@ class SyncManager {
     }
   }
 
+  /** `forceFullPull`: lo pide alguien a mano. Se mira de verdad la base de datos y se baja todo. */
   async syncNow(forceFullPull = false) {
+    await this.sync(forceFullPull);
+    this.scheduleNext();
+  }
+
+  private async sync(forceFullPull: boolean) {
     const initial = useAppStore.getState();
     const { token } = initial;
     if (!token || isOfflineToken(token)) {
@@ -465,6 +495,8 @@ class SyncManager {
 
     this.isSyncing = true;
     const isInitialBootstrap = initial.initialSyncState !== 'ready';
+    /** Aquí ya se ha bajado esta cuenta alguna vez: si ahora falla la nube, se trabaja con lo que hay. */
+    const knownHere = initial.syncCursor?.userId === initial.userId;
     if (isInitialBootstrap) {
       useAppStore.getState().setInitialSyncState('loading');
     }
@@ -479,7 +511,7 @@ class SyncManager {
       } else {
         await this.push(token, context);
         if (!this.isCurrentSession(context)) return;
-        await this.pull(useAppStore.getState().token || token, context, forceFullPull || isInitialBootstrap);
+        await this.pull(useAppStore.getState().token || token, context, forceFullPull);
       }
       if (!this.isCurrentSession(context)) return;
       useAppStore.setState({
@@ -490,14 +522,15 @@ class SyncManager {
       });
     } catch (error) {
       if (!(error instanceof AuthExpiredError) && !(error instanceof StaleSyncError)) console.error('Sync failed:', error);
+      const isIntegrityError = error instanceof IncompletePayloadError || error instanceof SuddenDataDropError;
+      this.wait = isIntegrityError || error instanceof CloudPausedError ? POLL_SECONDS.paused : null;
       if (this.isCurrentSession(context)) {
         const current = useAppStore.getState();
-        current.setSyncStatus('error');
-      const isIntegrityError = error instanceof IncompletePayloadError || error instanceof SuddenDataDropError;
-      const hasIncompleteLocalData =
-        current.lists.filter((l) => !l.deleted_at).length === 0 ||
-        Object.values(current.tasks).filter((t) => t && !t.deleted_at).length === 0;
-      if (isIntegrityError || (isInitialBootstrap && hasIncompleteLocalData)) {
+        current.setSyncStatus(error instanceof CloudPausedError ? 'paused' : 'error');
+        const hasIncompleteLocalData = !knownHere && (
+          current.lists.filter((l) => !l.deleted_at).length === 0 ||
+          Object.values(current.tasks).filter((t) => t && !t.deleted_at).length === 0);
+        if (isIntegrityError || (isInitialBootstrap && hasIncompleteLocalData)) {
           current.setInitialSyncState('error');
           current.setSyncFatalError({
             kind: error instanceof SuddenDataDropError
@@ -507,7 +540,9 @@ class SyncManager {
                 : 'initial_pull_failed',
             message: error instanceof IncompletePayloadError || error instanceof SuddenDataDropError
               ? 'El servidor devolvió datos incompletos y hemos bloqueado la carga para evitar que desaparezcan tus listas.'
-              : 'Ha habido un problema al recuperar tus recordatorios desde el servidor.',
+              : error instanceof CloudPausedError
+                ? 'La nube está parada y en este dispositivo aún no hay una copia. Tus recordatorios siguen guardados: vuelve a probar más tarde.'
+                : 'Ha habido un problema al recuperar tus recordatorios desde el servidor.',
             detail: errorText(error, '') || undefined,
           });
         }
@@ -608,7 +643,8 @@ class SyncManager {
         clearTimeout(timeoutId);
       }
       this.handleAuth(response, context, token);
-      if (!response.ok) throw new Error(`Push failed (${response.status})`);
+      if (!response.ok) throw await this.failure(response, 'Push');
+      this.lastChange = Date.now();
       const data = await response.json().catch(() => ({}));
       if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
 
@@ -674,13 +710,17 @@ class SyncManager {
   private async pull(token: string, context: SessionContext, forceFullPull = false, skipSuddenDropGuard = false) {
     if (!this.isCurrentSession(context)) throw new StaleSyncError('Sesión cambiada antes de la descarga');
     const state = useAppStore.getState();
-    const tokenKey = `sync_token_${state.userId || token.slice(-16)}`;
     const isLocalEmpty = Object.keys(state.tasks).length === 0 || state.lists.length === 0;
-    const effectiveFullPull = forceFullPull || isLocalEmpty;
-    const lastToken = effectiveFullPull ? '0' : safeLocalStorageGet(tokenKey) || '0';
+    // Con `null` toca bajarlo todo.
+    const cursor = !forceFullPull && !isLocalEmpty && state.syncCursor?.userId === context.userId && Date.now() - state.syncCursor.fullAt < FULL_PULL_MS
+      ? state.syncCursor
+      : null;
 
     const url = new URL(apiUrl('/api/sync/pull'), window.location.origin);
-    url.searchParams.set('lastToken', lastToken);
+    url.searchParams.set('lastToken', String(cursor?.since ?? 0));
+    url.searchParams.set('docs', '0'); // los documentos del asistente no son para la app, y pesan mucho
+    if (cursor?.mark) url.searchParams.set('mark', cursor.mark);
+    if (forceFullPull) url.searchParams.set('fresh', '1');
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
     let response: Response;
@@ -693,30 +733,39 @@ class SyncManager {
       clearTimeout(timeoutId);
     }
     this.handleAuth(response, context, token);
-    if (!response.ok) throw new Error(`Pull failed (${response.status})`);
+    if (!response.ok) throw await this.failure(response, 'Pull');
     const data = await response.json();
     if (!this.isCurrentSession(context)) throw new StaleSyncError('Respuesta de una sesión anterior');
+    this.wait = data.next ?? null;
+    if (data.unchanged) return;
 
-    validatePullPayload(data, lastToken === '0');
+    validatePullPayload(data, !cursor);
+    if (cursor && [data.tasks, data.lists, data.listSections].some((items) => items?.length)) this.lastChange = Date.now();
 
     // Guardia anti-pérdida súbita (global en listas, global en tareas, por lista individual y secciones):
-    // si un pull incremental o incluso un full pull reduciría bruscamente datos limpios locales sin tombstone,
-    // reintentar primero con full pull (`lastToken=0`) y bloquear antes de tocar el store si persiste.
+    // si la descarga reduciría bruscamente datos limpios locales sin tombstone, pedirlo todo mirando de verdad la
+    // base de datos y bloquear antes de tocar el store si persiste.
     if (!skipSuddenDropGuard) {
       const tombstoneTaskIds = new Set<string>((state.tombstones?.tasks || []).map((t: any) => t.id));
       const tombstoneListIds = new Set<string>((state.tombstones?.lists || []).map((l: any) => l.id));
+      // Una descarga parcial no dice todo lo que queda: es lo de aquí, menos lo que llega borrado.
+      const remaining = (active: string[] | undefined, local: { id: string }[], incoming: any[] | undefined) => {
+        if (active || !cursor) return active;
+        const gone = new Set((incoming || []).filter((item) => item.deleted_at).map((item) => item.id));
+        return local.map((item) => item.id).filter((id) => !gone.has(id));
+      };
       const drop = detectSuddenDataDrop({
         localTasks: state.tasks,
         localLists: state.lists,
         localSections: state.listSections || [],
         tombstoneTaskIds,
         tombstoneListIds,
-        activeTaskIds: data.activeTaskIds,
-        activeListIds: data.activeListIds,
-        activeSectionIds: data.activeSectionIds,
+        activeTaskIds: remaining(data.activeTaskIds, Object.values(state.tasks), data.tasks),
+        activeListIds: remaining(data.activeListIds, state.lists, data.lists),
+        activeSectionIds: remaining(data.activeSectionIds, state.listSections || [], data.listSections),
       });
       if (drop) {
-        if (!forceFullPull && lastToken !== '0') {
+        if (!forceFullPull) {
           await this.pull(token, context, true, false);
           return;
         }
@@ -821,10 +870,11 @@ class SyncManager {
         }
       }
 
+      if (data.serverTime) {
+        update.syncCursor = { userId: context.userId, since: data.serverTime, mark: data.mark ?? null, fullAt: cursor?.fullAt ?? Date.now() };
+      }
       return update;
     });
-
-    if (data.serverTime) safeLocalStorageSet(tokenKey, String(data.serverTime));
   }
 }
 

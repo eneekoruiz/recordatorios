@@ -21,10 +21,14 @@ export interface JournalEntry {
   deleted?: boolean;
 }
 
-/** `sent`: qué versión (`updatedAt`) de cada entrada tiene ya el servidor. `since`: hasta dónde se ha bajado. */
+/**
+ * `sent`: qué versión (`updatedAt`) de cada entrada tiene ya el servidor. `since`: hasta dónde se ha bajado, y `mark`,
+ * qué marca tenía la cuenta entonces: mientras sea la misma, en el diario tampoco hay nada nuevo.
+ */
 interface JournalState {
   owner: string | null;
   since: number;
+  mark: string | null;
   sent: Record<string, string>;
 }
 
@@ -41,7 +45,7 @@ const isMeasure = (value: unknown): value is number => typeof value === 'number'
 
 function readState(): JournalState {
   const saved = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
-  return { owner: saved?.owner ?? null, since: Number(saved?.since) || 0, sent: saved?.sent ?? {} };
+  return { owner: saved?.owner ?? null, since: Number(saved?.since) || 0, mark: saved?.mark ?? null, sent: saved?.sent ?? {} };
 }
 const writeState = (state: JournalState) => localStorage.setItem(STATE_KEY, JSON.stringify(state));
 
@@ -144,7 +148,7 @@ function quietly(write: () => void) {
 }
 
 async function run() {
-  const { token, userId, sessionGeneration } = useAppStore.getState();
+  const { token, userId, sessionGeneration, syncCursor } = useAppStore.getState();
   if (!token || !userId || isOfflineToken(token)) return;
   const state = stateFor(userId);
   if (!navigator.onLine) return;
@@ -170,6 +174,8 @@ async function run() {
     writeState(state);
   }
 
+  const mark = syncCursor?.userId === userId ? syncCursor.mark : null;
+  if (mark && mark === state.mark) return;
   for (let more = true; more;) {
     const { entries, serverTime } = await request(`/api/journal?kind=body,mood&since=${state.since}&limit=${PULL_SIZE}`);
     mergeEntries(entries, state.sent);
@@ -177,6 +183,7 @@ async function run() {
     state.since = serverTime;
     writeState(state);
   }
+  writeState({ ...state, mark });
 }
 
 let running: Promise<void> | null = null;
@@ -197,11 +204,15 @@ export function syncJournal(): Promise<void> {
   return running;
 }
 
-/** Sincroniza ahora y cada vez que se apunta o se borra algo. Devuelve cómo dejar de hacerlo. */
+/** Sincroniza ahora, cada vez que se apunta o se borra algo y detrás de cada sincronización. Devuelve cómo dejar de hacerlo. */
 export function startJournalSync(): () => void {
   const onChange = () => { if (!writing) void syncJournal(); };
   const events = ['mood-entry-saved', BODY_METRICS_EVENT, 'online'];
   for (const event of events) window.addEventListener(event, onChange);
+  const stopWatching = useAppStore.subscribe((now, before) => { if (now.lastSyncedAt !== before.lastSyncedAt) void syncJournal(); });
   void syncJournal();
-  return () => { for (const event of events) window.removeEventListener(event, onChange); };
+  return () => {
+    stopWatching();
+    for (const event of events) window.removeEventListener(event, onChange);
+  };
 }

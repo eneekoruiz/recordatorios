@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { AppContext } from '../context.js';
 import express from 'express';
+import { isDatabaseDown } from '../db.js';
 import { handleMcpRequest, MCP_TOOLS } from '../mcp.js';
+
+const reason = (error: unknown, otherwise: string) => (isDatabaseDown(error) ? 'La nube no responde ahora mismo. Vuelve a intentarlo más tarde.' : otherwise);
 
 interface McpSession {
   sessionId: string;
@@ -78,7 +81,7 @@ export function createMcpRouter(context: AppContext) {
       res.status(202).send('Accepted');
     } catch (err) {
       console.error('MCP session message error:', err);
-      const errResp = { jsonrpc: '2.0', id: req.body?.id ?? null, error: { code: -32000, message: 'Error interno en sesión MCP' } };
+      const errResp = { jsonrpc: '2.0', id: req.body?.id ?? null, error: { code: -32000, message: reason(err, 'Error interno en sesión MCP') } };
       session.res.write(`event: message\ndata: ${JSON.stringify(errResp)}\n\n`);
       res.status(500).json(errResp);
     }
@@ -90,7 +93,7 @@ export function createMcpRouter(context: AppContext) {
       res.json(await handleMcpRequest(req.body, prisma, req.user?.id || ''));
     } catch (err) {
       console.error('MCP route error:', err);
-      res.status(500).json({ jsonrpc: '2.0', id: req.body?.id ?? null, error: { code: -32000, message: 'Internal Server Error' } });
+      res.status(500).json({ jsonrpc: '2.0', id: req.body?.id ?? null, error: { code: -32000, message: reason(err, 'Internal Server Error') } });
     }
   });
 

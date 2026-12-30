@@ -12,6 +12,7 @@ import { exportReportToPdf } from '../../utils/pdfExport';
 import { plural } from '../../utils/format';
 import { useNavigation } from '../../hooks/useNavigation';
 import { CloudBackupsCard } from './CloudBackupsCard';
+import { CloudUsageCard } from './CloudUsageCard';
 import { notify } from '../ui/confirmDialog';
 
 interface UniversalImporterProps {
@@ -306,6 +307,7 @@ export function UniversalImporter({ onBack }: UniversalImporterProps) {
       )}
 
       <CloudBackupsCard />
+      <CloudUsageCard />
 
       <FormGroup title="Exportar" note={`Se exporta lo que hay ahora: ${plural(Object.keys(tasks).length, 'recordatorio')}.`}>
         <LinkRow icon={<Calendar />} title="Calendario" sub="Archivo .ics para Apple, Google u Outlook" onClick={handleExportIcs} />

@@ -20,6 +20,10 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { isMailConfigured } from './mail.js';
 import { getSecurity, withSecurity, publicPreferences } from './security.js';
+import { compressed } from './compressed.js';
+import { accounting, fail, isDatabaseDown, thrifty } from './db.js';
+import { memoryWorks, startEmpty } from './shared.js';
+import { createUsage } from './usage.js';
 import webpush from 'web-push';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -170,8 +174,12 @@ function defaultPushSender() {
     webpush.sendNotification(subscription, JSON.stringify(message), { TTL: 6 * 60 * 60, urgency: 'normal' });
 }
 
-export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
+/** `onFirstQuery`: lo que haya que preparar en la base de datos, y solo cuando de verdad haga falta despertarla. */
+export function createApp({ prisma: database, pushSender = defaultPushSender(), onFirstQuery }: any) {
   const app = express();
+  startEmpty();
+  const usage = createUsage(database);
+  const { prisma, all, changes, account, prepare } = thrifty<any>(database, { usage, secret: getJwtSecret, onFirstQuery });
   const hit = prisma?.rateLimit ? createDbHitStore(prisma) : createMemoryHitStore();
   const clients = new Map(); // userId -> Set<Response> (SSE, solo en servidores persistentes)
 
@@ -212,6 +220,7 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
   );
 
   app.use(express.json({ limit: '5mb' }));
+  app.use(accounting(usage, prepare), compressed);
 
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -262,10 +271,7 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
   const sessionUser = async (payload: any) => {
     // Los tokens sin `pv` ni `sv` son anteriores a las huellas: se vuelve a entrar una vez.
     if (payload.pv === undefined && payload.sv === undefined) return null;
-    const user = await prisma.user.findUnique({
-      where: { id: String(payload.id) },
-      select: { id: true, email: true, password: true, preferences: true },
-    });
+    const user = await account(String(payload.id));
     if (!user) return null;
     if ((payload.sv || 0) !== (getSecurity(user.preferences).sessionVersion || 0)) return null;
     return user;
@@ -286,6 +292,25 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
     return null;
   };
 
+  // Renovación deslizante: los tokens con más de 7 días se reemiten de forma transparente.
+  const needsRenewal = (payload: any) => !payload.exp || Date.now() - (payload.iat || 0) * 1000 > SESSION_REFRESH_AFTER_MS;
+
+  /**
+   * La cuenta que dice el token, sin comprobar en la base de datos que la sesión siga abierta. No sirve para dar nada
+   * de nadie: solo para contestar que no hay novedades, y para eso hay que traer la marca de una respuesta anterior.
+   */
+  const claimedSession = (req: express.Request): { id: string; fresh: boolean } | null => {
+    const secret = getJwtSecret();
+    const token = bearerToken(req);
+    if (!secret || !token) return null;
+    try {
+      const payload = verifySession(token, secret);
+      return { id: String(payload.id), fresh: !needsRenewal(payload) };
+    } catch {
+      return null;
+    }
+  };
+
   const authenticateToken = async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<void> => {
     const secret = requireSecret(res);
     if (!secret) return;
@@ -302,15 +327,11 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
       user = await sessionUser(payload);
     } catch (error) {
       console.error('Session check error:', error);
-      res.status(503).json({ error: 'Servicio no disponible. Inténtalo de nuevo en unos segundos.' }); return;
+      fail(res, error, 503, 'Servicio no disponible. Inténtalo de nuevo en unos segundos.'); return;
     }
     if (!user) { res.status(401).json({ error: 'Sesión caducada. Vuelve a iniciar sesión.' }); return; }
     (req as any).user = { id: user.id, email: user.email };
-    // Renovación deslizante: los tokens con más de 7 días se reemiten de forma transparente.
-    const issuedAtMs = (payload.iat || 0) * 1000;
-    if (!payload.exp || Date.now() - issuedAtMs > SESSION_REFRESH_AFTER_MS) {
-      res.setHeader('X-Refreshed-Token', signSession(user, secret));
-    }
+    if (needsRenewal(payload)) res.setHeader('X-Refreshed-Token', signSession(user, secret));
     next();
   };
 
@@ -321,7 +342,9 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
       try {
         const user = await sessionUser(verifySession(token, secret));
         if (user) (req as any).user = { id: user.id, email: user.email };
-      } catch {
+      } catch (error) {
+        // Sin base de datos no se sabe quién es: tratarlo como anónimo parecería una sesión caducada.
+        if (isDatabaseDown(error)) { fail(res, error, 503, ''); return; }
         /* token inválido o sesión cerrada: se trata como anónimo */
       }
     }
@@ -366,20 +389,27 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
   };
 
   // --- HEALTH ---
-  app.get(['/api/health', '/health'], (req: express.Request, res: express.Response) => {
+  app.get(['/api/health', '/health'], async (req: express.Request, res: express.Response) => {
     res.json({
       status: 'ok',
       serverTime: new Date().toISOString(),
       features: {
         passwordResetEmail: isMailConfigured(),
         realtime: !process.env.VERCEL,
+        sharedMemory: await memoryWorks(),
       },
     });
   });
 
+  // Lo que lleva gastado este mes la base de datos. Se sabe sin preguntarle: también contesta cuando está parada.
+  app.get('/api/usage', apiLimiter, async (req: express.Request, res: express.Response) => {
+    if (!claimedSession(req)) return res.status(401).json({ error: 'No autenticado' });
+    res.json(await usage.read(true));
+  });
 
   const context = {
-    prisma, pushSender, clients, hit, requireSecret, sessionResponse, authenticateToken, optionalAuthenticateToken, bumpedSessions,
+    prisma, all, changes, account, usage, claimedSession,
+    pushSender, clients, hit, requireSecret, sessionResponse, authenticateToken, optionalAuthenticateToken, bumpedSessions,
     hashPassword, validatePassword, clientIp,
     apiLimiter, publicLimiter, authRateLimit, authIpLimiter, loginLimiter, changePasswordLimiter, forgotLimiter, createRateLimiter,
     safeEqual, emailRegex, normalizeEmail, MAX_ITEMS_PER_COLLECTION, CRON_CONCURRENCY, isProduction, bcryptCost
@@ -424,7 +454,7 @@ export function createApp({ prisma, pushSender = defaultPushSender() }: any) {
     if ((err as any)?.type === 'entity.too.large') { res.status(413).json({ error: 'Petición demasiado grande' }); return; }
     if ((err as any)?.type === 'entity.parse.failed') { res.status(400).json({ error: 'JSON no válido' }); return; }
     console.error('Unhandled error:', err);
-    res.status(500).json({ error: 'Error interno' });
+    fail(res, err, 500, 'Error interno');
   });
 
   return app;

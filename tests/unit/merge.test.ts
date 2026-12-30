@@ -60,6 +60,14 @@ describe('merge de sincronización', () => {
     expect(Object.keys(tasks).sort()).toEqual(['alive', 'pending', 'trash']);
   });
 
+  it('sincronizar no vacía la papelera de este dispositivo, salvo lo borrado para siempre', () => {
+    const deleted_at = '2026-01-05T00:00:00Z';
+    const local = { kept: t({ id: 'kept', deleted_at, _is_dirty: false }), gone: t({ id: 'gone', deleted_at }) } as any;
+    const { tasks } = mergeServerTasks(local, [t({ id: 'kept', deleted_at, version: 2 }), { id: 'gone', deleted_at, updated_at: deleted_at, version: 2 }]);
+    expect(Object.keys(tasks)).toEqual(['kept']);
+    expect(tasks.kept.deleted_at).toBe(deleted_at);
+  });
+
   it('trocea en lotes', () => {
     expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
   });

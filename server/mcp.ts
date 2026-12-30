@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { scopedId, toClientPayload } from './syncUtils.js';
+import { scopedId, toClientPayload, tombstone } from './syncUtils.js';
 import { getTaskPeriodicity, routineRoundsOn } from '../shared/periodicity.js';
 import { exerciseMatchScore, normalizeExerciseName, EXERCISE_MATCH_THRESHOLD } from '../shared/exerciseMatch.js';
 
@@ -2154,12 +2154,8 @@ export async function handleMcpRequest(reqBody: any, prisma: any, userId: string
         return rpcError(id, -32602, 'Debes enviar al menos un ID en "ids" o "id"');
       }
 
-      const existingTaskRows = await prisma.task.findMany({ where: { userId } });
-      const existingTasks = existingTaskRows.map((r: any) => ({ ...toClientPayload(userId, r), _rowId: r.id }));
-
-      const targetRows = existingTasks.filter((t: any) =>
-        rawIds.some(targetId => t.id === targetId || t._rowId === targetId || scopedId(userId, t.id) === targetId)
-      );
+      const existingTaskRows = await prisma.task.findMany({ where: { userId, id: { in: rawIds.flatMap((rawId) => [String(rawId), scopedId(userId, String(rawId))]) } } });
+      const targetRows = existingTaskRows.map((r: any) => ({ ...toClientPayload(userId, r), _rowId: r.id }));
 
       if (targetRows.length === 0) {
         return rpcResult(id, { success: true, deletedCount: 0, deletedIds: [], message: 'No se encontraron recordatorios con los IDs indicados' });
@@ -2170,9 +2166,9 @@ export async function handleMcpRequest(reqBody: any, prisma: any, userId: string
       const now = new Date();
 
       if (permanent) {
-        await prisma.task.deleteMany({
-          where: { id: { in: rowIds }, userId }
-        });
+        await prisma.$transaction(targetRows.map((t: any) => prisma.task.update({
+          where: { id: t._rowId }, data: { payload: tombstone(t.id, t.version, now), deletedAt: now, updatedAt: now }, select: { id: true },
+        })));
       } else {
         await prisma.task.updateMany({
           where: { id: { in: rowIds }, userId },

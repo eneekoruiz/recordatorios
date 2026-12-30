@@ -60,6 +60,7 @@
       ]
     }
   ],
+  "regions": ["lhr1"],
   "functions": {
     "api/index.js": {
       "memory": 256,

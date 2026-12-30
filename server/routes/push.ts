@@ -1,4 +1,5 @@
 import type { AppContext } from '../context.js';
+import { fail } from '../db.js';
 import express from 'express';
 import { safeTimeZone } from '../notifications.js';
 import { isAllowedPushEndpoint } from '../app.js';
@@ -36,7 +37,7 @@ export function createPushRouter(context: AppContext) {
       res.json({ success: true, ...prefs });
     } catch (error) {
       console.error('Push subscribe error:', error);
-      res.status(503).json({ error: 'No se pudieron activar los avisos. Inténtalo más tarde.' });
+      fail(res, error, 503, 'No se pudieron activar los avisos. Inténtalo más tarde.');
     }
   });
 
@@ -48,7 +49,7 @@ export function createPushRouter(context: AppContext) {
       res.json({ success: true });
     } catch (error) {
       console.error('Push unsubscribe error:', error);
-      res.status(503).json({ error: 'No se pudieron desactivar los avisos.' });
+      fail(res, error, 503, 'No se pudieron desactivar los avisos.');
     }
   });
 
@@ -87,7 +88,7 @@ export function createPushRouter(context: AppContext) {
       res.json({ success: true, sent: successCount, total: subscriptions.length });
     } catch (error) {
       console.error('Push test error:', error);
-      res.status(500).json({ error: 'Error al enviar la prueba de notificación.' });
+      fail(res, error, 500, 'Error al enviar la prueba de notificación.');
     }
   });
 
@@ -111,7 +112,7 @@ export function createPushRouter(context: AppContext) {
       res.json({ success: true, count: clean.length });
     } catch (error) {
       console.error('Push timers error:', error);
-      res.status(503).json({ error: 'No se pudo guardar el aviso.' });
+      fail(res, error, 503, 'No se pudo guardar el aviso.');
     }
   });
 

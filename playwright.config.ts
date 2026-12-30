@@ -19,6 +19,7 @@ export default defineConfig({
     {
       // E2E_MEMORY_DB=1 levanta el backend con datos en memoria (sin PostgreSQL)
       command: process.env.E2E_MEMORY_DB ? 'npx tsx tests/support/memory-server.js' : 'npx tsx server/index.ts',
+      env: { DB_MONTHLY_GB: '5' },
       url: 'http://127.0.0.1:3001/api/health',
       reuseExistingServer: !process.env.CI,
       timeout: 180000,

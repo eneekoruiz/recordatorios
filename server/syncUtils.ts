@@ -56,6 +56,10 @@ export const toClientPayload = (userId: string, row: any) => {
   return payload;
 };
 
+/** Lo que queda de algo borrado para siempre: que se borró y cuándo. Así se enteran los demás dispositivos. */
+export const tombstone = (id: string, version: unknown, at: Date) =>
+  ({ id, version: (Number(version) || 0) + 1, updated_at: at.toISOString(), deleted_at: at.toISOString() });
+
 /** Elimina campos exclusivamente locales antes de persistir. */
 export const sanitizePayload = (item: any) => {
   const clean = { ...item };

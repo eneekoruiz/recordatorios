@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../server/app.js';
+import { OVERLAP_MS } from '../../server/db.js';
 import { createUserBackupSnapshot, restoreUserBackupSnapshot } from '../../server/services/backupService.js';
 import { createMemoryPrisma } from '../support/memoryPrisma.js';
 
@@ -30,7 +31,7 @@ describe('diario', () => {
     const { entries, serverTime } = await read();
     expect(entries.map((entry) => entry.id)).toEqual(['b', 'a']);
     expect(entries[1]).toEqual({ id: 'a', kind: 'talk', at: '2026-12-01T10:00:00.000Z', text: 'Hola', data: { role: 'user' }, updatedAt: '2026-12-01T10:00:00.000Z', deleted: false });
-    expect(Math.abs(Date.now() - serverTime)).toBeLessThan(10_000);
+    expect(Math.abs(Date.now() - OVERLAP_MS - serverTime)).toBeLessThan(10_000);
     expect(prisma._stores.journalEntries.rows[0].id).toBe('ana:a');
   });
 

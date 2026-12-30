@@ -2,15 +2,16 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../app.js';
 import type { AppContext } from '../context.js';
+import { fail, markOf, OVERLAP_MS, startOver, type Collection } from '../db.js';
 import { preferencesEqualsFilter, publicPreferences, stripSecurity } from '../security.js';
-import { clientIdOf, isMissingTableError, isValidClientId, parseDeletedAt, sanitizePayload, scopedId, shouldApplyIncoming, toClientPayload } from '../syncUtils.js';
+import { clientIdOf, isMissingTableError, isValidClientId, parseDeletedAt, sanitizePayload, scopedId, shouldApplyIncoming, toClientPayload, tombstone } from '../syncUtils.js';
 import { createUserBackupSnapshot } from '../services/backupService.js';
 
 
 export function createSyncRouter(context: AppContext) {
   const router = express.Router();
   const { 
-    prisma, clients, requireSecret, authenticateToken, 
+    prisma, all, changes, account, clients, requireSecret, authenticateToken, claimedSession,
     apiLimiter, publicLimiter, MAX_ITEMS_PER_COLLECTION
   } = context;
 
@@ -109,7 +110,8 @@ export function createSyncRouter(context: AppContext) {
             continue;
           }
           if (!existing.deletedAt) activeDeletions += 1;
-          ops.push(delegate.delete({ where: { id: existing.id } }));
+          const now = new Date();
+          ops.push(delegate.update({ where: { id: existing.id }, data: { payload: tombstone(item.id, payload.version, now), deletedAt: now }, select: { id: true } }));
           byClientId.delete(item.id);
           continue;
         }
@@ -118,7 +120,7 @@ export function createSyncRouter(context: AppContext) {
           continue;
         }
         if (!existing.deletedAt && deletedAt) activeDeletions += 1;
-        ops.push(delegate.update({ where: { id: existing.id }, data: { payload, deletedAt } }));
+        ops.push(delegate.update({ where: { id: existing.id }, data: { payload, deletedAt }, select: { id: true } }));
         byClientId.set(item.id, { id: existing.id, payload, deletedAt });
       } else {
         if (payload._hard_delete) continue;
@@ -128,6 +130,7 @@ export function createSyncRouter(context: AppContext) {
             where: { id },
             update: { payload, deletedAt },
             create: { id, userId, payload, deletedAt },
+            select: { id: true },
           })
         );
         byClientId.set(item.id, { id, payload, deletedAt });
@@ -184,7 +187,7 @@ export function createSyncRouter(context: AppContext) {
           stale.push(toClientPayload(userId, existing));
           continue;
         }
-        ops.push(prisma.customExercise.update({ where: { id: existing.id }, data: cols }));
+        ops.push(prisma.customExercise.update({ where: { id: existing.id }, data: cols, select: { id: true } }));
         byClientId.set(item.id, { id: existing.id, payload, deletedAt });
       } else {
         if (deletedAt) continue;
@@ -194,6 +197,7 @@ export function createSyncRouter(context: AppContext) {
             where: { id },
             update: cols,
             create: { id, userId, ...cols },
+            select: { id: true },
           })
         );
         byClientId.set(item.id, { id, payload, deletedAt });
@@ -313,44 +317,44 @@ export function createSyncRouter(context: AppContext) {
       }
     } catch (error: any) {
       console.error('Push error:', error);
-      res.status(error.status || 500).json({ error: error.status ? error.message : 'Error sincronizando datos' });
+      fail(res, error, error.status || 500, error.status ? error.message : 'Error sincronizando datos');
     }
   });
 
-  router.get('/sync/pull', apiLimiter, authenticateToken, async (req: express.Request, res: express.Response) => {
+  /**
+   * Lo normal es que no haya nada nuevo. Quien trae la marca de su última descarga (`mark`) y sigue siendo la de la
+   * cuenta se va con esa respuesta, sin despertar a la base de datos. `fresh=1` (sincronizar a mano) siempre la mira.
+   */
+  const nothingNew = async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<void> => {
+    const mark = typeof req.query.mark === 'string' ? req.query.mark : '';
+    const session = mark && req.query.fresh !== '1' ? claimedSession(req) : null;
+    if (session?.fresh && (await markOf(session.id)) === mark) res.json({ unchanged: true, mark });
+    else next();
+  };
+
+  router.get('/sync/pull', apiLimiter, nothingNew, authenticateToken, async (req: express.Request, res: express.Response) => {
     const userId = req.user!.id;
+    if (req.query.fresh === '1') startOver(userId);
     const rawToken = Number.parseInt(String(req.query.lastToken || '0'), 10);
     const lastToken = Number.isFinite(rawToken) && rawToken > 0 ? rawToken : 0;
-    const lastDate = new Date(lastToken);
-    // Margen de seguridad frente a relojes desincronizados entre instancias: preferimos
-    // reenviar algún registro (LWW lo hace inocuo) antes que perder uno.
-    const serverTime = Date.now() - 5000;
+    const isFull = lastToken === 0;
+    // Preferimos reenviar algún registro (LWW lo hace inocuo) antes que perder el que se está guardando ahora.
+    const serverTime = Date.now() - OVERLAP_MS;
 
     try {
-      const changedSince = { userId, updatedAt: { gt: lastDate } };
-      const emptyOnMissingTable = (err: unknown) => {
-        if (isMissingTableError(err)) return [];
-        throw err;
-      };
-      const [userRecord, tasks, cycles, lists, listSections, customExercises, activeTasks, activeLists, activeSections, activeCustomExercises] =
-        await Promise.all([
-          prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } }),
-          prisma.task.findMany({ where: changedSince }),
-          prisma.cycle.findMany({ where: changedSince }),
-          prisma.list.findMany({ where: changedSince, include: { sharedLinks: { select: { id: true } } } }),
-          prisma.listSection.findMany({ where: changedSince }),
-          prisma.customExercise.findMany({ where: changedSince }).catch(emptyOnMissingTable),
-          // El payload de TODAS las activas solo hace falta en pull completo
-          // (listTaskCounts); en incremental viajaba de Neon a la función en
-          // cada sondeo y agotó el egress mensual (2026-12-30). Solo ids.
-          prisma.task.findMany({
-            where: { userId, deletedAt: null },
-            select: lastToken === 0 ? { id: true, payload: true } : { id: true },
-          }),
-          prisma.list.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
-          prisma.listSection.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
-          prisma.customExercise.findMany({ where: { userId, deletedAt: null }, select: { id: true } }).catch(emptyOnMissingTable),
-        ]);
+      const rowsOf = (collection: Collection) => (isFull ? all(collection, userId) : changes(collection, userId, lastToken));
+      const mark = await markOf(userId);
+      const [owner, tasks, cycles, ownLists, documents, listSections, customExercises] = await Promise.all([
+        account(userId),
+        rowsOf('task'),
+        rowsOf('cycle'),
+        rowsOf('list'),
+        // La app no usa los documentos del asistente (`docs=0`), y pesan más que todo lo demás.
+        req.query.docs === '0' ? [] : rowsOf('document'),
+        rowsOf('listSection'),
+        rowsOf('customExercise'),
+      ]);
+      const lists = [...ownLists, ...documents];
 
       const toClient = (rows: any[]) => rows.map((r: any) => toClientPayload(userId, r));
       const toClientExercise = (rows: any[]) => rows.map((r: any) => ({
@@ -364,15 +368,15 @@ export function createSyncRouter(context: AppContext) {
         defaultRestSec: r.defaultRestSec ?? undefined,
       }));
       const toIds = (rows: any[]) => rows.map((r: any) => clientIdOf(userId, r.id));
-      // Solo en pull completo: es el único sitio donde el cliente lo valida.
-      const listTaskCounts: Record<string, number> | undefined = lastToken === 0 ? {} : undefined;
-      for (const r of (listTaskCounts ? activeTasks : []) as any[]) {
+      // Qué hay en total solo se dice en la descarga completa: lo borrado ya llega con lo que ha cambiado.
+      const listTaskCounts: Record<string, number> = {};
+      for (const r of isFull ? tasks : []) {
         const pl = r.payload && typeof r.payload === 'object' ? r.payload : null;
         if (!pl || pl.deleted_at) continue;
         const cat = typeof pl.categoryId === 'string' && pl.categoryId
           ? pl.categoryId
           : (typeof pl.category_id === 'string' && pl.category_id ? pl.category_id : null);
-        if (cat && listTaskCounts) listTaskCounts[cat] = (listTaskCounts[cat] || 0) + 1;
+        if (cat) listTaskCounts[cat] = (listTaskCounts[cat] || 0) + 1;
       }
 
       res.json({
@@ -381,25 +385,24 @@ export function createSyncRouter(context: AppContext) {
         lists: toClient(lists),
         listSections: toClient(listSections),
         customExercises: toClientExercise(customExercises),
-        activeTaskIds: toIds(activeTasks),
-        activeListIds: toIds(activeLists),
-        activeSectionIds: toIds(activeSections),
-        activeCustomExerciseIds: toIds(activeCustomExercises),
-        preferences: publicPreferences(userRecord?.preferences),
+        ...(isFull && {
+          activeTaskIds: toIds(tasks),
+          activeListIds: toIds(lists),
+          activeSectionIds: toIds(listSections),
+          activeCustomExerciseIds: toIds(customExercises),
+        }),
+        preferences: publicPreferences(owner?.preferences),
         serverTime,
-        snapshot: {
-          isFull: lastToken === 0,
-          counts: {
-            tasks: activeTasks.length,
-            lists: activeLists.length,
-            listSections: activeSections.length,
-          },
-          listTaskCounts,
-        },
+        mark,
+        // Sin una marca que comparar, cada pregunta despierta a la base de datos: que sean pocas.
+        ...(mark === null && { next: 300 }),
+        snapshot: isFull
+          ? { isFull, counts: { tasks: tasks.length, lists: lists.length, listSections: listSections.length }, listTaskCounts }
+          : { isFull },
       });
     } catch (error: any) {
       console.error('Pull error:', error);
-      res.status(500).json({ error: 'Error obteniendo datos' });
+      fail(res, error, 500, 'Error obteniendo datos');
     }
   });
 
@@ -408,7 +411,8 @@ export function createSyncRouter(context: AppContext) {
   // con el sondeo periódico + sincronización al volver a la pestaña.
   // El EventSource no puede mandar cabeceras, y poner el token de sesión (30 días) en la URL lo
   // dejaría en logs y proxies. En su lugar, el cliente pide un ticket de 60 s y un solo propósito.
-  router.post('/sync/live-ticket', apiLimiter, authenticateToken, (req: express.Request, res: express.Response) => {
+  const onlyWithRealtime: express.RequestHandler = (_req, res, next) => (process.env.VERCEL ? void res.status(204).end() : next());
+  router.post('/sync/live-ticket', onlyWithRealtime, apiLimiter, authenticateToken, (req: express.Request, res: express.Response) => {
     const secret = requireSecret(res);
     if (!secret) return;
     const ticket = jwt.sign({ sub: req.user!.id, purpose: 'live' }, secret, { expiresIn: '60s', algorithm: 'HS256' });

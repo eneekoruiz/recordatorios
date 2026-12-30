@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import express from 'express';
+import type { Account, Collection, Row } from './db.js';
+import type { UsageMeter } from './usage.js';
 
 // Extend Express Request directly here or in a separate custom.d.ts
 declare global {
@@ -15,6 +17,12 @@ declare global {
 
 export interface AppContext {
   prisma: PrismaClient;
+  /** Todo lo que una cuenta tiene sin borrar, lo cambiado desde una fecha y la propia cuenta, sin bajar lo que ya se sabe. */
+  all: (collection: Collection, userId: string) => Promise<Row[]>;
+  changes: (collection: Collection, userId: string, since: number) => Promise<Row[]>;
+  account: (id: string) => Promise<Account | null>;
+  usage: UsageMeter;
+  claimedSession: (req: express.Request) => { id: string; fresh: boolean } | null;
   pushSender: ((subscription: any, message: any) => Promise<any>) | null;
   clients: Map<string, Set<express.Response>>;
   hit: (key: string, windowMs: number) => Promise<{ count: number; resetAt: number }>;

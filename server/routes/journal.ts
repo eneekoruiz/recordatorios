@@ -2,6 +2,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
+import { fail, OVERLAP_MS } from '../db.js';
 import { clientIdOf, isMissingTableError, MAX_ID_LENGTH, scopedId } from '../syncUtils.js';
 
 /**
@@ -121,7 +122,7 @@ export function createJournalRouter(context: AppContext) {
     } catch (error: any) {
       if (isMissingTableError(error)) return res.status(503).json({ error: 'El diario aún se está preparando en el servidor.' });
       if (!error?.status) console.error('Journal save error:', error);
-      res.status(error?.status || 500).json({ error: error?.status ? error.message : 'No se pudo guardar en el diario.' });
+      fail(res, error, error?.status || 500, error?.status ? error.message : 'No se pudo guardar en el diario.');
     }
   });
 
@@ -134,7 +135,7 @@ export function createJournalRouter(context: AppContext) {
     // Solo letras y números: así `%` y `_` no hacen de comodín y «74,5» se encuentra igual que «74.5».
     const words = fold((q || '').slice(0, 200)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     // El mismo margen que /sync/pull: mejor repetir alguna entrada que saltarse la que se está guardando ahora.
-    const serverTime = Date.now() - 5000;
+    const serverTime = Date.now() - OVERLAP_MS;
     try {
       const rows = await prisma.journalEntry.findMany({
         where: {
@@ -155,7 +156,7 @@ export function createJournalRouter(context: AppContext) {
     } catch (error) {
       if (isMissingTableError(error)) return res.json({ entries: [], serverTime: 0 });
       console.error('Journal read error:', error);
-      res.status(500).json({ error: 'No se pudo leer el diario.' });
+      fail(res, error, 500, 'No se pudo leer el diario.');
     }
   });
 
