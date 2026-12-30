@@ -10,9 +10,8 @@ if (!dbUrl) console.warn('⚠️ DATABASE_URL no está configurada en las variab
 if (!getJwtSecret()) console.error('❌ JWT_SECRET no está configurado: el login quedará deshabilitado en producción.');
 
 const prisma = new PrismaClient(dbUrl ? { datasourceUrl: dbUrl } : undefined);
-const app = createApp({ prisma });
-// Production missed three migrations: create those tables if they are not there yet.
-if (dbUrl) void ensureLateTables(prisma);
+// Production missed three migrations: create those tables if they are not there yet, once something needs the database.
+const app = createApp({ prisma, onFirstQuery: () => { if (dbUrl) void ensureLateTables(prisma); } });
 const PORT = Number(process.env.PORT) || 3001;
 
 if (!process.env.VERCEL) {

@@ -167,6 +167,8 @@ export async function createUserBackupSnapshot(
         sectionCount: state.listSections.length,
         payload,
       },
+      // Sin esto vuelve la copia entera que se acaba de mandar.
+      select: { id: true, reason: true, summary: true, taskCount: true, listCount: true, sectionCount: true, createdAt: true },
     });
 
     await pruneOldSnapshots(prisma, userId);

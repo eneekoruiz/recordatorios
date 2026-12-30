@@ -68,6 +68,8 @@ export function mergeServerTasks(
 
     // Si llega con marca de borrado del servidor:
     if (serverTask.deleted_at) {
+      // Lo que ya está en la papelera de aquí cumple sus 30 días. Lo borrado para siempre llega sin título, y se va.
+      if (localTask?.deleted_at && serverTask.title) continue;
       if (localTask) {
         if (localTask._is_dirty && !localTask.deleted_at && toTime(localTask.updated_at) > toTime(serverTask.updated_at)) {
           continue;

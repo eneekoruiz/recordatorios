@@ -152,6 +152,25 @@ describe('sincronización con el diario', () => {
     expect(accounts.ana.size).toBe(2);
   });
 
+  it('mientras la cuenta no traiga novedades no pregunta, pero lo pendiente se sube', async () => {
+    const cursor = (mark: string) => ({ userId: 'ana', since: 1, mark, fullAt: 1 });
+    useAppStore.setState({ syncCursor: cursor('m1') });
+    await syncJournal();
+    calls.length = 0;
+    await syncJournal();
+    expect(calls).toEqual([]);
+    saveBodyMetric({ date: '2026-12-23', weight: 74 });
+    await syncJournal();
+    expect(calls).toEqual(['POST /api/journal']);
+    calls.length = 0;
+    const stop = startJournalSync();
+    await syncJournal();
+    useAppStore.setState({ syncCursor: cursor('m2'), lastSyncedAt: 2 });
+    await syncJournal();
+    stop();
+    expect(calls).toEqual(['GET /api/journal']);
+  });
+
   it('si entra otra cuenta, no ve ni sube lo de la anterior, que vuelve con ella', async () => {
     saveBodyMetric({ date: '2026-12-20', weight: 75 });
     await syncJournal();

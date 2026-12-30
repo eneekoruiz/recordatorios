@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import { getTaskPeriodicity } from '../../shared/periodicity.js';
+import { fail, markOf, OVERLAP_MS } from '../db.js';
 import { isDone, safeTimeZone } from '../notifications.js';
 import { preferencesEqualsFilter } from '../security.js';
 import { clientIdOf, scopedId, toClientPayload } from '../syncUtils.js';
@@ -34,18 +35,22 @@ function done(payload: any, periodicity: string | null, now: Date, timeZone: str
 }
 export function createHelenRouter(context: AppContext) {
   const router = express.Router();
-  const { prisma, authenticateToken, apiLimiter, clients, pushSender } = context;
+  const { prisma, all, changes, account, claimedSession, authenticateToken, apiLimiter, clients, pushSender } = context;
   router.get('/helen/status', apiLimiter, authenticateToken, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ accountId: req.user!.id, syncAvailable: true });
   });
-  async function snapshot(userId: string) {
-    const [rows, listRows, sectionRows, user] = await Promise.all([
-      prisma.task.findMany({ where: { userId }, take: 5001 }),
-      prisma.list.findMany({ where: { userId, deletedAt: null }, take: 5001 }),
-      prisma.listSection.findMany({ where: { userId, deletedAt: null }, take: 5001 }),
-      prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } }),
+  /** Lo que hay sin borrar y, según quién pregunta, lo borrado desde `since` o las tareas de `ids` aunque lo estén. */
+  async function snapshot(userId: string, { since, ids = [] }: { since?: number; ids?: string[] }) {
+    const [active, others, listRows, sectionRows, user] = await Promise.all([
+      all('task', userId),
+      since ? changes('task', userId, since)
+        : ids.length ? prisma.task.findMany({ where: { userId, id: { in: [...ids, ...ids.map((id) => scopedId(userId, id))] } } }) : [],
+      all('list', userId),
+      all('listSection', userId),
+      account(userId),
     ]);
+    const rows = [...new Map([...active, ...others].map((row) => [row.id, row])).values()];
     if (rows.length > 5000 || listRows.length > 5000 || sectionRows.length > 5000) throw Object.assign(new Error('Demasiados registros para sincronizar con HELEN'), { status: 413 });
     const preferred = <T extends { id: string }>(items: T[]): T[] => {
       const found = new Map<string, T>();
@@ -73,15 +78,22 @@ export function createHelenRouter(context: AppContext) {
     return { id: clientIdOf(userId, row.id), version: Math.max(0, Number.isSafeInteger(payload.version) ? payload.version : 0), deleted: Boolean(row.deletedAt || payload.deleted_at), task: { text: String(payload.title || payload.text || '(sin título)').slice(0, 300), list: helenListKey(String(list?.name || category)), status: completed ? 'done' : 'open', priority: ['high', 'normal', 'low'].includes(payload.priority) ? payload.priority : 'normal', created: iso(payload.created_at || payload.createdAt, updated), updated, completions, ...(completed ? { done: iso(payload.completed_at || payload.completionHistory?.at(-1), updated) } : {}), ...(payload.dueDate && Number.isFinite(new Date(payload.dueDate).getTime()) ? { due: new Date(payload.dueDate).toISOString() } : {}) } };
   }
   const notify = (userId: string) => { for (const response of clients.get(userId) || []) { try { response.write('data: check_sync\n\n'); } catch { /* Closed clients are removed by their SSE handler. */ } } };
-  const failure = (res: express.Response, error: any) => res.status(error?.status || 503).json({ error: error?.status === 413 ? error.message : 'No se pudo completar la operación de HELEN.' });
+  const failure = (res: express.Response, error: any) => fail(res, error, error?.status || 503, error?.status === 413 ? error.message : 'No se pudo completar la operación de HELEN.');
+  /** Con la marca de la última vez y nada nuevo, se contesta sin despertar a la base de datos. */
+  const nothingNew = async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<void> => {
+    const session = typeof req.query.mark === 'string' && req.query.mark ? claimedSession(req) : null;
+    if (session?.fresh && (await markOf(session.id)) === req.query.mark) res.json({ accountId: session.id, unchanged: true, mark: req.query.mark });
+    else next();
+  };
   const readSync: express.RequestHandler = async (req, res) => {
     const raw = req.query.since;
     if (raw !== undefined && (typeof raw !== 'string' || !/^\d{1,16}$/.test(raw) || !Number.isSafeInteger(Number(raw)))) return res.status(400).json({ error: 'since no válido' });
     try {
       const userId = req.user!.id;
-      const serverTime = Date.now() - 5000;
-      const data = await snapshot(userId);
-      res.json({ accountId: userId, serverTime, tasks: data.rows.filter((row) => !raw || new Date(row.updatedAt).getTime() > Number(raw)).map((row) => project(userId, row, data)), activeIds: data.rows.filter((row) => !row.deletedAt && !object(row.payload).deleted_at).map((row) => clientIdOf(userId, row.id)), mode: currentMode(data.preferences), lists: data.lists.map((list: any) => ({ id: list.id, name: list.name, key: helenListKey(String(list.name || list.id)) })), sections: data.sections, timeZone: data.timeZone });
+      const serverTime = Date.now() - OVERLAP_MS;
+      const mark = await markOf(userId);
+      const data = await snapshot(userId, { since: Number(raw) || 0 });
+      res.json({ accountId: userId, serverTime, mark, tasks: data.rows.filter((row) => !raw || new Date(row.updatedAt).getTime() > Number(raw)).map((row) => project(userId, row, data)), activeIds: data.rows.filter((row) => !row.deletedAt && !object(row.payload).deleted_at).map((row) => clientIdOf(userId, row.id)), mode: currentMode(data.preferences), lists: data.lists.map((list: any) => ({ id: list.id, name: list.name, key: helenListKey(String(list.name || list.id)) })), sections: data.sections, timeZone: data.timeZone });
     } catch (error) { failure(res, error); }
   };
   const writeSync: express.RequestHandler = async (req, res) => {
@@ -89,7 +101,7 @@ export function createHelenRouter(context: AppContext) {
     if (!parsed.success) return res.status(400).json({ error: 'Mutaciones de HELEN no válidas' });
     try {
       const userId = req.user!.id;
-      const data = await snapshot(userId);
+      const data = await snapshot(userId, { ids: parsed.data.mutations.map((item) => item.id) });
       const creates = parsed.data.mutations.filter((item) => item.expectedVersion === null && !data.rows.some((row) => clientIdOf(userId, row.id) === item.id)).length;
       const missingLists = new Set(parsed.data.mutations.map((item) => item.patch?.list).filter((name): name is string => name !== undefined).map(helenListKey).filter((key) => key !== 'inbox' && !data.lists.some((list: any) => helenListKey(String(list.name || list.id)) === key || list.id === key)));
       if (data.rows.length + creates > 5000 || data.lists.length + missingLists.size > 5000) return res.status(413).json({ error: 'Demasiados registros para sincronizar con HELEN' });
@@ -178,7 +190,7 @@ export function createHelenRouter(context: AppContext) {
       res.json({ accountId: userId, applied, conflicts, ...(mode ? { mode, modeConflict } : {}) });
     } catch (error) { failure(res, error); }
   };
-  router.get('/helen/sync', apiLimiter, authenticateToken, readSync);
+  router.get('/helen/sync', apiLimiter, nothingNew, authenticateToken, readSync);
   router.post('/helen/sync', apiLimiter, authenticateToken, writeSync);
   router.use(createChannelRouter(context, { read: readSync, write: writeSync }));
 

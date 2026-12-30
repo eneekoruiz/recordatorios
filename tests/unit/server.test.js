@@ -334,15 +334,19 @@ describe('sincronización multiusuario', () => {
 
   it('los borrados de listas y ciclos se propagan', async () => {
     const a = await register(`del${Date.now()}@example.com`);
+    const before = Date.now() - 1000;
     await post('/api/sync/push', { lists: [{ id: 'l1', name: 'Viaje', updated_at: now() }], cycles: [{ id: 'c1', name: 'Quincenal', daysValue: 14, updated_at: now() }] }, a.token);
     await post('/api/sync/push', {
       lists: [{ id: 'l1', name: 'Viaje', deleted_at: now(), updated_at: new Date(Date.now() + 1000).toISOString() }],
       cycles: [{ id: 'c1', name: 'Quincenal', daysValue: 14, deleted_at: now(), updated_at: new Date(Date.now() + 1000).toISOString() }],
     }, a.token);
-    const pull = await (await get('/api/sync/pull?lastToken=0', a.token)).json();
-    expect(pull.activeListIds).not.toContain('l1');
-    expect(pull.lists[0].deleted_at).toBeTruthy();
-    expect(pull.cycles[0].deleted_at).toBeTruthy();
+    const full = await (await get('/api/sync/pull?lastToken=0', a.token)).json();
+    expect(full.lists).toEqual([]);
+    expect(full.activeListIds).toEqual([]);
+    expect(full.cycles[0].deleted_at).toBeTruthy();
+    const recent = await (await get(`/api/sync/pull?lastToken=${before}`, a.token)).json();
+    expect(recent.lists[0].deleted_at).toBeTruthy();
+    expect(recent.cycles[0].deleted_at).toBeTruthy();
   });
 
   it('no guarda el flag local _is_dirty', async () => {

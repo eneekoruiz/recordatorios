@@ -111,7 +111,7 @@ export function Sidebar({ currentView, onSelectView, onOpenNewTask, isMobile }: 
         >
           {initial || <User size={19} strokeWidth={2.2} aria-hidden="true" />}
           {/* Sincronizado es lo normal y no se dice; solo se avisa si algo falla. */}
-          {(syncStatus === 'error' || syncStatus === 'offline') && !isGuest && <span className="account-dot" data-state={syncStatus} aria-hidden="true" />}
+          {(syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'paused') && !isGuest && <span className="account-dot" data-state={syncStatus} aria-hidden="true" />}
         </button>
       </header>
       <AccountMenu isOpen={isAccountOpen} onClose={() => setIsAccountOpen(false)} anchorRef={accountRef} isMobile={isMobile} onOpenManageLists={() => setIsManageListsOpen(true)} onSelectView={onSelectView} />

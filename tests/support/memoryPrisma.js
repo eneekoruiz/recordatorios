@@ -12,6 +12,14 @@ function matches(row, where = {}) {
       if (!cond.every((part) => matches(row, part))) return false;
       continue;
     }
+    if (key === 'OR') {
+      if (!cond.some((part) => matches(row, part))) return false;
+      continue;
+    }
+    if (key === 'NOT') {
+      if (matches(row, cond)) return false;
+      continue;
+    }
     const value = row[key];
     if (cond === Prisma.DbNull) {
       if (value !== null && value !== undefined) return false;
@@ -20,6 +28,7 @@ function matches(row, where = {}) {
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
       if ('in' in cond && !cond.in.includes(value)) return false;
       if ('contains' in cond && !String(value).includes(cond.contains)) return false;
+      if ('startsWith' in cond && !String(value).startsWith(cond.startsWith)) return false;
       if ('lt' in cond && !(value instanceof Date && value.getTime() < new Date(cond.lt).getTime())) return false;
       if ('lte' in cond && !(value instanceof Date && value.getTime() <= new Date(cond.lte).getTime())) return false;
       if ('gt' in cond && !(value instanceof Date && value.getTime() > new Date(cond.gt).getTime())) return false;
@@ -68,10 +77,13 @@ function createDelegate(store, { hasUpdatedAt = true, defaults = {}, unique = []
     async findFirst({ where, select } = {}) {
       return project(rows.find((r) => matches(r, where)) || null, select);
     },
-    async findMany({ where, select, orderBy, take } = {}) {
+    async findMany({ where, select, include, orderBy, take } = {}) {
       const found = rows.filter((r) => matches(r, where));
       for (const [key, direction] of Object.entries(orderBy || {})) found.sort((a, b) => (direction === 'desc' ? b[key] - a[key] : a[key] - b[key]));
-      return found.slice(0, take).map((r) => project(r, select));
+      return found.slice(0, take).map((r) => ({
+        ...project(r, select),
+        ...(include?.sharedLinks && { sharedLinks: store.links.rows.filter((l) => l.listId === r.id).map((l) => project(l, include.sharedLinks.select)) }),
+      }));
     },
     async count({ where } = {}) {
       return rows.filter((r) => matches(r, where)).length;
@@ -81,7 +93,7 @@ function createDelegate(store, { hasUpdatedAt = true, defaults = {}, unique = []
       for (const item of data) await this.create({ data: item });
       return { count: data.length };
     },
-    async create({ data }) {
+    async create({ data, select }) {
       checkUnique(data);
       if (data.id && rows.some((r) => r.id === data.id)) {
         const error = new Error(`Unique constraint failed on id ${data.id}`);
@@ -95,9 +107,9 @@ function createDelegate(store, { hasUpdatedAt = true, defaults = {}, unique = []
       }
       const row = touch({ ...defaults, id: data.id || randomUUID(), createdAt: new Date(), deletedAt: null, ...clone(data) });
       rows.push(row);
-      return clone(row);
+      return project(row, select);
     },
-    async update({ where, data }) {
+    async update({ where, data, select }) {
       const row = rows.find((r) => matches(r, where));
       if (!row) throw new Error('Record to update not found');
       checkUnique({ ...row, ...data }, row);
@@ -105,7 +117,7 @@ function createDelegate(store, { hasUpdatedAt = true, defaults = {}, unique = []
         row[k] = v && typeof v === 'object' && 'increment' in v ? (row[k] || 0) + v.increment : v;
       }
       touch(row);
-      return clone(row);
+      return project(row, select);
     },
     async updateMany({ where, data }) {
       let count = 0;
@@ -118,10 +130,10 @@ function createDelegate(store, { hasUpdatedAt = true, defaults = {}, unique = []
       }
       return { count };
     },
-    async upsert({ where, create, update }) {
+    async upsert({ where, create, update, select }) {
       const row = rows.find((r) => matches(r, where));
-      if (row) return this.update({ where, data: update });
-      return this.create({ data: create });
+      if (row) return this.update({ where, data: update, select });
+      return this.create({ data: create, select });
     },
     async delete({ where }) {
       const idx = rows.findIndex((r) => matches(r, where));
@@ -155,6 +167,7 @@ export function createMemoryPrisma() {
     journalEntries: { rows: [] },
   };
   stores.links.lists = stores.lists;
+  stores.lists.links = stores.links;
   return {
     _stores: stores,
     user: createDelegate(stores.users, { hasUpdatedAt: false, defaults: { preferences: null } }),

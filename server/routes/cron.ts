@@ -2,12 +2,14 @@ import express from 'express';
 import { randomUUID } from 'node:crypto';
 import type { AppContext } from '../context.js';
 import { planNotifications } from '../notifications.js';
+import { firstIn } from '../shared.js';
 import { toClientPayload } from '../syncUtils.js';
 import { createUserBackupSnapshot, runDailyBackupSweep } from '../services/backupService.js';
 
 
 const CRON_LEASE_KEY = 'notify';
 const CRON_LEASE_TTL_MS = 5 * 60 * 1000;
+const WARN_USAGE_FROM = 0.7;
 
 async function acquireCronLease(prisma: any, owner: string) {
   const now = new Date();
@@ -37,7 +39,23 @@ const releaseCronLease = (prisma: any, owner: string) =>
 
 export function createCronRouter(context: AppContext) {
   const router = express.Router();
-  const { prisma, pushSender, safeEqual, CRON_CONCURRENCY } = context;
+  const { prisma, usage, pushSender, safeEqual, CRON_CONCURRENCY } = context;
+
+  /** Neon se para al llegar al tope y no avisa antes. Una vez al mes, y con tiempo, se le dice a quien montó la app. */
+  async function warnAboutUsage() {
+    const { month, share } = await usage.read(true);
+    if (share < WARN_USAGE_FROM || !(await firstIn(`aviso-uso:${month}`, 35 * 86_400))) return;
+    const owner = await prisma.user.findFirst({ orderBy: { createdAt: 'asc' }, select: { id: true } });
+    const devices = owner ? await prisma.pushSubscription.findMany({ where: { userId: owner.id } }) : [];
+    for (const { endpoint, keys } of devices) {
+      await pushSender?.({ endpoint, keys }, {
+        title: `La nube va por el ${Math.round(share * 100)} % del mes`,
+        body: 'Si llega al tope, se para hasta el mes que viene. En «Datos» ves lo que lleva gastado.',
+        tag: `uso-${month}`,
+        url: '/',
+      }).catch(() => undefined);
+    }
+  }
 
   // Tarea programada (Vercel Cron o GitHub Actions): envía lo que toque desde la última pasada.
   // Se protege con CRON_SECRET (Vercel Cron manda «Authorization: Bearer <CRON_SECRET>»).
@@ -229,6 +247,7 @@ export function createCronRouter(context: AppContext) {
         } catch (backupErr) {
           console.error('Daily backup sweep error:', backupErr);
         }
+        await warnAboutUsage().catch((error) => console.error('Usage warning error:', error));
       }
       res.json({ subscriptions: subscriptions.length, sent, removed, backups: backupSummary });
     } catch (error) {

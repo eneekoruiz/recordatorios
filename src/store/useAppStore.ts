@@ -351,9 +351,15 @@ interface AppState {
   /** Transient guard that invalidates async responses from a previous session. */
   sessionGeneration: number;
   setToken: (token: string | null, userId: string | null) => void;
-  syncStatus: 'idle' | 'syncing' | 'synced' | 'error' | 'offline';
+  /** `paused`: la nube está parada y se vuelve a probar sola, más despacio. */
+  syncStatus: 'idle' | 'syncing' | 'synced' | 'error' | 'offline' | 'paused';
   lastSyncedAt: number | null;
-  setSyncStatus: (status: 'idle' | 'syncing' | 'synced' | 'error' | 'offline') => void;
+  /**
+   * Hasta dónde se ha bajado de la nube: `since`, la hora de la última descarga; `mark`, la marca que tenía la cuenta;
+   * `fullAt`, cuándo se bajó entera. Vive con los datos para que nunca digan cosas distintas.
+   */
+  syncCursor: { userId: string | null; since: number; mark: string | null; fullAt: number } | null;
+  setSyncStatus: (status: AppState['syncStatus']) => void;
   setLastSyncedAt: (timestamp: number) => void;
   initialSyncState: 'idle' | 'loading' | 'ready' | 'error';
   syncFatalError: {
@@ -395,6 +401,7 @@ export const useAppStore = create<AppState>()(
       sessionGeneration: 0,
       syncStatus: 'idle',
       lastSyncedAt: null,
+      syncCursor: null,
       setSyncStatus: (syncStatus) => set({ syncStatus }),
       setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt }),
       initialSyncState: 'idle',
@@ -440,9 +447,6 @@ export const useAppStore = create<AppState>()(
         const isOffline = !token || token.startsWith('local_offline') || token.startsWith('offline_');
         // Si otra cuenta real inicia sesión en este dispositivo, no mezclamos sus datos.
         if (isRealUser(prevUserId) && isRealUser(userId) && prevUserId !== userId) {
-          try {
-            localStorage.removeItem('sync_token_' + prevUserId);
-          } catch { /* sin almacenamiento */ }
           set({
             token,
             userId,
@@ -453,6 +457,7 @@ export const useAppStore = create<AppState>()(
             cycles: INITIAL_CYCLES,
             listSections: [],
             tombstones: { lists: [], cycles: [], tasks: [] },
+            syncCursor: null,
             _preferences_dirty: false,
             persistenceRecovery,
             initialSyncState: isOffline ? 'ready' : 'loading',
@@ -491,14 +496,6 @@ export const useAppStore = create<AppState>()(
       },
       expireSession: () => set({ token: null, sessionGeneration: get().sessionGeneration + 1, sessionExpired: true }),
       logout: () => {
-        // Clear sync token from localStorage before wiping state
-        const currentUserId = useAppStore.getState().userId;
-        const currentToken = useAppStore.getState().token;
-        if (typeof localStorage !== 'undefined') {
-          if (currentUserId) localStorage.removeItem('sync_token_' + currentUserId);
-          if (currentToken) localStorage.removeItem('sync_token_' + currentToken.slice(-16));
-          localStorage.removeItem('sync_token_null');
-        }
         set({
           token: null,
           userId: null,
@@ -509,6 +506,7 @@ export const useAppStore = create<AppState>()(
           listSections: [],
           customExercises: [],
           tombstones: { lists: [], cycles: [], tasks: [] },
+          syncCursor: null,
           sessionExpired: false,
           _preferences_dirty: false,
           persistenceRecovery: null,
@@ -2775,7 +2773,8 @@ export const useAppStore = create<AppState>()(
           persistenceRecovery: recovery,
           tasks: sanitizeTaskHierarchy(cleanTasks),
           globalCyclesEnabled: true,
-          _preferences_dirty: false,
+          // Si se apartó algo dañado, hay que volver a bajarlo todo para recuperarlo.
+          syncCursor: recovery ? null : persistedState?.syncCursor ?? null,
           theme: resolvedTheme,
           lists: uniqueLists,
           cycles: uniqueCycles,

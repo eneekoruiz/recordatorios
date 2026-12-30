@@ -150,10 +150,10 @@ export const MainGlassHeader: React.FC<MainGlassHeaderProps> = ({
 
       <div className="topbar-actions">
         {/* La sincronización solo se cuenta cuando importa: sin conexión o con un fallo. */}
-        {(syncStatus === 'error' || syncStatus === 'offline') && (
-          <button type="button" className="sync-indicator-btn" data-state={syncStatus} onClick={handleSyncClick} title={syncStatus === 'error' ? 'No se pudo sincronizar. Toca para reintentar' : 'Los cambios se guardan aquí y se envían al volver la conexión'}>
+        {(syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'paused') && (
+          <button type="button" className="sync-indicator-btn" data-state={syncStatus} onClick={handleSyncClick} title={syncStatus === 'error' ? 'No se pudo sincronizar. Toca para reintentar' : syncStatus === 'paused' ? 'La nube no responde. Los cambios se guardan aquí y se subirán solos' : 'Los cambios se guardan aquí y se envían al volver la conexión'}>
             {syncStatus === 'error' ? <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" /> : <CloudOff size={15} strokeWidth={2.2} aria-hidden="true" />}
-            <span>{syncStatus === 'error' ? 'Reintentar' : 'Sin conexión'}</span>
+            <span>{syncStatus === 'error' ? 'Reintentar' : syncStatus === 'paused' ? 'Nube en pausa' : 'Sin conexión'}</span>
           </button>
         )}
         {showProminentStartButton && (

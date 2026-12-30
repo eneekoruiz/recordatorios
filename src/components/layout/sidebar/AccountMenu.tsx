@@ -123,6 +123,7 @@ export function AccountMenu({ isOpen, onClose, anchorRef, isMobile, onOpenManage
   const synced = syncStatus === 'syncing' ? 'Subiendo…'
     : syncStatus === 'error' ? 'Ha fallado'
     : syncStatus === 'offline' ? 'Sin conexión'
+    : syncStatus === 'paused' ? 'Nube en pausa'
     : lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'Pendiente';
 
   return (

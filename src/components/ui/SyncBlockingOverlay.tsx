@@ -9,7 +9,6 @@ import { syncManager, isOfflineToken } from '../../sync/syncManager';
  */
 export function SyncBlockingOverlay() {
   const token = useAppStore((s) => s.token);
-  const userId = useAppStore((s) => s.userId);
   const syncFatalError = useAppStore((s) => s.syncFatalError);
 
   const [busy, setBusy] = useState(false);
@@ -19,15 +18,7 @@ export function SyncBlockingOverlay() {
   const handleRetrySync = async () => {
     setBusy(true);
     try {
-      if (token && !isOfflineToken(token)) {
-        try {
-          const tokenKey = `sync_token_${userId || token.slice(-16)}`;
-          localStorage.removeItem(tokenKey);
-        } catch {
-          // ignore
-        }
-        await syncManager.syncNow(true);
-      }
+      if (token && !isOfflineToken(token)) await syncManager.syncNow(true);
     } finally {
       setBusy(false);
     }

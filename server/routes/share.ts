@@ -1,5 +1,6 @@
 import express from 'express';
 import type { AppContext } from '../context.js';
+import { fail } from '../db.js';
 import { clientIdOf, isValidClientId, scopedId, toClientPayload } from '../syncUtils.js';
 
 
@@ -27,7 +28,7 @@ export function createShareRouter(context: AppContext) {
       res.json({ sharedListIds: clientListIds });
     } catch (err) {
       console.error('Fetch shared list ids error:', err);
-      res.status(500).json({ error: 'No se pudieron obtener las listas compartidas' });
+      fail(res, err, 500, 'No se pudieron obtener las listas compartidas');
     }
   });
 
@@ -47,7 +48,7 @@ export function createShareRouter(context: AppContext) {
       res.json({ token: link.id });
     } catch (err) {
       console.error('Share generate error:', err);
-      res.status(500).json({ error: 'No se pudo generar el enlace' });
+      fail(res, err, 500, 'No se pudo generar el enlace');
     }
   });
 
@@ -61,7 +62,7 @@ export function createShareRouter(context: AppContext) {
       res.json({ success: true });
     } catch (err) {
       console.error('Share revoke error:', err);
-      res.status(500).json({ error: 'No se pudo revocar el enlace' });
+      fail(res, err, 500, 'No se pudo revocar el enlace');
     }
   });
 
@@ -94,7 +95,7 @@ export function createShareRouter(context: AppContext) {
       res.json({ list: pick(toClientPayload(ownerId, link.list), ['id', 'name', 'color', 'icon']), tasks, sections });
     } catch (err) {
       console.error('Share read error:', err);
-      res.status(500).json({ error: 'No se pudo cargar la lista compartida' });
+      fail(res, err, 500, 'No se pudo cargar la lista compartida');
     }
   });
 

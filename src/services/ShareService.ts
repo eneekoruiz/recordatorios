@@ -57,27 +57,3 @@ export async function unshareList(listId: string, listName: string) {
   }
   toast(res.ok ? `«${listName}» ya no se comparte` : 'No se pudo revocar el enlace.');
 }
-
-/** Sincroniza el estado isShared de las listas según los enlaces activos en el servidor */
-export async function syncSharedStatus() {
-  const { token, lists, updateList } = useAppStore.getState();
-  if (!token || isOfflineToken(token)) return;
-  try {
-    const res = await fetch(apiUrl('/api/share/shared-list-ids'), {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return;
-    const { sharedListIds } = await res.json();
-    if (Array.isArray(sharedListIds)) {
-      const sharedSet = new Set(sharedListIds);
-      lists.forEach((l) => {
-        const isShared = sharedSet.has(l.id);
-        if (Boolean(l.isShared) !== isShared) {
-          updateList(l.id, { isShared });
-        }
-      });
-    }
-  } catch {
-    /* Silencioso si no hay conexión */
-  }
-}

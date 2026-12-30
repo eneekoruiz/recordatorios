@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../src/store/useAppStore';
-import { detectSuddenDataDrop, syncManager, SYNC_INTERVAL_MS, validatePullPayload } from '../../src/sync/syncManager';
+import { detectSuddenDataDrop, syncManager, validatePullPayload } from '../../src/sync/syncManager';
 import { resolveTaskMovePatch, encodeVirtualDropTarget } from '../../src/utils/taskMove';
 import { validateJsonImport } from '../../src/utils/importValidation';
 import { isPersistedRecordSafe, sanitizePersistedCollections } from '../../src/utils/persistedStateValidation';
@@ -164,7 +164,8 @@ describe('taskMove & sync integrity', () => {
         t1: { id: 't1', user_id: 'user-1', title: 'Task 1', categoryId: 'trabajo', status: 'pending', type: 'task', created_at: '2026-10-01T10:00:00.000Z', updated_at: '2026-10-01T10:00:00.000Z', version: 1, _is_dirty: false } as any,
       },
     });
-    localStorage.setItem('sync_token_user-1', '1000');
+    const syncCursor = { userId: 'user-1', since: 1000, mark: 'm1', fullAt: Date.now() };
+    useAppStore.setState({ syncCursor });
     (syncManager as any).isOnline = true;
     (syncManager as any).isSyncing = false;
 
@@ -185,7 +186,7 @@ describe('taskMove & sync integrity', () => {
     const state = useAppStore.getState();
     expect(state.lists.map((l) => l.id)).toEqual(['compras', 'quehaceres', 'trabajo', 'viajes', 'salud']);
     expect(state.syncFatalError?.kind).toBe('incomplete_payload');
-    expect(localStorage.getItem('sync_token_user-1')).toBe('1000');
+    expect(state.syncCursor).toEqual(syncCursor);
   });
 
   it('validatePullPayload catches corrupted collections and contradictory active arrays', () => {
@@ -396,8 +397,7 @@ describe('taskMove & sync integrity', () => {
       expect(pull1.customExercises).toEqual([]);
       expect(pull1.snapshot?.listTaskCounts?.care).toBe(1);
 
-      // Incremental pull: no listTaskCounts (y en servidor, sin payload de
-      // activas) para no quemar el egress de Neon en cada sondeo.
+      // Incremental pull: solo lo que ha cambiado, sin recuentos ni identificadores de todo lo demás.
       const pullIncRes = await fetch(`${base}/api/sync/pull?lastToken=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -405,8 +405,7 @@ describe('taskMove & sync integrity', () => {
       const pullInc = await pullIncRes.json();
       expect(pullInc.snapshot?.isFull).toBe(false);
       expect(pullInc.snapshot?.listTaskCounts).toBeUndefined();
-      expect(pullInc.activeTaskIds).toContain('care_t1');
-      expect(SYNC_INTERVAL_MS).toBe(60 * 1000);
+      expect(pullInc.activeTaskIds).toBeUndefined();
 
       // Stale _hard_delete must be rejected by LWW and return existing task in stale
       const staleDeleteRes = await fetch(`${base}/api/sync/push`, {
