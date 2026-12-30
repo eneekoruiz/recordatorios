@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../src/store/useAppStore';
-import { detectSuddenDataDrop, syncManager, validatePullPayload } from '../../src/sync/syncManager';
+import { detectSuddenDataDrop, syncManager, SYNC_INTERVAL_MS, validatePullPayload } from '../../src/sync/syncManager';
 import { resolveTaskMovePatch, encodeVirtualDropTarget } from '../../src/utils/taskMove';
 import { validateJsonImport } from '../../src/utils/importValidation';
 import { isPersistedRecordSafe, sanitizePersistedCollections } from '../../src/utils/persistedStateValidation';
@@ -395,6 +395,18 @@ describe('taskMove & sync integrity', () => {
       const pull1 = await pull1Res.json();
       expect(pull1.customExercises).toEqual([]);
       expect(pull1.snapshot?.listTaskCounts?.care).toBe(1);
+
+      // Incremental pull: no listTaskCounts (y en servidor, sin payload de
+      // activas) para no quemar el egress de Neon en cada sondeo.
+      const pullIncRes = await fetch(`${base}/api/sync/pull?lastToken=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(pullIncRes.status).toBe(200);
+      const pullInc = await pullIncRes.json();
+      expect(pullInc.snapshot?.isFull).toBe(false);
+      expect(pullInc.snapshot?.listTaskCounts).toBeUndefined();
+      expect(pullInc.activeTaskIds).toContain('care_t1');
+      expect(SYNC_INTERVAL_MS).toBe(60 * 1000);
 
       // Stale _hard_delete must be rejected by LWW and return existing task in stale
       const staleDeleteRes = await fetch(`${base}/api/sync/push`, {

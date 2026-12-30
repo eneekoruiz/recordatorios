@@ -22,7 +22,7 @@ Dispositivo (PWA)                                   Servidor (Express · Vercel)
 1. **Push:** se envían los registros sucios (tareas en lotes de 400). Al terminar, solo se limpia el flag de los que no cambiaron mientras la petición estaba en vuelo, para no perder ediciones concurrentes.
 2. **Pull:** devuelve lo modificado desde el último `serverTime` (con 5 s de margen frente a relojes desincronizados) y la lista de IDs activos para reconciliar borrados.
 3. **Conflictos:** Last-Write-Wins por `version` y, a igualdad, por `updated_at`, tanto en el cliente como en el servidor. Si el servidor tiene una versión más nueva, rechaza la entrante y la devuelve en `stale` para que el cliente la adopte.
-4. **Disparadores:** cambios locales (debounce de 1 s), cada 30 s con la pestaña visible, al recuperar la conexión o el foco, y eventos SSE cuando el servidor es persistente (en Vercel el canal responde 204 y el cliente se queda con el sondeo).
+4. **Disparadores:** cambios locales (debounce de 400 ms), cada 60 s con la pestaña visible, al recuperar la conexión o el foco, y eventos SSE cuando el servidor es persistente (en Vercel el canal responde 204 y el cliente se queda con el sondeo). Al abrir no se fuerza pull completo si hay datos locales y token: basta el incremental. El pull incremental no selecciona el payload de las tareas activas (solo ids; `listTaskCounts` solo en pull completo): sondear cada 5 s con payloads agotó el egress de Neon en diciembre de 2026.
 
 ### Diario
 

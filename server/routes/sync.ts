@@ -340,7 +340,13 @@ export function createSyncRouter(context: AppContext) {
           prisma.list.findMany({ where: changedSince, include: { sharedLinks: { select: { id: true } } } }),
           prisma.listSection.findMany({ where: changedSince }),
           prisma.customExercise.findMany({ where: changedSince }).catch(emptyOnMissingTable),
-          prisma.task.findMany({ where: { userId, deletedAt: null }, select: { id: true, payload: true } }),
+          // El payload de TODAS las activas solo hace falta en pull completo
+          // (listTaskCounts); en incremental viajaba de Neon a la función en
+          // cada sondeo y agotó el egress mensual (2026-12-30). Solo ids.
+          prisma.task.findMany({
+            where: { userId, deletedAt: null },
+            select: lastToken === 0 ? { id: true, payload: true } : { id: true },
+          }),
           prisma.list.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
           prisma.listSection.findMany({ where: { userId, deletedAt: null }, select: { id: true } }),
           prisma.customExercise.findMany({ where: { userId, deletedAt: null }, select: { id: true } }).catch(emptyOnMissingTable),
@@ -358,14 +364,15 @@ export function createSyncRouter(context: AppContext) {
         defaultRestSec: r.defaultRestSec ?? undefined,
       }));
       const toIds = (rows: any[]) => rows.map((r: any) => clientIdOf(userId, r.id));
-      const listTaskCounts: Record<string, number> = {};
-      for (const r of activeTasks as any[]) {
+      // Solo en pull completo: es el único sitio donde el cliente lo valida.
+      const listTaskCounts: Record<string, number> | undefined = lastToken === 0 ? {} : undefined;
+      for (const r of (listTaskCounts ? activeTasks : []) as any[]) {
         const pl = r.payload && typeof r.payload === 'object' ? r.payload : null;
         if (!pl || pl.deleted_at) continue;
         const cat = typeof pl.categoryId === 'string' && pl.categoryId
           ? pl.categoryId
           : (typeof pl.category_id === 'string' && pl.category_id ? pl.category_id : null);
-        if (cat) listTaskCounts[cat] = (listTaskCounts[cat] || 0) + 1;
+        if (cat && listTaskCounts) listTaskCounts[cat] = (listTaskCounts[cat] || 0) + 1;
       }
 
       res.json({
