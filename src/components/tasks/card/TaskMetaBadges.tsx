@@ -293,9 +293,9 @@ export function TaskMetaBadges({
       {/* Enlace: una línea con el sitio («doctoralia.es»), no una tarjeta con la URL entera repetida. */}
       {(() => {
         if (!task.url || !task.url.startsWith('http')) return null;
-        const isDrive = task.url.includes('drive.google.com');
-        const isDocs = task.url.includes('docs.google.com');
         const host = (() => { try { return new URL(task.url).hostname.replace(/^www\./, ''); } catch { return 'Enlace web'; } })();
+        const isDrive = host === 'drive.google.com';
+        const isDocs = host === 'docs.google.com';
         const label = isDrive ? 'Google Drive' : isDocs ? 'Google Docs' : host;
         return (
           <a

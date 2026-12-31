@@ -282,14 +282,14 @@ export function parseNaturalLanguage(text: string): ParsedNLPResult {
   let suggestedCycleId: string | undefined = undefined;
   
   // a) Prefijos al inicio [D], [S], [M], [A]
-  const prefixMatch = cleanTitle.match(/^\[([dsmadSMA])\]/i);
+  const prefixMatch = cleanTitle.match(/^\[([dsma])\]/i);
   if (prefixMatch) {
     const code = prefixMatch[1].toLowerCase();
     if (code === 'd') suggestedCycleId = 'cycle_day';
     else if (code === 's') suggestedCycleId = 'cycle_week';
     else if (code === 'm') suggestedCycleId = 'cycle_month';
     else if (code === 'a') suggestedCycleId = 'cycle_year';
-    cleanTitle = cleanTitle.replace(/^\[[dsmadSMA]\]\s*/i, '').trim();
+    cleanTitle = cleanTitle.replace(/^\[[dsma]\]\s*/i, '').trim();
   }
 
   // b) «#semanal» es una frecuencia; cualquier otra palabra con almohadilla, una etiqueta.
