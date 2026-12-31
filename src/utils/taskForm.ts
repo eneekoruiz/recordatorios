@@ -21,6 +21,7 @@ export interface TaskForm {
   sectionId?: string;
   cycleId?: string;
   dueDate?: Date;
+  calendarSync: boolean;
   alerts: AlertDef[];
   timeOfDay?: TaskItem['timeOfDay'];
   priority: Priority;
@@ -69,7 +70,7 @@ export function blankForm({ listId = 'inbox', sectionId, focus, now = new Date()
     title: '', titleEdited: false, read: {}, notes: '', type: 'task',
     categoryId: listId, sectionId,
     dueDate: expires || focus === 'date' ? withTime(now) : undefined,
-    alerts: [], priority: 'none', flagged: false, tags: [], people: [], url: '', image: '', blockedBy: [],
+    calendarSync: false, alerts: [], priority: 'none', flagged: false, tags: [], people: [], url: '', image: '', blockedBy: [],
     locationName: '', isParallel: false, quantity: 1, brand: '',
     expirationType: expires ? (sectionId?.includes('suscrip') ? 'subscription' : 'card') : undefined,
     issuerMask: '', autoRollover: true, subscriptionPeriod: 'monthly', managementUrl: '',
@@ -87,7 +88,7 @@ export function formFromTask(task: TaskItem): TaskForm {
   return {
     ...base,
     title: task.title ?? '', notes: task.description ?? '', type: task.type ?? 'task',
-    cycleId: task.cycle_id || undefined, dueDate: validDateOrNull(task.dueDate) ?? undefined, alerts, timeOfDay: task.timeOfDay,
+    cycleId: task.cycle_id || undefined, dueDate: validDateOrNull(task.dueDate) ?? undefined, calendarSync: Boolean(task.calendarSync), alerts, timeOfDay: task.timeOfDay,
     priority: task.priority ?? 'none', flagged: Boolean(task.flagged), tags: task.tags ?? [], people: task.people ?? [], vibe: task.vibe,
     url: task.url ?? '', image: task.image ?? '', blockedBy: task.blockedBy ?? [],
     locationName: task.locationName ?? '', location: task.location,
@@ -147,6 +148,7 @@ export function taskFromForm(form: TaskForm, before?: TaskItem): Partial<TaskIte
     sectionId: form.sectionId,
     cycle_id: form.cycleId,
     dueDate: form.dueDate ? withTime(form.dueDate, times[0]).toISOString() : undefined,
+    calendarSync: (form.dueDate && form.calendarSync) || undefined,
     alerts: form.alerts,
     timeOfDay: form.timeOfDay,
     priority: form.priority === 'none' ? undefined : form.priority,

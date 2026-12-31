@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../src/store/useAppStore';
-import { syncManager } from '../../src/sync/syncManager';
+import { POLL_SECONDS, syncManager } from '../../src/sync/syncManager';
 
 const at = '2026-12-01T10:00:00.000Z';
 const task = (id: string, extra = {}) => ({ id, title: `Tarea ${id}`, categoryId: 'casa', status: 'pending', type: 'task', version: 1, created_at: at, updated_at: at, ...extra });
@@ -71,6 +71,16 @@ afterEach(() => {
 });
 
 describe('cuánto pregunta la app a la nube', () => {
+  it('los intervalos no bajan del suelo que agotó Neon el 2026-12-30', () => {
+    // Bajarlo todo cada 5 s agotó el mes de Neon. Preguntar cada 20 s tras un cambio solo es
+    // seguro porque «sin novedades» se contesta sin tocar la base de datos (cloudUsage.test.js:
+    // cero consultas); en reposo el suelo sigue siendo un minuto, y en pausa, cinco.
+    expect(POLL_SECONDS.idle).toBeGreaterThanOrEqual(60);
+    expect(POLL_SECONDS.paused).toBeGreaterThanOrEqual(300);
+    expect(POLL_SECONDS.active).toBeGreaterThanOrEqual(20);
+    expect(POLL_SECONDS.active).toBeLessThan(POLL_SECONDS.idle);
+  });
+
   it('al volver a abrirse no lo baja todo otra vez', async () => {
     syncManager.start();
     await seconds(0);

@@ -12,6 +12,7 @@ import { createExercisesRouter } from './routes/exercises.js';
 import { createNotionRouter } from './routes/notion.js';
 import { createBackupsRouter } from './routes/backups.js';
 import { createJournalRouter } from './routes/journal.js';
+import { createCalendarRouter } from './routes/calendar.js';
 
 import crypto from 'node:crypto';
 import net from 'node:net';
@@ -445,6 +446,8 @@ export function createApp({ prisma: database, pushSender = defaultPushSender(), 
 
   app.use('/api', createJournalRouter(context));
   app.use('/', createJournalRouter(context));
+
+  app.use('/api', createCalendarRouter(context));
 
   // --- 404 y errores en JSON (nunca HTML ni trazas) ---
   app.use(['/api', '/auth', '/sync', '/share', '/mcp', '/automations', '/exercises', '/backups', '/journal'], (req: express.Request, res: express.Response) => res.status(404).json({ error: 'Ruta no encontrada' }));

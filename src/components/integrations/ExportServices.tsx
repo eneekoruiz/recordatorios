@@ -10,9 +10,38 @@ import { LinkRow, TextRow } from '../ui/FormRows';
 import { fileName, NOT_SAVED, type Exported } from './exported';
 import { Action, copy, openTab, Service, toast } from './Service';
 
+/** El iPad se presenta como un Mac con pantalla táctil. */
+const APPLE_TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** En el iPhone y el iPad, el calendario del sistema se suscribe a los recordatorios que se elijan y avisa él. */
+function CalendarSubscription() {
+  const userId = useAppStore((s) => s.userId);
+  const token = useAppStore((s) => s.token);
+  const [url, setUrl] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(apiUrl('/api/calendar/feed-url'), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then(({ path }) => setUrl(new URL(apiUrl(path), window.location.origin).href.replace(/^https?/, 'webcal')))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [token]);
+  if (failed) return <p className="service-note">No se pudo preparar la suscripción. Cierra «Calendario» y ábrelo otra vez.</p>;
+  if (!url) return null;
+  return (
+    <>
+      <p className="service-note">Suscríbete y, al poner fecha a un recordatorio, podrás mandarlo también a tu calendario. Avisará aunque la app esté cerrada. La dirección es privada: quien la tenga puede leerlo.</p>
+      <a className="form-row is-action" href={url} onClick={() => { HapticService.selection(); saveAccountSettings(userId, 'calendar', { linked: true }); }}><span className="form-row-title">Suscribir el calendario</span></a>
+    </>
+  );
+}
+
 export function CalendarService({ tasks, listName }: Exported) {
+  const account = useAppStore((s) => Boolean(s.token && s.userId && !s.userId.startsWith('local_guest')));
   return (
     <Service icon={<Calendar />} color="var(--red)" title="Calendario" sub="Google, Apple u Outlook">
+      {APPLE_TOUCH && account && <CalendarSubscription />}
       <Action onClick={() => { HapticService.selection(); downloadIcsFile(tasks, `${fileName(listName)}.ics`, listName); toast('Descargado. Ábrelo para añadirlo a tu calendario.'); }}>Descargar el archivo .ics</Action>
       <Action onClick={() => openTab('https://calendar.google.com')}>Abrir Google Calendar</Action>
     </Service>

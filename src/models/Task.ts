@@ -204,6 +204,8 @@ export interface TaskItem {
   cycle_id?: string; // Mapped to DB
   
   dueDate?: string; // ISO String
+  /** Sale también en el calendario al que se ha suscrito el teléfono, con sus avisos. */
+  calendarSync?: boolean;
   status: 'pending' | 'in_progress' | 'completed'; // Mapped to DB
   alerts?: AlertDef[]; 
   completedAlerts?: string[]; // IDs of AlertDefs that have fired

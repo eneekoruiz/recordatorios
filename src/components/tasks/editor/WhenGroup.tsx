@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Bell, CalendarDays, CalendarRange, Clock, Plus, Repeat, Sun, X } from 'lucide-react';
+import { Bell, CalendarDays, CalendarPlus, CalendarRange, Clock, Plus, Repeat, Sun, X } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
+import { getAccountSettings } from '../../../utils/accountSettings';
 import { quickDays, withTime } from '../../../utils/dueTime';
 import { formatRelativeDay } from '../../../utils/format';
 import { dateInputValue, parseDateInputValue } from '../../../utils/inputGuards';
@@ -18,6 +19,9 @@ const shortDay = (day: Date) => day.toLocaleDateString('es-ES', { day: 'numeric'
 /** Qué día, a qué hora, con cuánta antelación avisa y cada cuánto se repite. */
 export function WhenGroup({ form, set, postponed = 0 }: { form: TaskForm; set: (patch: Partial<TaskForm>) => void; postponed?: number }) {
   const cycles = useAppStore((state) => state.cycles);
+  // Solo se ofrece con el calendario ya suscrito: aquí, o en otro dispositivo desde el que se haya mandado algo.
+  const [linked] = useState(() => Boolean(getAccountSettings(useAppStore.getState().userId, 'calendar', { linked: false }).linked));
+  const calendar = useAppStore((state) => linked || Object.values(state.tasks).some((task) => task.calendarSync));
   const [customDays, setCustomDays] = useState<number | null>(null);
   const [headsUpOpen, setHeadsUpOpen] = useState(false);
   const { dueDate, alerts } = form;
@@ -101,6 +105,13 @@ export function WhenGroup({ form, set, postponed = 0 }: { form: TaskForm; set: (
             onToggle={(minutes, on) => set({ alerts: on ? [...alerts, alertBefore(minutes, `${headsUp.find((o) => o.value === minutes)!.label} antes`)] : alerts.filter((a) => a.type !== 'before' || a.offsetMinutes !== minutes) })}
           />
         </div>
+      )}
+      {dueDate && calendar && (
+        <SwitchRow
+          id="campo-calendar" icon={<CalendarPlus />} iconColor="var(--red)" title="También en mi calendario"
+          sub={form.calendarSync ? (before.length ? 'Con los avisos de arriba' : 'Avisa 1 mes, 1 semana, 2 días, 1 día y 12 horas antes') : undefined}
+          checked={form.calendarSync} onChange={(calendarSync) => set({ calendarSync })}
+        />
       )}
       <SelectRow id="campo-frequency" icon={<Repeat />} iconColor="var(--green)" title="Repetir" value={customDays ? 'otro' : form.cycleId ?? ''} options={customDays ? repeats.map((o) => (o.value === 'otro' ? { ...o, label: `Cada ${customDays} días` } : o)) : repeats} onChange={repeat} />
       {customDays !== null && <StepperRow title="Cada cuántos días" value={customDays} min={2} max={365} onChange={repeatEvery} />}
