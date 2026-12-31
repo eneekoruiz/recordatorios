@@ -38,10 +38,10 @@ function CalendarSubscription() {
 }
 
 export function CalendarService({ tasks, listName }: Exported) {
-  const signedIn = useAppStore((s) => Boolean(s.token));
+  const account = useAppStore((s) => Boolean(s.token && s.userId && !s.userId.startsWith('local_guest')));
   return (
     <Service icon={<Calendar />} color="var(--red)" title="Calendario" sub="Google, Apple u Outlook">
-      {APPLE_TOUCH && signedIn && <CalendarSubscription />}
+      {APPLE_TOUCH && account && <CalendarSubscription />}
       <Action onClick={() => { HapticService.selection(); downloadIcsFile(tasks, `${fileName(listName)}.ics`, listName); toast('Descargado. Ábrelo para añadirlo a tu calendario.'); }}>Descargar el archivo .ics</Action>
       <Action onClick={() => openTab('https://calendar.google.com')}>Abrir Google Calendar</Action>
     </Service>

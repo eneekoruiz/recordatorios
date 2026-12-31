@@ -98,7 +98,26 @@ describe('preguntar si hay algo nuevo', () => {
     expect(next.unchanged).toBeUndefined();
     expect(titles(next)).toEqual(['Cambiada']);
     expect(next.activeTaskIds).toBeUndefined();
+    expect(next.activeListIds).toBeUndefined();
+    // Sin contadores de la cuenta entera: calcularlos en el pull incremental fue la fuga del #39.
+    expect(next.snapshot).toEqual({ isFull: false });
     expect(next.mark).not.toBe(first.mark);
+  });
+
+  it('sin memoria compartida no hay marca que comparar: pide esperar cinco minutos', async () => {
+    // Si la memoria compartida de Vercel no guarda, cada pregunta despierta a la base de datos.
+    // El sondeo corto (20 s tras un cambio) solo es seguro con marca; sin ella, el servidor
+    // tiene que frenar al cliente con `next`, o vuelve la fuga que agotó Neon.
+    globalThis[VERCEL].get().cache.set = async () => { throw new Error('llena'); };
+    await push({ tasks: [task('a')] });
+    asked = [];
+    const first = await pull();
+    expect(first.mark).toBeNull();
+    expect(first.next).toBeGreaterThanOrEqual(300);
+    expect(asked.length).toBeGreaterThan(0); // esta pregunta sí ha tocado la base de datos
+    const again = await pull({ lastToken: first.serverTime });
+    expect(again.unchanged).toBeUndefined();
+    expect(again.next).toBeGreaterThanOrEqual(300);
   });
 
   it('lo de una cuenta no se mezcla con lo de otra', async () => {
