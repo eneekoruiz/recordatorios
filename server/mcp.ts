@@ -354,14 +354,14 @@ export const MCP_TOOLS = [
       type: 'object',
       properties: {
         projectName: { type: 'string', description: 'Nombre del proyecto o repositorio (ej: "recordatorios", "antigravity-core")' },
-        agentName: { type: 'string', description: 'Nombre o rol del agente (ej: "Antigravity", "Codex", "Claude 3.7", "Orca Dispatcher")' },
-        model: { type: 'string', description: 'Modelo LLM en ejecución (ej: "gemini-2.0-flash", "o3-mini", "claude-3-7-sonnet")' },
+        agentName: { type: 'string', description: 'Nombre o rol del agente (ej: "Antigravity", "Codex", "Claude", "Orca Dispatcher")' },
+        model: { type: 'string', description: 'Modelo LLM en ejecución (ej: "gemini-3.8-flash", "gpt-6.2-sol", "claude-sonnet-5-6")' },
         goal: { type: 'string', description: 'Objetivo principal o instrucción que está ejecutando el agente' },
         phase: { type: 'string', description: 'Fase actual del flujo (ej: "Análisis", "Implementación", "Pruebas", "Relevo/Handoff", "Completado")' },
         progressPercent: { type: 'number', description: 'Porcentaje estimado de avance (0-100)' },
         status: { type: 'string', enum: ['in_progress', 'completed', 'blocked', 'handoff'], description: 'Estado general del agente' },
         notes: { type: 'string', description: 'Notas, hallazgos o resumen de lo ejecutado en el paso actual' },
-        handoffTo: { type: 'string', description: 'Agente/modelo al que se transfiere el testigo en caso de relevo (ej: "Codex (o3-mini)")' },
+        handoffTo: { type: 'string', description: 'Agente/modelo al que se transfiere el testigo en caso de relevo (ej: "Codex (gpt-6.2-sol)")' },
         subtasks: {
           type: 'array',
           items: {

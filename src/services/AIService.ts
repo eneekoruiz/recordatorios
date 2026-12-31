@@ -149,8 +149,8 @@ export interface AIConfig {
 }
 
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
-/** Modelos por orden de preferencia y baja latencia (los modelos Flash responden en < 500ms). */
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
+/** Por orden: primero los rápidos. Cada uno tiene su cupo gratuito, así que si uno se acaba responde el siguiente. */
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
 
 /** La clave viaja en cabecera, no en la URL (las URLs acaban en logs y en historiales de proxy). */
 const geminiRequest = (model: string, apiKey: string, body: unknown, signal: AbortSignal) =>
@@ -1812,10 +1812,9 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
           },
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.1,
             maxOutputTokens: 4096,
-            // Los 2.5 «piensan» antes de responder: para apuntar recordatorios basta con responder ya.
-            ...(model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+            // Para apuntar recordatorios basta con responder ya. Los demás no admiten «minimal» o ya vienen así.
+            ...(model === 'gemini-3.5-flash-lite' ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {})
           }
         }, timeoutController.signal);
 
@@ -1902,7 +1901,9 @@ DEBES responder SIEMPRE en formato JSON estricto con la siguiente estructura:
         },
         signal: timeoutController.signal,
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
+          model: 'gpt-6-luna',
+          // Sin esto se para a pensar, y aquí hay 15 segundos.
+          reasoning_effort: 'none',
           messages: [
             { role: 'system', content: systemPrompt },
             ...historyMessages,
