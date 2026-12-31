@@ -6,6 +6,14 @@ const task = (extra: Partial<TaskItem>): TaskItem => ({ id: 't', user_id: 'u', t
 const type = (...steps: string[]) => steps.reduce(withTitle, blankForm());
 
 describe('hoja de un recordatorio', () => {
+  it('«También en mi calendario» se guarda con la fecha y se va con ella', () => {
+    const form = { ...blankForm({ focus: 'date' }), title: 'DNI', calendarSync: true };
+    const saved = taskFromForm(form);
+    expect(saved.calendarSync).toBe(true);
+    expect(formFromTask(saved as any).calendarSync).toBe(true);
+    expect(taskFromForm({ ...form, dueDate: undefined }).calendarSync).toBeUndefined();
+  });
+
   it('abrir y guardar sin tocar nada conserva todos los datos', () => {
     const full = task({
       description: 'Integral', cycle_id: 'cycle_week', sectionId: 's', priority: 'high', flagged: true, tags: ['casa'], people: ['Ane'], url: 'https://a.eus', blockedBy: ['x'],

@@ -152,7 +152,7 @@ const taskSchema = z.object({
   })),
   locationName: text, people: optional(z.array(z.string())),
   expirationType: optional(z.enum(['card', 'subscription', 'other'])), issuerMask: text,
-  autoRollover: flag, subscriptionPeriod: optional(z.enum(['monthly', 'yearly'])), managementUrl: text, vibe: text,
+  calendarSync: flag, autoRollover: flag, subscriptionPeriod: optional(z.enum(['monthly', 'yearly'])), managementUrl: text, vibe: text,
   executionHistory: historyArray,
   suggestedDuration: nonnegative, postponeCount: nonnegative,
   mediaType: optional(z.enum(['series', 'movie', 'book', 'music', 'podcast', 'other'])),

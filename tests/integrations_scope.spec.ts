@@ -101,3 +101,22 @@ test('un enlace a un recordatorio lo abre, y uno que ya no existe no hace nada',
   await expect(page.getByTestId('user-profile-trigger').first()).toBeAttached();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test.describe('en un iPhone', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1', viewport: { width: 390, height: 844 } });
+
+  test('Calendario: se suscribe y, desde entonces, cada recordatorio con fecha puede ir también ahí', async ({ page }) => {
+    await page.route('**/api/calendar/feed-url', (route) => route.fulfill({ json: { path: '/api/calendar/llave.ics' } }));
+    await twoLists(page);
+    await page.evaluate(() => (window as any).useAppStore.setState({ token: 'prueba' }));
+    const edit = () => page.evaluate(() => window.dispatchEvent(new CustomEvent('open-task-detail', { detail: { taskId: 'medico' } })));
+    const modal = await openIntegrations(page, 'list_salud');
+    await modal.getByRole('button', { name: /^Calendario/ }).click();
+    const link = modal.getByRole('link', { name: 'Suscribir el calendario' });
+    await expect(link).toHaveAttribute('href', /^webcal:\/\/[^/]+\/api\/calendar\/llave\.ics$/);
+    await link.evaluate((element) => element.addEventListener('click', (event) => event.preventDefault()));
+    await link.click();
+    await modal.getByRole('button', { name: 'Cerrar' }).click();
+    await edit();
+  });
+});

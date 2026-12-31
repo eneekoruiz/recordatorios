@@ -1,48 +1,39 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import type { AppContext } from '../context.js';
 import { buildCalendarFeed, calendarFeedToken, userIdFromCalendarFeedToken } from '../calendarFeed.js';
+import { fail, markOf } from '../db.js';
+import { safeTimeZone } from '../notifications.js';
+import { clientIdOf } from '../syncUtils.js';
 
-// Calendario: la PWA manda y el calendario del sistema avisa (ver
-// docs/calendario-apple.md). GET /calendar/feed-url devuelve la URL de
-// suscripción del usuario; GET /calendar/:token.ics sirve el feed ICS.
-export function createCalendarRouter(context: AppContext) {
+/** La dirección para suscribirse (con sesión) y el calendario que hay detrás (sin ella). */
+export function createCalendarRouter({ all, account, authenticateToken, requireSecret }: AppContext) {
   const router = express.Router();
-  const { prisma, authenticateToken, apiLimiter, publicLimiter, requireSecret } = context;
+  const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Demasiadas peticiones. Espera un momento.' } });
 
-  router.get('/calendar/feed-url', apiLimiter, authenticateToken, (req: express.Request, res: express.Response) => {
+  router.get('/calendar/feed-url', limiter, authenticateToken, (req: express.Request, res: express.Response) => {
     const secret = requireSecret(res);
-    if (!secret) return;
-    const token = calendarFeedToken(req.user!.id, secret);
-    res.json({ path: `/api/calendar/${token}.ics` });
+    if (secret) res.json({ path: `/api/calendar/${calendarFeedToken(req.user!.id, secret)}.ics` });
   });
 
-  router.get('/calendar/:token.ics', publicLimiter, async (req: express.Request, res: express.Response) => {
+  router.get('/calendar/:token.ics', limiter, async (req: express.Request, res: express.Response) => {
     const secret = requireSecret(res);
     if (!secret) return;
-    const userId = userIdFromCalendarFeedToken(String(req.params.token || ''), secret);
-    if (!userId) return res.status(404).json({ error: 'Calendario no encontrado' });
+    const userId = userIdFromCalendarFeedToken(String(req.params.token), secret);
     try {
-      // ETag barato (conteo + última actualización) antes de traer payloads:
-      // los clientes refrescan cada hora y no hay que quemar egress de Neon.
-      const agg = await prisma.task.aggregate({
-        where: { userId, deletedAt: null },
-        _count: { _all: true },
-        _max: { updatedAt: true },
-      });
-      const etag = `"cal-${agg._count._all}-${agg._max.updatedAt?.getTime() ?? 0}"`;
-      res.setHeader('ETag', etag);
+      const user = userId && await account(userId);
+      if (!user) return res.status(404).json({ error: 'Calendario no encontrado' });
+      // Pregunta cada hora, haya cambios o no: si no los hay, se contesta sin despertar a la base de datos.
+      const mark = await markOf(user.id);
+      const etag = mark && `"${mark}"`;
+      if (etag) res.setHeader('ETag', etag);
       res.setHeader('Cache-Control', 'private, max-age=900');
-      if (req.headers['if-none-match'] === etag) return res.status(304).end();
-
-      const tasks = await prisma.task.findMany({
-        where: { userId, deletedAt: null },
-        select: { id: true, payload: true, updatedAt: true },
-      });
-      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-      res.send(buildCalendarFeed(tasks as any));
-    } catch (err) {
-      console.error('Calendar feed error:', err);
-      res.status(500).json({ error: 'No se pudo generar el calendario' });
+      if (etag && req.headers['if-none-match']?.replace(/^W\//, '') === etag) return res.status(304).end();
+      const { timeZone, timezone } = (user.preferences ?? {}) as Record<string, string>;
+      const tasks = new Map((await all('task', user.id)).filter((row) => !row.deletedAt).map((row) => [clientIdOf(user.id, row.id), row.payload]));
+      res.type('text/calendar').send(buildCalendarFeed([...tasks].map(([id, payload]) => ({ id, payload })), safeTimeZone(timeZone || timezone)));
+    } catch (error) {
+      fail(res, error, 500, 'No se pudo generar el calendario');
     }
   });
 

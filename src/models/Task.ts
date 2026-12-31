@@ -204,7 +204,7 @@ export interface TaskItem {
   cycle_id?: string; // Mapped to DB
   
   dueDate?: string; // ISO String
-  /** Opt-in: salir también en el feed ICS para que el calendario del sistema avise. */
+  /** Sale también en el calendario al que se ha suscrito el teléfono, con sus avisos. */
   calendarSync?: boolean;
   status: 'pending' | 'in_progress' | 'completed'; // Mapped to DB
   alerts?: AlertDef[]; 
