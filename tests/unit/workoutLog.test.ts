@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useAppStore } from '../../src/store/useAppStore';
 import { applyWorkoutToStore } from '../../src/utils/applyWorkoutToStore';
 import { exerciseMatchScore, findGymTask, describeSets, DONE_LIST_ID } from '../../src/utils/workoutLog';
+import { readWorkout } from '../../src/utils/workoutPhrases';
 import type { TaskItem } from '../../src/models/Task';
 
 const now = new Date().toISOString();
@@ -111,5 +112,13 @@ describe('AI reply → workout log', () => {
     } finally {
       globalThis.fetch = orig;
     }
+  });
+
+  it('a very long number does not hang the reader, and several weights are still one per set', () => {
+    const start = performance.now();
+    readWorkout(`3 series de remo ${'1'.repeat(60)}`);
+    readWorkout(`3 series de remo ${'1,'.repeat(200)}`);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(readWorkout('Press banca 3x8 con 60, 65 y 70,5 kg')?.entries[0].sets.map((set) => set.weightKg)).toEqual([60, 65, 70.5]);
   });
 });

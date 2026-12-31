@@ -64,7 +64,7 @@ export function QuickAddBar({ currentView: view, onExpandDrawer }: QuickAddBarPr
   // Sin un modelo de lenguaje configurado es más fiable que el extractor local para un solo
   // recordatorio, así que se usa para eso; la IA entra con varios a la vez o con preguntas.
   const buildLocalTask = (): Partial<TaskItem> | null => {
-    const hasExplicitCycleTag = text.includes('#') || /^\[[dsmadSMA]\]/i.test(text.trim());
+    const hasExplicitCycleTag = text.includes('#') || /^\[[dsma]\]/i.test(text.trim());
     const cleanTitle = hasExplicitCycleTag || !nlp.suggestedCycleId ? (nlp.cleanTitle || text.trim()) : text.trim();
     if (!cleanTitle) return null;
 
