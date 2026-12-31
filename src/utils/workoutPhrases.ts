@@ -9,8 +9,8 @@ const NUM = '\\d+(?:[.,]\\d+)?';
 const SETS_BY_REPS = /(\d{1,2})\s*(?:x|×|por)\s*(\d{1,3})(?!\s*(?:kg|kilos?))/i;
 const SETS = /(\d{1,2}|una|dos|tres|cuatro|cinco|seis)\s+series?(?:\s*(?:de|x|por)\s*(\d{1,3})(?!\s*(?:kg|kilos?)|[.,]?\d))?/i;
 const REPS = /(?:(?:a|de|x|por|y)\s+)?(\d{1,3})\s*(?:repeticiones|repes|reps?)\b/i;
-/** «60 kg», «con 14», «60, 65 y 70 kg»: uno por serie si hay varios. */
-const WEIGHTS = new RegExp(`(?:con\\s+|a\\s+)?((?:${NUM}\\s*(?:,|/|-|y)?\\s*)*${NUM})\\s*(?:kgs?|kilos?)\\b(?:\\s+cada\\s+(?:lado|mano|brazo))?|con\\s+(${NUM})(?!\\s*(?:series?|rep|x|×))`, 'i');
+/** «60 kg», «con 14», «60, 65 y 70 kg»: uno por serie si hay varios. Entre dos números tiene que haber algo: si no, unas cifras largas se parten de mil maneras y la app se queda colgada. */
+const WEIGHTS = new RegExp(`(?:con\\s+|a\\s+)?(\\d+(?:\\.\\d+)?(?:(?:\\s*[,/y-]\\s*|\\s+)\\d+(?:\\.\\d+)?)*)\\s*(?:kgs?|kilos?)\\b(?:\\s+cada\\s+(?:lado|mano|brazo))?|con\\s+(${NUM})(?!\\s*(?:series?|rep|x|×))`, 'i');
 const WORDS: Record<string, number> = { una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
 const LEAD = /^(?:(?:hoy|ayer|esta\s+(?:mañana|tarde|noche)|en\s+el\s+(?:gym|gimnasio)|(?:y\s+)?(?:luego|despu[ée]s|tambi[ée]n|por\s+[úu]ltimo)|he\s+(?:hecho|entrenado|metido)|hice|entren[ée]|ap[úu]nta(?:me)?|an[óo]ta(?:me)?|registra|mi\s+entreno|el\s+entreno|entreno|entrenamiento)(?:\s+de(?:\s+hoy)?)?\s*[:,]?\s*)+/i;
 const TAIL = /(?:\s+(?:con|de|a|por|y|en|cada|una|x)|[,:;.\s-])+$/i;
