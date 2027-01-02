@@ -202,6 +202,7 @@ export interface TaskItem {
   
   // Ciclo dinámico
   cycle_id?: string; // Mapped to DB
+  recurrencePattern?: import('../../shared/recurrence').RecurrencePattern;
   
   dueDate?: string; // ISO String
   /** Sale también en el calendario al que se ha suscrito el teléfono, con sus avisos. */

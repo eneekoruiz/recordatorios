@@ -200,6 +200,7 @@ function Editor({ onClose, defaultCategoryId, defaultSectionId, taskId, initialF
         {buys && <FormGroup title="Compra">{priceRows}</FormGroup>}
 
         <WhenGroup form={form} set={set} postponed={task?.postponeCount} />
+        <ChipsRow title="Patrón especial" value={form.recurrencePattern ? JSON.stringify(form.recurrencePattern) : ''} onChange={(v?:string)=>set({recurrencePattern: v?JSON.parse(v):undefined})} options={[{value:'',label:'Normal'},{value:JSON.stringify({type:'weekdays',days:[1,3,5]}),label:'Lun-mié-vie'},{value:JSON.stringify({type:'interval',days:14}),label:'Cada 2 sem.'},{value:JSON.stringify({type:'interval',days:21}),label:'Cada 3 sem.'},{value:JSON.stringify({type:'seasonal',summerDays:14,winterDays:21}),label:'Estacional plantas'}]} />
 
         <FormGroup title="Detalles">
           <ChipsRow id="campo-priority" icon={<SignalHigh />} iconColor="var(--red)" title="Prioridad" inline options={PRIORITIES} value={form.priority === 'none' ? undefined : form.priority} onChange={(priority) => set({ priority: (priority ?? 'none') as Priority })} />

@@ -20,6 +20,7 @@ export interface TaskForm {
   categoryId: string;
   sectionId?: string;
   cycleId?: string;
+  recurrencePattern?: import('../../shared/recurrence').RecurrencePattern;
   dueDate?: Date;
   calendarSync: boolean;
   alerts: AlertDef[];
@@ -88,7 +89,7 @@ export function formFromTask(task: TaskItem): TaskForm {
   return {
     ...base,
     title: task.title ?? '', notes: task.description ?? '', type: task.type ?? 'task',
-    cycleId: task.cycle_id || undefined, dueDate: validDateOrNull(task.dueDate) ?? undefined, calendarSync: Boolean(task.calendarSync), alerts, timeOfDay: task.timeOfDay,
+    cycleId: task.cycle_id || undefined, recurrencePattern: task.recurrencePattern, dueDate: validDateOrNull(task.dueDate) ?? undefined, calendarSync: Boolean(task.calendarSync), alerts, timeOfDay: task.timeOfDay,
     priority: task.priority ?? 'none', flagged: Boolean(task.flagged), tags: task.tags ?? [], people: task.people ?? [], vibe: task.vibe,
     url: task.url ?? '', image: task.image ?? '', blockedBy: task.blockedBy ?? [],
     locationName: task.locationName ?? '', location: task.location,
@@ -146,7 +147,7 @@ export function taskFromForm(form: TaskForm, before?: TaskItem): Partial<TaskIte
     type: form.type,
     categoryId: form.categoryId,
     sectionId: form.sectionId,
-    cycle_id: form.cycleId,
+    cycle_id: form.cycleId, recurrencePattern: form.recurrencePattern,
     dueDate: form.dueDate ? withTime(form.dueDate, times[0]).toISOString() : undefined,
     calendarSync: (form.dueDate && form.calendarSync) || undefined,
     alerts: form.alerts,
