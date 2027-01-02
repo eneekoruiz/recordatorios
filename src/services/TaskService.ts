@@ -1,5 +1,6 @@
 import type { TaskItem, CustomCycle, ListSection, CustomList } from '../models/Task';
 import { getEffectiveCycleId } from '../utils/sectionRoutine';
+import { isDueOn } from '../../shared/recurrence.js';
 
 /**
  * Retorna el inicio de la semana actual (lunes a las 00:00:00 local).
@@ -202,6 +203,7 @@ export function isSkippedInCurrentPeriod(
 ): boolean {
   if (task._isRolledOver) return false;
   const { cycles: cyclesList, sections: sec, lists: lst, refDate: ref } = parseCycleParams(cycles, sections, lists, referenceDate);
+  if ((task as any).recurrencePattern) { const last=[...(task.skipHistory||[])].sort((a,b)=>Number(b)-Number(a))[0]; return !isDueOn((task as any).recurrencePattern, ref, last||null); }
   const effCycleId = getEffectiveCycleId(task, sec, lst);
   if (!effCycleId) return false;
   return matchesPeriod(task.skipHistory, effCycleId, ref, cyclesList);
@@ -218,6 +220,7 @@ export function isTaskActuallyCompletedInCurrentPeriod(
   if (task._isRolledOver) return false;
 
   const { cycles: cyclesList, sections: sec, lists: lst, refDate: ref } = parseCycleParams(cycles, sections, lists, referenceDate);
+  if ((task as any).recurrencePattern) { const last=[...(task.completionHistory||[])].sort((a,b)=>Number(b)-Number(a))[0]; return !isDueOn((task as any).recurrencePattern, ref, last||null); }
   // Solo verifica finalización efectiva en el historial o estado puntual
   // (Las omitidas se tratan aparte en isCompletedInCurrentPeriod)
 
